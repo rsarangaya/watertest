@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fathom — WebGPU underwater exploration</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #02121c; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #dff4ff; user-select: none; }
+  #c { width: 100vw; height: 100vh; display: block; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  #gauges { left: 22px; bottom: 20px; width: 210px; }
+  #depthRow { font-size: 40px; font-weight: 300; line-height: 1; }
+  #depthRow small { font-size: 15px; opacity: .7; margin-left: 4px; }
+  .label { font-size: 11px; letter-spacing: .14em; opacity: .65; margin-top: 12px; display: flex; justify-content: space-between; }
+  #airBar { height: 7px; background: rgba(255,255,255,.18); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  #airFill { height: 100%; width: 100%; background: #6fe0ff; }
+  #airFill.low { background: #ff6d5a; }
+  #info { right: 22px; bottom: 20px; text-align: right; font-size: 14px; line-height: 1.7; }
+  #info small { display: block; opacity: .5; font-size: 11px; line-height: 1.5; }
+  #heading { left: 50%; top: 14px; transform: translateX(-50%); font-size: 13px; letter-spacing: .15em; opacity: .75; }
+  #msg { left: 50%; top: 16%; transform: translateX(-50%); text-align: center; font-size: 24px; opacity: 0; transition: opacity .5s; white-space: nowrap; }
+  #msg span { font-size: 14px; opacity: .85; }
+  #msg .gold { color: #ffd479; } #msg .warn { color: #ff7a6b; }
+  #mark { display: none; transform: translate(-50%, -50%); color: #ffd479; font-size: 15px; white-space: nowrap; }
+  #boatHud { display: none; left: 50%; bottom: 20px; transform: translateX(-50%); text-align: center; font-size: 14px; line-height: 1.6; }
+  #knots { font-size: 36px; font-weight: 300; } #boatHud small { margin-left: 5px; opacity: .7; }
+  #windArrow { display: inline-block; font-size: 20px; color: #ffd479; }
+  #tip { left: 50%; bottom: 26%; transform: translateX(-50%); font-size: 15px; letter-spacing: .08em; white-space: nowrap; }
+  #mark2 { display: none; transform: translate(-50%, -50%); color: #7dffb0; font-size: 15px; white-space: nowrap; }
+  #cross { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 22px; font-weight: 200; opacity: .8; }
+  #hurt { inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(190,20,20,.75)); }
+  #boss { display: none; left: 50%; top: 34px; transform: translateX(-50%); width: min(520px, 70vw); text-align: center; }
+  #bossName { letter-spacing: .5em; font-size: 15px; color: #9dffc0; }
+  #bossBar { height: 8px; background: rgba(255,255,255,.16); border-radius: 4px; overflow: hidden; margin: 5px 0 4px; }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #2fae6a, #b6ff6a); }
+  #bossTip { font-size: 12px; opacity: .8; }
+  #fade { inset: 0; background: #000; opacity: 0; }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, rgba(4,40,62,.45), rgba(1,10,18,.85)); cursor: pointer; z-index: 5; }
+  #card { max-width: 440px; text-align: center; line-height: 1.7; font-size: 14px; padding: 0 20px; }
+  #card h1 { font-size: 46px; font-weight: 200; letter-spacing: .42em; margin: 0 0 4px .42em; }
+  #card b { color: #8fd8ff; font-weight: 600; }
+  #startBtn { display: inline-block; margin: 18px 0 12px; padding: 10px 34px; border: 1px solid #8fd8ff; border-radius: 30px; font-size: 15px; }
+  #gpuNote { font-size: 11px; opacity: .65; line-height: 1.5; }
+  #err { display: none; position: fixed; inset: 0; margin: auto; width: min(560px, 90vw); height: fit-content; padding: 20px; background: #300; border-radius: 10px; font-family: monospace; white-space: pre-wrap; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fade" class="hud"></div>
+<div id="heading" class="hud"></div>
+<div id="msg" class="hud"></div>
+<div id="mark" class="hud"></div>
+<div id="gauges" class="hud">
+  <div id="depthRow"><span id="depth">0.0</span><small>m</small></div>
+  <div class="label"><span>AIR</span><span id="airTxt">100%</span></div>
+  <div id="airBar"><div id="airFill"></div></div>
+</div>
+<div id="info" class="hud">Relics <span id="relics">0 / 8</span><small id="gpu"></small><small id="fps"></small></div>
+<div id="boatHud" class="hud">
+  <div><span id="knots">0.0</span><small>knots</small></div>
+  <div id="windRow"><span id="windArrow">↑</span> <span id="windTxt"></span></div>
+  <div id="sailTxt"></div>
+</div>
+<div id="tip" class="hud"></div>
+<div id="hurt" class="hud"></div>
+<div id="mark2" class="hud mark"></div>
+<div id="cross" class="hud">+</div>
+<div id="boss" class="hud"><div id="bossName">CTHULHU</div><div id="bossBar"><div id="bossFill"></div></div><div id="bossTip"></div></div>
+<div id="start">
+  <div id="card">
+    <h1>FATHOM</h1>
+    Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
+    <b>Mouse</b> look · <b>W A S D</b> swim where you look<br>
+    <b>Space</b> rise · <b>C</b> sink · <b>Shift</b> fin harder<br>
+    <b>F</b> torch · <b>Q</b> sonar ping to nearest relic · <b>G</b> resolution<br>
+    <b>Esc</b> frees the mouse<br>
+    <b>E</b> board the boat · <b>W S</b> motor · <b>A D</b> steer · <b>X</b> sail · <b>V</b> view<br>
+    <b>Left click</b> or <b>R</b> speargun<br>
+    Watch your air. Surface to refill; deeper water uses it faster.<br>
+    Something sleeps in the abyss, far to the <b>north</b>.<br>
+    <div id="startBtn">Loading…</div>
+    <div id="gpuNote"></div>
+  </div>
+</div>
+<div id="err"></div>
+<script src="shaders.js"></script>
+<script src="world.js"></script>
+<script src="boat.js"></script>
+<script src="boss.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
