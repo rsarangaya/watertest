@@ -8,7 +8,7 @@ const VENTS = [[-14, 160], [14, 160], [-18, 180], [18, 180]];
 // ---------------------------------------------------------------- models
 function lumpy(seed, amp, freq) { return (n) => 1 + (noise3d(n[0] * freq + seed, n[1] * freq, n[2] * freq) - 0.5) * amp; }
 function bossMeshes() {
-  const hide = (n, k) => { const s = 0.55 + noise3d(n[0] * 6, n[1] * 6, n[2] * 6) * 0.8; return [0.13 * s, 0.3 * s, 0.21 * s]; };
+  const hide = (n, k) => { const s = 0.55 + noise3d(n[0] * 6, n[1] * 6, n[2] * 6) * 0.8; return [0.11 * s, 0.22 * s, 0.16 * s]; };
   const body = new Mesh();                         // origin on the seabed, facing +z
   body.ellipsoid([0, 3.2, -0.5], [3.4, 4.2, 2.6], hide, 34, 26, lumpy(1, 0.35, 3));       // belly
   body.ellipsoid([0, 7.8, -0.4], [4.3, 3.2, 2.5], hide, 34, 24, lumpy(7, 0.3, 3.5));      // chest
@@ -29,6 +29,25 @@ function bossMeshes() {
     const y = 17.2 - k * 1.35, z = -2.0 - Math.sin(k / 8 * Math.PI) * 1.2;
     body.tube([[0, y, z], [0, y + 0.5, z - 1.5 + k * 0.05]], [0.35, 0.02], 6, [0.25, 0.3, 0.2]);
   }
+  const bone = [0.5, 0.47, 0.34], horn = [0.09, 0.1, 0.08];
+  for (const s of [-1, 1]) {
+    body.tube([[s * 2.1, 16.4, 0.2], [s * 4.2, 18.2, -0.4], [s * 4.8, 20.4, 0.6], [s * 4.1, 21.8, 2.0]], [0.85, 0.55, 0.3, 0.03], 9, horn);   // great horns
+    body.tube([[s * 1.0, 17.3, -0.4], [s * 1.7, 19.4, -1.4], [s * 1.5, 20.6, -1.2]], [0.45, 0.25, 0.02], 7, horn);
+    for (let k = 0; k < 3; k++) body.tube([[s * (4.4 + k * 0.4), 9.8 - k * 0.5, -0.4], [s * (5.9 + k * 0.7), 11.8 - k * 0.6, -1.2]], [0.45, 0.02], 6, bone);
+    for (let k = 0; k < 4; k++) body.tube([[s * (0.25 + k * 0.4), 11.9, 3.0 - k * 0.22], [s * (0.25 + k * 0.42), 10.7 + k * 0.1, 3.5 - k * 0.25]], [0.17, 0.01], 6, bone);   // fangs
+    for (let c = -1.5; c <= 1.5; c++) body.tube([[s * 6.0 + c * 0.9, 0.7, 6.4], [s * 6.0 + c * 1.1, 0.1, 7.6]], [0.17, 0.01], 5, bone);          // claws
+  }
+  // parts that burn from inside: extra eyes and splits in the hide
+  const glow = new Mesh(), lit = [1, 1, 1];
+  for (const s of [-1, 1]) {
+    for (const [x, y, z, r] of [[2.2, 14.9, 2.5, 0.3], [2.5, 13.8, 2.15, 0.22], [0.75, 15.5, 3.0, 0.24]]) glow.ellipsoid([s * x, y, z], [r, r * 0.6, r * 0.7], lit, 8, 6);
+    glow.tube([[s * 0.3, 9.6, 2.35], [s * 1.5, 8.6, 2.2], [s * 1.2, 7.2, 2.3], [s * 2.4, 6.0, 1.85]], [0.07, 0.17, 0.11, 0.02], 5, lit);
+    glow.tube([[s * 1.5, 8.6, 2.2], [s * 2.8, 9.3, 1.75]], [0.11, 0.02], 5, lit);
+    glow.tube([[s * 1.2, 7.2, 2.3], [s * 0.4, 5.4, 2.2], [s * 1.1, 4.0, 2.45]], [0.09, 0.13, 0.02], 5, lit);
+    glow.tube([[s * 5.4, 7.3, 1.1], [s * 6.9, 5.2, 2.0], [s * 7.0, 4.0, 3.4]], [0.04, 0.12, 0.03], 5, lit);
+  }
+  glow.ellipsoid([0, 11.5, 3.05], [0.75, 0.35, 0.3], lit, 10, 8);     // throat
+
   const wing = (s) => {
     const m = new Mesh();                          // unit wing, hinge at the origin
     const tips = [[0.35, 1.0], [0.75, 0.78], [1.0, 0.38], [0.92, -0.15], [0.55, -0.3]];
@@ -64,17 +83,17 @@ function bossMeshes() {
     runes.box([x + (k % 2 ? 0.03 : -0.03), y, z], [0.045 - (k % 3) * 0.008, 0, 0], [0, 0.007, 0], [0, 0, 0.004], [1, 1, 1]);
     runes.box([x + (k % 3 - 1) * 0.04, y + 0.035, z], [0.006, 0, 0], [0, 0.028, 0], [0, 0, 0.004], [1, 1, 1]);
   }
-  return { cthBody: body, cthWingL: wing(1), cthWingR: wing(-1), cthSeg: seg, orb, cthEye: eye, harpoon, monolith, runes };
+  return { cthGlow: glow, cthBody: body, cthWingL: wing(1), cthWingR: wing(-1), cthSeg: seg, orb, cthEye: eye, harpoon, monolith, runes };
 }
 
 // ---------------------------------------------------------------- state
-const BOSS_X = 0, BOSS_Z = 180;
+const BOSS_X = 0, BOSS_Z = 180, CT_SCALE = 1.4;
 const CT = { state: 'dormant', t: 0, hp: 100, yaw: Math.PI, rise: 0, tentacles: [], attackIn: 4, specialIn: 5, special: null, last: '', flash: 0, shake: 0, defeated: false, phase: 1 };
 const spears = [], inks = [];
 let spearCool = 0, hurt = 0, mouseFire = false;
 
 // the oxygen tank is worn for the whole fight: breathing is free, only hits drain it
-function hasTank() { return CT.state === 'waking' || CT.state === 'fight' || CT.state === 'dying'; }
+function hasTank() { return !RAWR || CT.state === 'waking' || CT.state === 'fight' || CT.state === 'dying' || KR.state === 'fight' || KR.state === 'dying' || mythActive(); }
 
 function resetBoss() {
   Object.assign(CT, { state: CT.defeated ? 'dead' : 'dormant', t: 0, hp: 100, rise: 0, attackIn: 2, specialIn: 3, special: null, last: '', flash: 0, shake: 0, phase: 1 });
@@ -84,12 +103,13 @@ function resetBoss() {
   }));
   inks.length = 0;
 }
+CT.defeated = !RAWR;
 resetBoss();
 
-const bossBase = () => [BOSS_X, floorY(BOSS_X, BOSS_Z) - 20 * (1 - CT.rise), BOSS_Z];
+const bossBase = () => [BOSS_X, floorY(BOSS_X, BOSS_Z) - 30 * (1 - CT.rise), BOSS_Z];
 function bossWorld(l) {
-  const b = bossBase(), s = Math.sin(CT.yaw), c = Math.cos(CT.yaw);
-  return [b[0] + c * l[0] + s * l[2], b[1] + l[1], b[2] - s * l[0] + c * l[2]];
+  const b = bossBase(), s = Math.sin(CT.yaw) * CT_SCALE, c = Math.cos(CT.yaw) * CT_SCALE;
+  return [b[0] + c * l[0] + s * l[2], b[1] + l[1] * CT_SCALE, b[2] - s * l[0] + c * l[2]];
 }
 const eyePos = (s) => bossWorld([s * 1.35, 13.65, 3.05]);
 
@@ -126,12 +146,13 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 function updateSpears(dt) {
   spearCool -= dt;
   const underwater = P.pos[1] < seaHeight(P.pos[0], P.pos[2], simTime) - 0.3;
-  if (started && !P.aboard && underwater && P.blackout <= 0 && (mouseFire || keys.KeyR) && spearCool <= 0) {
+  const deck = P.aboard && anyBoss();        // fire from the helm during any fight
+  if (RAWR && started && (deck || (!P.aboard && underwater)) && P.blackout <= 0 && (mouseFire || keys.KeyR) && spearCool <= 0) {
     spearCool = 0.42;
     const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
-    const p = V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
+    const p = deck ? boatPoint(0, 2.1, 1.2) : V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
     // converge on the point under the crosshair
-    const aim = V3.norm(V3.sub(V3.add(P.pos, V3.scl(f, 18)), p));
+    const aim = V3.norm(V3.sub(deck ? V3.add(boatCamera(f), V3.scl(f, B.camDist + 14)) : V3.add(P.pos, V3.scl(f, 18)), p));
     spears.push({ p, v: V3.scl(aim, 34), life: 2.2 });
     Sound.play(0.18, 2600, 0.15);
   }
@@ -158,10 +179,11 @@ function spark(p, col, n) {
 }
 
 function spearHit(p) {
+  if (krakenHit(p) || mythHit(p) || (RAWR && wildlifeHit(p))) return true;
   if (CT.state !== 'fight') return false;
   const near = (q, r) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 < r * r;
   for (const t of CT.tentacles) {
-    if (t.hp <= 0 || !t.tip || !near(t.tip, 1.5)) continue;
+    if (t.hp <= 0 || !t.tip || !near(t.tip, 1.9)) continue;
     t.hp--; t.flash = 0.25;
     spark(t.tip, [0.4, 1.0, 0.45], 18); Sound.tone(180, 0.2, 0.25);
     if (t.hp <= 0) {                 // severing hurts it and buys a breather until the limb grows back
@@ -172,7 +194,7 @@ function spearHit(p) {
     return true;
   }
   for (const s of [-1, 1]) {
-    if (!near(eyePos(s), 1.25)) continue;
+    if (!near(eyePos(s), 1.6)) continue;
     CT.flash = 0.2;
     spark(eyePos(s), [1.0, 0.8, 0.2], 24); Sound.tone(260, 0.22, 0.2);
     hurtBoss(1.5);
@@ -180,7 +202,7 @@ function spearHit(p) {
   }
   // everything else is hide: the spear glances off
   for (const [l, r] of [[[0, 3.2, -0.5], 3.4], [[0, 7.8, -0.4], 3.6], [[0, 11.4, 0], 2.2], [[0, 14.4, -0.2], 3.1]]) {
-    if (near(bossWorld(l), r)) { spark(p, [0.2, 0.3, 0.25], 4); return true; }
+    if (near(bossWorld(l), r * CT_SCALE)) { spark(p, [0.2, 0.3, 0.25], 4); return true; }
   }
   return false;
 }
@@ -260,7 +282,7 @@ function updateSpecials(dt) {
       const q = V3.add(mouth, V3.scl([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5], 26));
       particles.push({ p: q, v: V3.scl(V3.sub(mouth, q), 1.4), s: 0.1, life: 0.7, age: 1, kind: 2, col: [0.25, 0.6, 0.45] });
     }
-    if (l < 6 && !a.hit && damagePlayer(20, mouth)) { a.hit = true; P.vel = V3.scl(d, -14 / l); CT.shake = 1; a.t = def.run; }
+    if (l < 7.5 && !a.hit && damagePlayer(20, mouth)) { a.hit = true; P.vel = V3.scl(d, -14 / l); CT.shake = 1; a.t = def.run; }
   }
   if (a.live && a.t >= def.run) { CT.special = null; CT.specialIn = [3.4, 2.4, 1.4][CT.phase - 1] + Math.random(); }
 }
@@ -270,7 +292,7 @@ const bez = (a, b, c, d, t) => {
   const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
   return [0, 1, 2].map((i) => k[0] * a[i] + k[1] * b[i] + k[2] * c[i] + k[3] * d[i]);
 };
-const SEGS_T = 20, REACH = 24;
+const SEGS_T = 20, REACH = 31;
 
 function updateTentacle(t, dt) {
   t.t += dt; t.flash -= dt;
@@ -308,7 +330,7 @@ function updateTentacle(t, dt) {
   t.tip = t.pts[SEGS_T];
   if (t.mode === 'strike' && !t.hit && t.hp > 0) {
     for (let i = 7; i <= SEGS_T; i++) {
-      if (V3.len(V3.sub(t.pts[i], P.pos)) < 1.9 - i / SEGS_T * 0.7) { t.hit = true; damagePlayer(14, t.pts[i]); break; }
+      if (V3.len(V3.sub(t.pts[i], P.pos)) < 2.3 - i / SEGS_T * 0.8) { t.hit = true; damagePlayer(14, t.pts[i]); break; }
     }
   }
 }
@@ -332,7 +354,7 @@ function updateBoss(dt) {
   if ((CT.state === 'fight' || CT.state === 'waking') && (P.blackout > 0 || dist > 85 || P.aboard)) { resetBoss(); return; }
 
   if (CT.state === 'dormant') {
-    if (started && !P.aboard && dist < 34 && P.pos[1] < -52) {
+    if (started && !P.aboard && !anyBoss() && dist < 34 && P.pos[1] < -52) {
       CT.state = 'waking'; CT.t = 0; P.torch = true; P.air = 100; roar(55, 5, 0.28);
       toast('<b class="warn">Something stirs beneath the city</b><br><span>Torch on. Hold the left button (or R) to fire your speargun.</span>', 6);
     }
@@ -357,6 +379,11 @@ function updateBoss(dt) {
   for (const t of CT.tentacles) updateTentacle(t, dt);
 
   if (CT.state !== 'fight') return;
+  if ((CT.beat = (CT.beat || 0) - dt) <= 0) {
+    CT.beat = [1.5, 1.1, 0.75][CT.phase - 1];
+    Sound.tone(48, 0.5, 0.25); Sound.tone(40, 0.4, 0.3, 0.2); CT.shake = Math.max(CT.shake, 0.12 * CT.phase);
+  }
+  if (Math.random() < dt * 10 * CT.phase && particles.length < MAXP) particles.push({ p: bossWorld([(Math.random() - 0.5) * 11, Math.random() * 14, -2 - Math.random() * 2]), v: [0, 0.7, 0], s: 0.7 + Math.random(), life: 2.5, age: 1, kind: 2, col: [0.01, 0.01, 0.015], dense: true });
   // severed limbs grow back
   for (const t of CT.tentacles) if (t.hp <= 0 && (t.regrow -= dt) <= 0) { t.hp = 2; t.mode = 'idle'; t.t = 0; }
   // lash out; from the second phase, often two at once
@@ -388,7 +415,7 @@ function updateBoss(dt) {
   // the body is solid
   for (const [l, r] of [[[0, 3.2, -0.5], 3.8], [[0, 7.8, -0.4], 4], [[0, 11.4, 0], 2.7], [[0, 14.4, -0.2], 3.6]]) {
     const c = bossWorld(l), d = V3.sub(P.pos, c), len = V3.len(d);
-    if (len < r) P.pos = V3.add(c, V3.scl(d, r / (len || 1)));
+    if (len < r * CT_SCALE) P.pos = V3.add(c, V3.scl(d, r * CT_SCALE / (len || 1)));
   }
 }
 
@@ -403,10 +430,12 @@ function bossInstances(inst, push) {
   for (const [vx, vz] of VENTS) if (Math.hypot(P.pos[0] - vx, P.pos[2] - vz) < 55) push('orb', inst([vx, floorY(vx, vz), vz], 0.7, 0, 0, 0, 0, [0.35, 0.8, 1.0], 0, MAT.RELIC, 0.5));
   if (CT.state === 'dormant' || CT.state === 'dead' || Math.hypot(P.pos[0] - BOSS_X, P.pos[2] - BOSS_Z) > 90) return;
   const tint = CT.flash > 0 ? [3, 2, 1.6] : [1, 1, 1];
-  push('cthBody', inst(bossBase(), 1, CT.yaw, 0, Math.sin(simTime * 0.6) * 0.015, 0, tint, 0, MAT.CREATURE, 0.12));
-  for (const s of [1, -1]) push(s > 0 ? 'cthWingL' : 'cthWingR', inst(bossWorld([s * 3, 9.5, -2]), 11, CT.yaw, 0, s * Math.sin(simTime * 0.9) * 0.12, ANIM.WING, [1, 1, 1], 1.3, MAT.PLANT, 0.1));
+  push('cthBody', inst(bossBase(), CT_SCALE, CT.yaw, 0, Math.sin(simTime * 0.6) * 0.015, 0, tint, 0, MAT.CREATURE, 0.12));
+  const heat = [[0.35, 1.0, 0.45], [1.0, 0.55, 0.05], [1.0, 0.08, 0.04]][CT.phase - 1];
+  push('cthGlow', inst(bossBase(), CT_SCALE, CT.yaw, 0, Math.sin(simTime * 0.6) * 0.015, 0, heat, 0, MAT.RELIC, 1.1 + 0.9 * Math.max(0, Math.sin(simTime * (1 + CT.phase * 1.6))) ** 3));
+  for (const s of [1, -1]) push(s > 0 ? 'cthWingL' : 'cthWingR', inst(bossWorld([s * 3, 9.5, -2]), 19, CT.yaw, 0, s * Math.sin(simTime * 0.9) * 0.12, ANIM.WING, [1, 1, 1], 1.3, MAT.PLANT, 0.1));
   const a = CT.special, gaze = a?.kind === 'beam';
-  for (const s of [-1, 1]) push('cthEye', inst(eyePos(s), gaze ? 0.95 : 0.8, CT.yaw, 0, s * 0.22, 0, gaze ? [1.0, 0.12, 0.04] : [1.0, 0.72, 0.08], 0, MAT.CREATURE, gaze ? 2.4 : 1.6));
+  for (const s of [-1, 1]) push('cthEye', inst(eyePos(s), gaze ? 1.4 : 1.15, CT.yaw, 0, s * 0.22, 0, gaze ? [1.0, 0.12, 0.04] : [1.0, 0.72, 0.08], 0, MAT.CREATURE, gaze ? 2.4 : 1.6));
   if (gaze) for (const s of [-1, 1]) {
     // thin dotted sight line while charging, solid beam once live
     const e = eyePos(s), end = beamEnd(e, a.aim), n = a.live ? 220 : 24;
@@ -433,21 +462,21 @@ function bossInstances(inst, push) {
   };
   for (const t of CT.tentacles) {
     if (!t.tip) continue;
-    chain(t.pts, 1.1, 0.28, 0.1);
+    chain(t.pts, 1.55, 0.35, 0.1);
     if (t.hp <= 0) continue;
     const charging = t.mode === 'windup';
     const col = t.flash > 0 ? [1, 1, 1] : charging ? [1.0, 0.18, 0.08] : [0.35, 1.0, 0.4];
-    push('orb', inst(t.tip, 0.7 + Math.sin(simTime * (charging ? 18 : 3) + t.ph) * 0.1, 0, 0, 0, 0, col, 0, MAT.RELIC, charging ? 1.6 : 0.9));
+    push('orb', inst(t.tip, 0.95 + Math.sin(simTime * (charging ? 18 : 3) + t.ph) * 0.1, 0, 0, 0, 0, col, 0, MAT.RELIC, charging ? 1.6 : 0.9));
   }
   // writhing face tentacles
-  for (let k = 0; k < 9; k++) {
-    const x = (k - 4) * 0.46, len = 5.4 - Math.abs(k - 4) * 0.45;
+  for (let k = 0; k < 11; k++) {
+    const x = (k - 5) * 0.42, len = 7.6 - Math.abs(k - 5) * 0.55;
     const pts = [];
     for (let i = 0; i <= 9; i++) {
       const u = i / 9;
       pts.push(bossWorld([x * (1 + u * 0.8) + Math.sin(simTime * 1.7 + k * 1.3 + u * 5) * u * 0.8, 12.5 - u * len, 3.0 + Math.sin(u * 3) * 1.3 + Math.cos(simTime * 1.3 + k + u * 4) * u * 0.7]));
     }
-    chain(pts, 0.42, 0.09, 0.12);
+    chain(pts, 0.66, 0.1, 0.12);
   }
 }
 
@@ -460,8 +489,9 @@ function bossCameraShake(eye) {
 function updateBossHUD() {
   const fighting = CT.state === 'fight';
   $('boss').style.display = fighting ? 'block' : 'none';
+  $('bossName').textContent = 'CTHULHU';
   $('bossFill').style.width = CT.hp + '%';
   $('bossTip').textContent = CT.special ? SPECIALS[CT.special.kind].tip : 'Shoot the eyes. Severing a tentacle hurts it too';
-  $('cross').style.display = started && !P.aboard && P.pos[1] < -1 ? 'block' : 'none';
+  $('cross').style.display = RAWR && started && !P.aboard && P.pos[1] < -1 ? 'block' : 'none';
   $('hurt').style.opacity = hurt * 0.8;
 }

@@ -214,7 +214,9 @@ function updatePlayer(dt) {
   sonarAndTorch(dt);
   if (P.aboard) {                     // riding: the diver goes where the boat goes and the tank refills
     P.pos = boatPoint(0, 1.7, -1.8); P.vel = [0, 0, 0]; P.wasUnder = false;
-    P.air = Math.min(100, P.air + dt * 25);
+    if (!anyBoss()) P.air = Math.min(100, P.air + dt * 25);
+    if (P.air <= 0 && P.blackout <= 0) { P.blackout = 4; toast('<b class="warn">Overwhelmed!</b><br><span>The boat crew pulls you out.</span>', 4); }
+    if (P.blackout > 0 && (P.blackout -= dt) <= 0) { P.air = 100; krCallOff(0, 0, ''); boardBoat(); }
     return;
   }
   const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
@@ -311,7 +313,7 @@ function updatePlayer(dt) {
 
   // relic pickup
   for (const r of relics) {
-    if (r.got || V3.len(V3.sub(r.p, P.pos)) >= 1.4) continue;
+    if (r.got || r.locked || V3.len(V3.sub(r.p, P.pos)) >= 1.4) continue;
     r.got = true; P.found++;
     [660, 880, 1320].forEach((fq, i) => Sound.tone(fq, 0.12, 0.7, i * 0.12));
     toast(P.found === relics.length
@@ -349,9 +351,12 @@ function initWildlife() {
   path('shark', 0, 120, 45, 18, -30, 0.045, 4.2, ANIM.FISH, 2);
   for (let i = 0; i < 22; i++) animals.push({ jelly: true, cx: (R() - 0.5) * 70, cz: 130 + R() * 60, y: -20 - R() * 35, scale: 0.4 + R() * 0.9, ph: R() * 9, tint: [0.4, 1.0, 0.8] });
   for (let i = 0; i < 26; i++) animals.push({ jelly: true, cx: (i < 14 ? 78 : -45) + (R() - 0.5) * 30, cz: (i < 14 ? 20 : -20) + (R() - 0.5) * 40, y: -4 - R() * (i < 14 ? 18 : 3), scale: 0.3 + R() * 0.5, ph: R() * 9, tint: [R() < 0.5 ? 0.7 : 1, 0.55, 1] });
+  initMoreWildlife();
 }
 function updateWildlife(dt) {
+  updateMoreWildlife(dt);
   for (const s of schools) {
+    if (Math.hypot(s.home[0] - P.pos[0], s.home[2] - P.pos[2]) > VIEW_DIST + 20) continue;   // out of sight: not simulated
     const t = simTime * 0.12 + s.ph;
     const c = [s.home[0] + Math.sin(t) * 6 + Math.sin(t * 2.3) * 2, s.home[1] + Math.sin(t * 1.7) * 1.2, s.home[2] + Math.cos(t * 0.8) * 6];
     const L = s.list;
@@ -421,7 +426,7 @@ function updateHUD(surf) {
   $('heading').textContent = `${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(hd / 45) % 8]} ${Math.round(hd) % 360}°`;
   // sonar marker on the nearest unrecovered relic
   let best = null, bd = 1e9;
-  for (const r of relics) if (!r.got) { const d = V3.len(V3.sub(r.p, P.pos)); if (d < bd) { bd = d; best = r; } }
+  for (const r of relics) if (!r.got && !r.locked) { const d = V3.len(V3.sub(r.p, P.pos)); if (d < bd) { bd = d; best = r; } }
   placeMark($('mark'), best && best.p, best && P.sonar > 0, '\u25c7');
 }
 function placeMark(mark, target, show, label) {
@@ -442,6 +447,11 @@ function placeMark(mark, target, show, label) {
   } else mark.style.display = 'none';
 }
 function updateExtras() {
+  updateLegendMarks();
+  const far = (c) => RAWR && P.sonar > 0 && !anyBoss() && Math.hypot(P.pos[0] - c.x, P.pos[2] - c.z) > 40;
+  placeMark($('mark4'), [STRAIT.x, 2, STRAIT.z], far(STRAIT) && SC.state === 'waiting', '\u25bc strait');
+  placeMark($('mark5'), [ISLE.x, 2, ISLE.z], far(ISLE) && ASP.state === 'asleep', '\u25bc isle');
+  placeMark($('mark3'), [TRENCH.x, -20, TRENCH.z], P.sonar > 0 && KR.state === 'roam' && Math.hypot(P.pos[0] - TRENCH.x, P.pos[2] - TRENCH.z) > 40, '\u25bc trench');
   placeMark($('mark2'), [ABYSS.x, -60, ABYSS.z], P.sonar > 0 && CT.state === 'dormant' && Math.hypot(P.pos[0] - ABYSS.x, P.pos[2] - ABYSS.z) > 30, '\u25bc abyss');
   $('fade').style.opacity = P.blackout > 0 ? Math.min(1, (4 - P.blackout) / 1.2) : 0;
 }
@@ -485,6 +495,7 @@ async function main() {
   W3D = buildWorld();
   relics = W3D.relics;
   initWildlife();
+  initMyths();
   const gpuMesh = {};
   const upload = (name, m) => {
     const { v, i } = m.pack();
@@ -521,7 +532,7 @@ async function main() {
       far: gpuMesh[g.mesh + '_far'] || g.mesh.startsWith('terrain') ? g.mesh + '_far' : g.mesh, ground: g.mesh.startsWith('terrain') });
   }
   const staticBuf = buf(staticData.byteLength, U.VERTEX, staticData);
-  const MAXDYN = 1600;
+  const MAXDYN = 2800;
   const dynData = new Float32Array(MAXDYN * 16);
   const dynBuf = buf(dynData.byteLength, U.VERTEX);
   const wakeBuf = buf(wakeData.byteLength, U.VERTEX);
@@ -683,6 +694,7 @@ async function main() {
     for (const a of animals) {
       if (a.jelly) {
         const p = [a.cx + Math.sin(simTime * 0.07 + a.ph) * 2, a.y + Math.sin(simTime * 0.35 + a.ph) * 0.8, a.cz + Math.cos(simTime * 0.05 + a.ph) * 2];
+        a.p = p;
         if (vis(p, 1)) push('jelly_far', inst(p, a.scale, 0, 0, 0, ANIM.JELLY, a.tint, a.ph, MAT.PLANT, 0.12));
         continue;
       }
@@ -690,11 +702,15 @@ async function main() {
       const x = a.cx + Math.sin(t) * a.rx, z = a.cz + Math.cos(t) * a.rz;
       const y = Math.max(a.y + Math.sin(t * 2.7) * 1.2, floorY(x, z) + 1.5);
       const yaw = Math.atan2(Math.cos(t) * a.rx, -Math.sin(t) * a.rz);
+      a.p = [x, y, z];
       if (vis([x, y, z], a.scale * 1.5)) push(a.mesh, inst([x, y, z], a.scale, yaw, 0, Math.sin(t * 1.3) * 0.08, a.anim, a.tint, a.ph, MAT.CREATURE));
     }
-    for (const r of relics) if (!r.got) push('relic', inst([r.p[0], r.p[1] + Math.sin(simTime * 1.5) * 0.08, r.p[2]], 0.62, simTime * 0.8, 0.15, 0, 0, [1, 1, 1], 0, MAT.RELIC, 0.12));
+    for (const r of relics) if (!r.got && !r.locked) push('relic', inst([r.p[0], r.p[1] + Math.sin(simTime * 1.5) * 0.08, r.p[2]], 0.62, simTime * 0.8, 0.15, 0, 0, [1, 1, 1], 0, MAT.RELIC, 0.12));
     boatInstances(inst, push);
     bossInstances(inst, push);
+    krakenInstances(inst, push);
+    mythInstances(inst, push);
+    moreWildlifeInstances(inst, push, vis);
     let n = 0;
     dynBatches.length = 0;
     for (const [mesh, list] of Object.entries(byMesh)) {
@@ -739,6 +755,8 @@ async function main() {
     updateBoat(dt);
     updatePlayer(dt);
     updateBoss(dt);
+    updateKraken(dt);
+    updateMyths(dt);
     updateWildlife(dt);
     updateParticles(dt);
     for (const k in pressed) delete pressed[k];
@@ -788,7 +806,7 @@ async function main() {
     const depthNow = Math.max(0, camSurf - eye[1]);
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);
-    frameData.set([Wd, H, under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62, P.torch ? 1 : 0], 56);
+    frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight(), P.torch ? 1 : 0], 56);
     frameData.set([f[0], f[1], f[2], 1 - 0.55 * smooth(35, 55, depthNow), simCell[0] * TEXEL, simCell[1] * TEXEL, camSurf, 0], 60);
     device.queue.writeBuffer(frameBuf, 0, frameData);
 
@@ -838,7 +856,7 @@ async function main() {
     if (doShadow) {
       const p = enc.beginRenderPass({ colorAttachments: [], depthStencilAttachment: ds(shadowView) });
       p.setPipeline(shadowPipe); p.setBindGroup(0, frameBG);
-      drawList(p, casters, staticBuf); drawList(p, dynBatches.filter((b) => !/fish|jelly|orb|harpoon/i.test(b.mesh)), dynBuf);
+      drawList(p, casters, staticBuf); drawList(p, dynBatches.filter((b) => !/fish|jelly|orb|harpoon|angler|crab|gull/i.test(b.mesh)), dynBuf);
       p.end();
     }
     {
@@ -874,6 +892,9 @@ async function main() {
     updateExtras();
     updateBoatHUD();
     updateBossHUD();
+      updateKrakenHUD();
+      updateMythHUD();
+      updateLegendHUD();
     requestAnimationFrame(frame);
   }
   ready = true;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fathom — WebGPU underwater exploration</title>
+<style>body.calm .rawr, body.rawr .calm { display: none; }</style>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #02121c; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #dff4ff; user-select: none; }
   #c { width: 100vw; height: 100vh; display: block; }
@@ -26,6 +27,8 @@
   #knots { font-size: 36px; font-weight: 300; } #boatHud small { margin-left: 5px; opacity: .7; }
   #windArrow { display: inline-block; font-size: 20px; color: #ffd479; }
   #tip { left: 50%; bottom: 26%; transform: translateX(-50%); font-size: 15px; letter-spacing: .08em; white-space: nowrap; }
+  #mark4, #mark5 { display: none; position: fixed; transform: translate(-50%, -50%); color: #ff8d7a; font-size: 15px; white-space: nowrap; }
+  #mark3 { display: none; transform: translate(-50%, -50%); color: #ff8d7a; font-size: 15px; white-space: nowrap; }
   #mark2 { display: none; transform: translate(-50%, -50%); color: #7dffb0; font-size: 15px; white-space: nowrap; }
   #cross { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 22px; font-weight: 200; opacity: .8; }
   #hurt { inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(190,20,20,.75)); }
@@ -36,7 +39,7 @@
   #bossTip { font-size: 12px; opacity: .8; }
   #fade { inset: 0; background: #000; opacity: 0; }
   #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, rgba(4,40,62,.45), rgba(1,10,18,.85)); cursor: pointer; z-index: 5; }
-  #card { max-width: 440px; text-align: center; line-height: 1.7; font-size: 14px; padding: 0 20px; }
+  #card { max-height: 98vh; overflow-y: auto; max-width: 440px; text-align: center; line-height: 1.7; font-size: 14px; padding: 0 20px; }
   #card h1 { font-size: 46px; font-weight: 200; letter-spacing: .42em; margin: 0 0 4px .42em; }
   #card b { color: #8fd8ff; font-weight: 600; }
   #startBtn { display: inline-block; margin: 18px 0 12px; padding: 10px 34px; border: 1px solid #8fd8ff; border-radius: 30px; font-size: 15px; }
@@ -65,6 +68,9 @@
 <div id="tip" class="hud"></div>
 <div id="hurt" class="hud"></div>
 <div id="mark2" class="hud mark"></div>
+<div id="mark3" class="hud mark"></div>
+<div id="mark4" class="hud mark"></div>
+<div id="mark5" class="hud mark"></div>
 <div id="cross" class="hud">+</div>
 <div id="boss" class="hud"><div id="bossName">CTHULHU</div><div id="bossBar"><div id="bossFill"></div></div><div id="bossTip"></div></div>
 <div id="start">
@@ -76,18 +82,34 @@
     <b>F</b> torch · <b>Q</b> sonar ping to nearest relic · <b>G</b> resolution<br>
     <b>Esc</b> frees the mouse<br>
     <b>E</b> board the boat · <b>W S</b> motor · <b>A D</b> steer · <b>X</b> sail · <b>V</b> view<br>
-    <b>Left click</b> or <b>R</b> speargun · <b>Right click</b> or <b>V</b> dash<br>
-    Watch your air. Surface to refill; deeper water uses it faster.<br>
-    Something sleeps in the abyss, far to the <b>north</b>.<br>
+    <span class="rawr"><b>Left click</b> or <b>R</b> speargun · </span><b>Right click</b> or <b>V</b> dash<br>
+    <span class="calm">Your oxygen tank never runs out. Take your time: swim, sail and watch the wildlife.<br></span>
+    <span class="rawr">Watch your air. Surface to refill; deeper water uses it faster.<br></span>
+    <span class="rawr">Something sleeps in the abyss, far to the <b>north</b>.<br>
+    Sailors do not linger over the trench to the <b>south-east</b>,<br>
+    nor sail between the cliffs due <b>east</b>, nor land on the isle to the <b>north-west</b>.<br>
+    Songs carry from the <b>north-east</b>, Leviathan waits deep in the <b>south-west</b>,<br>
+    something circles the edge of the world,<br>
+    and the mother of them all waits past the drop-off, due <b>west</b>.<br>
+    Five amphorae are guarded. The sea remembers what you kill, and what you take.<br></span>
     <div id="startBtn">Loading…</div>
     <div id="gpuNote"></div>
   </div>
 </div>
 <div id="err"></div>
+<script>
+// the calm game is the default; rawr/ sets RAWR_MODE to bring in the monsters
+const RAWR = !!window.RAWR_MODE;
+document.body.classList.add(RAWR ? 'rawr' : 'calm');
+</script>
 <script src="shaders.js"></script>
 <script src="world.js"></script>
 <script src="boat.js"></script>
 <script src="boss.js"></script>
+<script src="kraken.js"></script>
+<script src="wildlife.js"></script>
+<script src="myths.js"></script>
+<script src="legends.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

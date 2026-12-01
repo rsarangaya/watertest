@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fathom — rawr</title>
+<script>
+// same page as the calm game, loaded with monsters switched on (no second copy to keep in step)
+fetch('../index.html', { cache: 'no-cache' }).then((r) => r.text()).then((html) => {
+  document.open();
+  document.write(html.replace('<head>', '<head><base href="../"><script>window.RAWR_MODE = true;<' + '/script>'));
+  document.close();
+});
+</script>

@@ -67,6 +67,9 @@ function floorY(x, z) {
   const ad = Math.hypot(x - ABYSS.x, z - ABYSS.z) + (fbm(x * 0.06, z * 0.06 + 9, 3) - 0.5) * 14;
   d += (1 - smooth(34, 100, ad)) * 55;
   d = lerp(d, ABYSS.depth + (fbm(x * 0.2, z * 0.2, 2) - 0.4) * 0.8, 1 - smooth(30, 50, ad));
+  // the trench the Kraken prowls
+  const kd = Math.hypot(x - TRENCH.x, z - TRENCH.z) + (fbm(x * 0.07 + 4, z * 0.07, 3) - 0.5) * 18;
+  d = lerp(d, TRENCH.depth + (fbm(x * 0.15, z * 0.15, 2) - 0.4) * 3, 1 - smooth(24, 72, kd));
   return -Math.max(d, 3.0);
 }
 function floorNormal(x, z) {
@@ -537,14 +540,14 @@ function buildWorld() {
   const props = () => ({
     rock0: rockMesh(1), rock1: rockMesh(13), rock2: rockMesh(29),
     branch0: branchCoral(5), branch1: branchCoral(17), brain: brainCoral(), fan: fanCoral(8), sponge: tubeSponge(3),
-    anemone: anemone(4), star: starfish(), ...bossMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
+    anemone: anemone(4), star: starfish(), ...bossMeshes(), ...krakenMeshes(), ...wildlifeMeshes(), ...mythMeshes(), ...legendMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
     fish: fishMesh(), reefFish: fishMesh({ tall: 0.27, stripe: false, back: [0.9, 0.9, 0.9], belly: [1.2, 1.2, 1.2] }),
     shark: fishMesh({ tall: 0.105, wide: 0.085, nu: 20, nv: 30, back: [0.22, 0.27, 0.32], belly: [0.82, 0.84, 0.84], stripe: false, shark: true }),
     manta: mantaMesh(), turtle: turtleMesh(), jelly: jellyMesh(), relic: relicMesh(), boat: boatMesh(), sailP: sailMesh(1), sailN: sailMesh(-1), skipper: skipperMesh(),
   });
   Object.assign(meshes, props());
   DETAIL = 0.4; FAR = true;
-  for (const [name, m] of Object.entries(props())) if (!['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
+  for (const [name, m] of Object.entries(props())) if (!['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'cthGlow', 'krBody', 'krSeg', 'plank', 'dolphin', 'whale', 'gull', 'crab', 'angler', 'isle', 'aspHead', 'aspFlipper', 'bakHead', 'bakSeg', 'scHead', 'scSeg', 'siren', 'cetCrown', 'tiaBody', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
   DETAIL = 0.7; FAR = false;
 
   const pick = (a) => a[Math.floor(R() * a.length)];
@@ -634,6 +637,24 @@ function buildWorld() {
   }
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) stone(s * 7, 112 + k * 6.5, 3.5 + k * 0.5, s * -1.57, 0, true);   // processional way
 
+  // the strait: two stacks of rock breaking the surface
+  for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
+    const x = STRAIT.x - 10 + k * 5, z = STRAIT.z + side * 22 + (R() - 0.5) * 2;
+    for (let y = floorY(x, z); y < 9 + R() * 4; y += 4) {
+      const s = 6 + R() * 1.5;
+      place(pick(['rock0', 'rock1', 'rock2']), inst([x + (R() - 0.5) * 2, y, z + (R() - 0.5) * 2], s, R() * 6.28, (R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0, [1, 1, 1], 0, MAT.ROCK));
+      colliders.push({ p: [x, y, z], r: s * 0.75 });
+    }
+  }
+  // the sirens' rocks
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094 + 0.5, x = SIRENS.x + Math.cos(a) * 7, z = SIRENS.z + Math.sin(a) * 7;
+    for (let y = floorY(x, z); y < 2; y += 2.6) {
+      const s = 2.6 + R();
+      place(pick(['rock0', 'rock1', 'rock2']), inst([x + (R() - 0.5), Math.min(y, 1.4), z + (R() - 0.5)], s, R() * 6.28, (R() - 0.5) * 0.3, (R() - 0.5) * 0.3, 0, [1, 1, 1], 0, MAT.ROCK));
+      colliders.push({ p: [x, Math.min(y, 1.4), z], r: s * 0.75 });
+    }
+  }
   // shipwreck
   const wp = [30, floorY(30, -45) - 0.5, -45], wyaw = 0.75;
   const toWorld = (p) => [wp[0] + Math.cos(wyaw) * p[0] + Math.sin(wyaw) * p[2], wp[1] + p[1], wp[2] - Math.sin(wyaw) * p[0] + Math.cos(wyaw) * p[2]];

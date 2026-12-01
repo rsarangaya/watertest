@@ -6,7 +6,7 @@ const B = {
   x: 0, z: 0, y: 0, heading: 0, speed: 0, pitch: 0, roll: 0, turn: 0,
   throttle: 0, sail: false, sailSide: 1, sailAngle: 0.5, drive: 0,
   windFrom: -2.2, windSpeed: 7, offWind: Math.PI,
-  firstPerson: false, camDist: 10,
+  firstPerson: false, camDist: 10, wrecked: false,
 };
 const WAKE_MAX = 90, WAKE_LIFE = 10, WAKE_FLOATS = 6;
 const wake = [];                                    // trail points behind the stern, newest last
@@ -21,9 +21,10 @@ const boatPoint = (lx, ly, lz) => [
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function nearBoat() {
-  return Math.hypot(P.pos[0] - B.x, P.pos[2] - B.z) < 4.5 && P.pos[1] > B.y - 2;
+  return !B.wrecked && Math.hypot(P.pos[0] - B.x, P.pos[2] - B.z) < 4.5 && P.pos[1] > B.y - 2;
 }
 function boardBoat() {
+  if (B.wrecked) krCallOff(0, 0, '');             // the crew brings a new boat
   P.aboard = true; P.vel = [0, 0, 0]; P.yaw = B.heading; P.pitch = -0.24;
   Sound.play(0.25, 900, 0.7);
   toast('<b class="gold">Aboard</b><br><span>W/S throttle · A/D steer · X sail · V view · E jump in</span>', 5);
@@ -47,8 +48,8 @@ function pointOfSail(a) {
 
 function updateBoat(dt) {
   const k = (a, b) => (keys[a] || keys[b] ? 1 : 0);
-  const helm = P.aboard && started;
-  if (started && pressed.KeyE) { if (P.aboard) leaveBoat(); else if (nearBoat() && P.blackout <= 0) boardBoat(); }
+  const helm = P.aboard && started && KR.state !== 'ambush';
+  if (started && pressed.KeyE && KR.state !== 'ambush') { if (P.aboard) leaveBoat(); else if (nearBoat() && P.blackout <= 0) boardBoat(); }
   if (helm && pressed.KeyX) { B.sail = !B.sail; Sound.play(0.2, 2200, 0.5); }
   if (helm && pressed.KeyV) B.firstPerson = !B.firstPerson;
 
@@ -97,6 +98,7 @@ function updateBoat(dt) {
   // positive roll lifts the local +x side; the hull leans away from the wind and out of turns
   B.roll += (Math.atan((px - nx) / 2.2) * 0.7 - heel + B.turn * B.speed * 0.016 - B.roll) * follow;
 
+  if (B.wrecked) { B.speed = 0; wake.length = 0; Sound.boat(0, 0); return; }
   boatEffects(dt);
   boatCollideDiver();
   Sound.boat(Math.abs(B.throttle), Math.abs(B.speed));
@@ -189,6 +191,7 @@ function boatCamera(f) {
 }
 
 function boatInstances(inst, push) {
+  if (B.wrecked) return;
   push('boat', inst([B.x, B.y, B.z], 1, B.heading, B.pitch, B.roll, 0, [1, 1, 1], 0, MAT.PAINT));
   if (B.sail) {
     const m = boatPoint(0, 0, 0.55);
