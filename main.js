@@ -169,6 +169,7 @@ const Sound = {
 const P = {
   pos: [0, -2.2, 3], vel: [0, 0, 0], yaw: 0.06, pitch: -0.18,
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
+  dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0,
 };
 let W3D, relics, simTime = 0;
 const particles = [], drops = [];
@@ -195,6 +196,20 @@ function sonarAndTorch(dt) {
   if (pressed.KeyQ && P.sonar <= 0) { P.sonar = 8; Sound.tone(1250, 0.16, 1.2); Sound.tone(1250, 0.04, 1.2, 0.5); }
   P.sonar -= dt;
 }
+// short burst of speed; while it lasts nothing can hit the diver
+const DASH_TIME = 0.4, DASH_PUSH = 0.22, DASH_SPEED = 20, DASH_COOLDOWN = 1.1;
+function updateDash(dt, wish, f, underwater) {
+  P.dashT -= dt; P.dashCool -= dt;
+  if (started && underwater && P.blackout <= 0 && (pressed.KeyV || pressed.Mouse2) && P.dashCool <= 0) {
+    P.dashDir = V3.len(wish) > 0 ? V3.norm(wish) : f;
+    P.dashT = DASH_TIME; P.dashCool = DASH_COOLDOWN;
+    Sound.play(0.45, 900, 0.45);
+  }
+  if (P.dashT <= 0) return;
+  if (P.dashT > DASH_TIME - DASH_PUSH) P.vel = V3.scl(P.dashDir, DASH_SPEED);
+  for (let i = 0; i < 4; i++) bubble([P.pos[0] + P.dashDir[0] * 1.2 + (Math.random() - 0.5) * 1.4, P.pos[1] + P.dashDir[1] * 1.2 - 0.4 + (Math.random() - 0.5), P.pos[2] + P.dashDir[2] * 1.2 + (Math.random() - 0.5) * 1.4], 0.006 + Math.random() * 0.018);
+}
+
 function updatePlayer(dt) {
   sonarAndTorch(dt);
   if (P.aboard) {                     // riding: the diver goes where the boat goes and the tank refills
@@ -220,8 +235,9 @@ function updatePlayer(dt) {
     P.bob += dt * (sprint ? 7 : 4.5);
   }
   // water drag (linear + quadratic) and near-neutral buoyancy that follows the breathing cycle
+  updateDash(dt, wish, f, P.pos[1] < surf - 0.3);
   const sp = V3.len(P.vel);
-  P.vel = V3.scl(P.vel, Math.exp(-(0.9 + 0.55 * sp) * dt));
+  if (P.dashT <= DASH_TIME - DASH_PUSH) P.vel = V3.scl(P.vel, Math.exp(-(0.9 + 0.55 * sp) * dt));
   P.vel[1] += (atSurface ? 0 : Math.sin(simTime * 1.35) * 0.05 + 0.015) * dt;
   // gentle swell surge in the shallows
   const surge = Math.exp(Math.min(P.pos[1], 0) / 5) * 0.25;
@@ -272,7 +288,7 @@ function updatePlayer(dt) {
   const depth = Math.max(0, surf - P.pos[1]);
   P.maxDepth = Math.max(P.maxDepth, depth);
   if (under && depth > 0.3) {
-    if (started) P.air -= dt * 0.22 * (1 + Math.min(depth, 30) / 15) * (sprint && wl ? 1.6 : 1);
+    if (started && !hasTank()) P.air -= dt * 0.22 * (1 + Math.min(depth, 30) / 15) * (sprint && wl ? 1.6 : 1);
     P.breath -= dt;
     if (P.breath <= 0) { P.breath = sprint && wl ? 2.2 : 3.8; P.exhaling = 1.1; Sound.play(0.22, 700, 1.1); }
     if (P.exhaling > 0) {
@@ -397,7 +413,9 @@ function updateHUD(surf) {
   $('depth').textContent = Math.max(0, surf - P.pos[1]).toFixed(1);
   $('airFill').style.width = P.air + '%';
   $('airFill').className = P.air < 25 ? 'low' : '';
+  $('airLbl').textContent = hasTank() ? 'OXYGEN TANK' : 'AIR';
   $('airTxt').textContent = Math.round(P.air) + '%';
+  $('dashTxt').textContent = P.dashCool > 0 ? '\u2026' : 'ready';
   $('relics').textContent = `${P.found} / ${relics.length}`;
   const hd = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360;
   $('heading').textContent = `${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(hd / 45) % 8]} ${Math.round(hd) % 360}°`;

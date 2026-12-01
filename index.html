@@ -52,8 +52,9 @@
 <div id="mark" class="hud"></div>
 <div id="gauges" class="hud">
   <div id="depthRow"><span id="depth">0.0</span><small>m</small></div>
-  <div class="label"><span>AIR</span><span id="airTxt">100%</span></div>
+  <div class="label"><span id="airLbl">AIR</span><span id="airTxt">100%</span></div>
   <div id="airBar"><div id="airFill"></div></div>
+  <div class="label"><span>DASH</span><span id="dashTxt">ready</span></div>
 </div>
 <div id="info" class="hud">Relics <span id="relics">0 / 8</span><small id="gpu"></small><small id="fps"></small></div>
 <div id="boatHud" class="hud">
@@ -75,7 +76,7 @@
     <b>F</b> torch · <b>Q</b> sonar ping to nearest relic · <b>G</b> resolution<br>
     <b>Esc</b> frees the mouse<br>
     <b>E</b> board the boat · <b>W S</b> motor · <b>A D</b> steer · <b>X</b> sail · <b>V</b> view<br>
-    <b>Left click</b> or <b>R</b> speargun<br>
+    <b>Left click</b> or <b>R</b> speargun · <b>Right click</b> or <b>V</b> dash<br>
     Watch your air. Surface to refill; deeper water uses it faster.<br>
     Something sleeps in the abyss, far to the <b>north</b>.<br>
     <div id="startBtn">Loading…</div>
