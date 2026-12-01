@@ -198,9 +198,9 @@ function sonarAndTorch(dt) {
 }
 // short burst of speed; while it lasts nothing can hit the diver
 const DASH_TIME = 0.4, DASH_PUSH = 0.22, DASH_SPEED = 20, DASH_COOLDOWN = 1.1;
-function updateDash(dt, wish, f, underwater) {
+function updateDash(dt, wish, f) {
   P.dashT -= dt; P.dashCool -= dt;
-  if (started && underwater && P.blackout <= 0 && (pressed.KeyV || pressed.Mouse2) && P.dashCool <= 0) {
+  if (started && P.blackout <= 0 && (pressed.KeyV || pressed.Mouse2) && P.dashCool <= 0) {
     P.dashDir = V3.len(wish) > 0 ? V3.norm(wish) : f;
     P.dashT = DASH_TIME; P.dashCool = DASH_COOLDOWN;
     Sound.play(0.45, 900, 0.45);
@@ -235,7 +235,7 @@ function updatePlayer(dt) {
     P.bob += dt * (sprint ? 7 : 4.5);
   }
   // water drag (linear + quadratic) and near-neutral buoyancy that follows the breathing cycle
-  updateDash(dt, wish, f, P.pos[1] < surf - 0.3);
+  updateDash(dt, wish, f);
   const sp = V3.len(P.vel);
   if (P.dashT <= DASH_TIME - DASH_PUSH) P.vel = V3.scl(P.vel, Math.exp(-(0.9 + 0.55 * sp) * dt));
   P.vel[1] += (atSurface ? 0 : Math.sin(simTime * 1.35) * 0.05 + 0.015) * dt;
