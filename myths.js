@@ -3,8 +3,8 @@
 // Shares globals with world.js / boat.js / boss.js / kraken.js / wildlife.js / main.js at run time.
 'use strict';
 
-const STRAIT = { x: -135, z: 15 };
-const ISLE = { x: 95, z: 120 };
+const STRAIT = { x: -320, z: 0 };
+const ISLE = { x: 226, z: 226 };
 const WRATH_LIMIT = 15;
 
 // ---------------------------------------------------------------- models
@@ -139,7 +139,7 @@ function updateAsp(dt) {
       const k = 17 / (away || 1);
       P.pos[0] = ASP.p[0] + (P.pos[0] - ASP.p[0]) * k; P.pos[2] = ASP.p[2] + (P.pos[2] - ASP.p[2]) * k;
     }
-    if (!RAWR || anyBoss()) return;
+    if (!RAWR || !canStart()) return;
     const touching = started && ((P.aboard && bd < 23) || (!P.aboard && away < 21 && P.pos[1] > -9));
     if (touching) { if (ASP.stir === 0) toast('<span>An island, here? The ground seems to be breathing…</span>', 4); ASP.stir += dt; } else ASP.stir = Math.max(0, ASP.stir - dt);
     if (ASP.stir > 3.5) { ASP.state = 'diving'; ASP.t = 0; roar(40, 4, 0.35); }
@@ -263,7 +263,7 @@ function updateScylla(dt) {
   if (!RAWR || SC.state === 'dead') return;
   const d = flatDist(P.pos, STRAIT.x, STRAIT.z);
   if (SC.state === 'waiting') {
-    if (started && !anyBoss() && Math.abs(P.pos[0] - STRAIT.x) < 17 && Math.abs(P.pos[2] - STRAIT.z) < 15 && P.pos[1] > -14) {
+    if (started && canStart() && Math.abs(P.pos[0] - STRAIT.x) < 17 && Math.abs(P.pos[2] - STRAIT.z) < 15 && P.pos[1] > -14) {
       SC.state = 'fight'; SC.t = 0; SC.attack = 3;
       beginFight('SCYLLA & CHARYBDIS', 'Shoot the six heads (you can fire from the boat). Stay out of the whirlpool.');
     }
@@ -385,7 +385,7 @@ function updateBakunawa(dt) {
   BK.flash -= dt;
   if (!RAWR) return;
   if (BK.state === 'asleep') {
-    if (wrath >= WRATH_LIMIT && !anyBoss() && started && P.blackout <= 0) {
+    if (wrath >= WRATH_LIMIT && canStart() && clearWater() && started && P.blackout <= 0) {
       if (wrathWait === 0) { roar(55, 4, 0.3); toast('<b class="warn">The sky turns black</b><br><span>Something is coming for you</span>', 4); }
       if ((wrathWait += dt) > 5) { wrathWait = 0; bkStart(); }
     }
@@ -544,7 +544,7 @@ function wildlifeHit(p) {
 const hoards = [
   { relic: 'Great arch', done: () => SC.state === 'dead', at: () => [STRAIT.x, 0, STRAIT.z + 3] },
   { relic: 'Captain’s cabin', done: () => KR.defeated, at: () => [KR.p[0], KR.p[1], KR.p[2]] },
-  { relic: 'The deep', done: () => CT.defeated, at: () => [0, floorY(0, 164) + 6, 164] },
+  { relic: 'The deep', done: () => CT.defeated, at: () => [ABYSS.x, floorY(ABYSS.x, ABYSS.z - 6) + 6, ABYSS.z - 6] },
   { relic: 'Far meadow', done: () => ASP.state === 'dying' || ASP.state === 'dead', at: () => [P.pos[0] + 3, P.pos[1], P.pos[2] + 3] },
   { relic: 'Wall ledge', done: () => BK.state === 'dying' || BK.state === 'dead', at: () => [P.pos[0] - 3, P.pos[1], P.pos[2] - 3] },
 ];
@@ -569,9 +569,14 @@ function updateHoards(dt) {
 // ---------------------------------------------------------------- hooks
 const mythActive = () => ASP.state === 'diving' || ASP.state === 'fight' || ASP.state === 'dying' || SC.state === 'fight' || BK.state === 'fight' || BK.state === 'dying' || legendActive();
 const anyBoss = () => mythActive() || krBusy() || KR.state === 'dying' || CT.state === 'waking' || CT.state === 'fight' || CT.state === 'dying';
+// roaming monsters only appear well away from every lair; and nothing starts straight after a fight
+const clearWater = () => [ABYSS, TRENCH, STRAIT, ISLE, SIRENS, LEV_AT, TIA_HOME].every((c) => Math.hypot(P.pos[0] - c.x, P.pos[2] - c.z) > 130);
+let calmT = 999;
+const canStart = () => !anyBoss() && calmT > 12;
 const mythHit = (p) => aspHit(p) || scHit(p) || bkHit(p) || legendHit(p);
 
 function updateMyths(dt) {
+  calmT = anyBoss() ? 0 : calmT + dt;
   // the boat runs aground on the cliffs of the strait rather than passing through them
   const off = B.z - STRAIT.z;
   if (Math.abs(B.x - STRAIT.x) < 17 && Math.abs(off) > 13 && Math.abs(off) < 31) { B.z = STRAIT.z + Math.sign(off) * (Math.abs(off) < 22 ? 13 : 31); B.speed *= Math.exp(-3 * dt); }

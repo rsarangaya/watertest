@@ -2,8 +2,8 @@
 // Shares globals with world.js / boat.js / boss.js / kraken.js / myths.js / main.js at run time.
 'use strict';
 
-const SIRENS = { x: -150, z: 110 };
-const LEV_AT = { x: 120, z: -110 };
+const SIRENS = { x: -226, z: 226 };
+const LEV_AT = { x: 226, z: -226 };
 
 // ---------------------------------------------------------------- models (serpents and Cetus reuse existing ones)
 function legendMeshes() {
@@ -59,7 +59,7 @@ function updateLegends(dt) {
     L.flash = (L.flash || 0) - dt; L.rearm -= dt;
     if (L.state === 'dead') continue;
     if (L.state === 'waiting') {
-      if (!started || anyBoss() || P.blackout > 0 || L.rearm > 0 || !L.trigger(dt)) continue;
+      if (!started || !canStart() || P.blackout > 0 || L.rearm > 0 || !L.trigger(dt)) continue;
       L.state = 'fight'; L.t = 0; L.hp = L.max; L.shots.length = 0;
       L.start();
       beginFight(L.title, L.line);
@@ -306,7 +306,7 @@ const JOR = legend({
     const a0 = fighting ? this.angle : Math.atan2(P.pos[2], P.pos[0]), sink = this.state === 'dying' ? this.t * 3 : 0;
     const coil = [];
     for (let i = -22; i <= 22; i++) {
-      const a = a0 + i * 0.016, along = a * PLAY_R;
+      const a = a0 + i * 3.8 / PLAY_R, along = a * PLAY_R;
       coil.push([Math.cos(a) * (PLAY_R + 9), -3 + Math.sin(along * 0.17 - simTime * 0.7) * 6 - sink, Math.sin(a) * (PLAY_R + 9)]);
     }
     chainInst(inst, push, 'bakSeg', coil, 4.2, 4.2, [0.8, 2.6, 0.3], 0.14);
@@ -329,7 +329,7 @@ const CET = legend({
   name: 'Cetus', title: 'CETUS', line: 'The gods want their gold back. Shoot its head.', win: 'Cetus founders',
   home: { x: 0, z: 0 }, range: 95, max: 150, p: [0, 0, 0], yaw: 0, mode: 'circle', mt: 0, wait: 5, orbit: 0, dir: [0, 0, 1], struck: false, r: 0, omen: 0,
   trigger(dt) {
-    if (P.found < 3) return false;
+    if (P.found < 3 || !clearWater()) return false;
     if (this.omen === 0) toast('<span>You have taken three amphorae. Far off, something bellows.</span>', 5);
     return (this.omen += dt) > 7;
   },
@@ -409,7 +409,7 @@ const CET = legend({
 });
 
 // ---------------------------------------------------------------- Tiamat: mother of monsters, rises when her children fall
-const TIA_HOME = { x: 85, z: 25 };               // deep water past the drop-off
+const TIA_HOME = { x: 320, z: 0 };               // deep water past the drop-off
 const TIA = legend({
   name: 'Tiamat', title: 'TIAMAT', line: 'You have slain her children. Take her five heads, then her heart.', win: 'Tiamat falls. The sea is yours',
   home: TIA_HOME, range: 85, max: 130, mark: ['tiamat', -14], necks: [], rise: 0, attack: 3, ringT: 6, r: 0, bolt: null, boltT: 5, omen: 0, struck: false,

@@ -86,16 +86,26 @@ function initMoreWildlife() {
   const path = (mesh, cx, cz, rx, rz, y, speed, scale, anim, ph) => animals.push({ mesh, cx, cz, rx, rz, y, speed, scale, anim, tint: [1, 1, 1], ph });
   path('turtle', -60, 40, 20, 26, -5, 0.035, 1.2, ANIM.WING, 2);
   path('turtle', 70, 70, 24, 18, -7, 0.03, 1.6, ANIM.WING, 5);
-  path('shark', -105, -115, 34, 30, -22, 0.05, 3.0, ANIM.FISH, 1);
+  path('shark', TRENCH.x + 5, TRENCH.z + 5, 34, 30, -22, 0.05, 3.0, ANIM.FISH, 1);
   path('shark', 110, -60, 30, 42, -24, 0.04, 3.8, ANIM.FISH, 4);
   path('manta', 30, 85, 34, 26, -11, 0.03, 2.6, ANIM.WING, 3);
+
+  // shoals, turtles and mantas scattered through the outer sea
+  for (let i = 0; i < 28; i++) {
+    const a = i * 2.4, r = 140 + (i * 97) % 290, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 3 + R() * 6;
+    const mesh = i % 3 ? 'fish' : 'reefFish', tint = [0.4 + R() * 0.6, 0.4 + R() * 0.6, 0.3 + R() * 0.7], n = 30 + (R() * 30 | 0), size = 0.22 + R() * 0.2;
+    const s = { home: [x, Math.min(floorY(x, z) + h, -1.8), z], mesh, tint, list: [], ph: R() * 9 };
+    for (let k = 0; k < n; k++) s.list.push({ p: [x + (R() - 0.5) * 5, s.home[1] + (R() - 0.5) * 2, z + (R() - 0.5) * 5], v: [R() - 0.5, 0, R() - 0.5], s: size * (0.75 + R() * 0.5), ph: R() * 6.28 });
+    schools.push(s);
+    if (i % 4 === 0) path(i % 8 ? 'turtle' : 'manta', x * 0.9, z * 0.9, 24, 20, -6, 0.035, i % 8 ? 1.4 : 2.6, ANIM.WING, i);
+  }
 
   for (const [x, z, n] of [[0, 25, 5], [-90, -60, 6], [60, 110, 4]]) {
     const pod = { x, z, list: [] };
     for (let i = 0; i < n; i++) pod.list.push({ p: [x + i * 2, -3, z], yaw: 0, pitch: 0, ph: R() * 9, off: [(i % 2 ? 1 : -1) * (2.2 + i * 0.7), 1.5 - i * 1.3], s: 2.2 + R() * 0.8, was: true });
     pods.push(pod);
   }
-  for (const [cx, cz, r, y, s, ph] of [[-20, 100, 90, -17, 15, 0], [80, -80, 70, -22, 11, 2.5], [-90, -120, 55, -15, 13, 4]]) whales.push({ cx, cz, r, y, s, ph });
+  for (const [cx, cz, r, y, s, ph] of [[-20, 100, 90, -17, 15, 0], [80, -80, 70, -22, 11, 2.5], [TRENCH.x + 20, TRENCH.z, 55, -15, 13, 4]]) whales.push({ cx, cz, r, y, s, ph });
   for (let i = 0; i < 18; i++) gulls.push({ r: 8 + R() * 30, h: 6 + R() * 14, w: (R() < 0.5 ? -1 : 1) * (0.12 + R() * 0.2), ph: R() * 6.28, home: i < 10 });
   for (let i = 0; i < 90; i++) {
     const a = R() * 6.28, r = Math.sqrt(R()) * (i < 50 ? 40 : 150);

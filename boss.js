@@ -2,8 +2,8 @@
 // Shares globals with world.js / main.js at run time.
 'use strict';
 
-const ABYSS = { x: 0, z: 170, depth: 72 };
-const VENTS = [[-14, 160], [14, 160], [-18, 180], [18, 180]];
+const ABYSS = { x: 0, z: 320, depth: 72 };
+const VENTS = [[-14, -10], [14, -10], [-18, 10], [18, 10]].map(([x, z]) => [ABYSS.x + x, ABYSS.z + z]);
 
 // ---------------------------------------------------------------- models
 function lumpy(seed, amp, freq) { return (n) => 1 + (noise3d(n[0] * freq + seed, n[1] * freq, n[2] * freq) - 0.5) * amp; }
@@ -87,7 +87,7 @@ function bossMeshes() {
 }
 
 // ---------------------------------------------------------------- state
-const BOSS_X = 0, BOSS_Z = 180, CT_SCALE = 1.4;
+const BOSS_X = ABYSS.x, BOSS_Z = ABYSS.z + 10, CT_SCALE = 1.4;
 const CT = { state: 'dormant', t: 0, hp: 100, yaw: Math.PI, rise: 0, tentacles: [], attackIn: 4, specialIn: 5, special: null, last: '', flash: 0, shake: 0, defeated: false, phase: 1 };
 const spears = [], inks = [];
 let spearCool = 0, hurt = 0, mouseFire = false;
@@ -354,7 +354,7 @@ function updateBoss(dt) {
   if ((CT.state === 'fight' || CT.state === 'waking') && (P.blackout > 0 || dist > 85 || P.aboard)) { resetBoss(); return; }
 
   if (CT.state === 'dormant') {
-    if (started && !P.aboard && !anyBoss() && dist < 34 && P.pos[1] < -52) {
+    if (started && !P.aboard && canStart() && dist < 34 && P.pos[1] < -52) {
       CT.state = 'waking'; CT.t = 0; P.torch = true; P.air = 100; roar(55, 5, 0.28);
       toast('<b class="warn">Something stirs beneath the city</b><br><span>Torch on. Hold the left button (or R) to fire your speargun.</span>', 6);
     }

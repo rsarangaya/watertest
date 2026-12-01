@@ -333,7 +333,7 @@ function initWildlife() {
     [-55, 14, 6, 80, 'fish', [0.9, 0.7, 0.3], 0.3], [58, -10, 12, 150, 'fish', [0.55, 0.7, 0.9], 0.38],
     [-30, -55, 4, 60, 'reefFish', [0.4, 0.9, 0.7], 0.24], [-12, -10, 3, 90, 'fish', [0.8, 0.85, 0.85], 0.22],
     [-140, 40, 6, 110, 'fish', [0.8, 0.85, 0.9], 0.3], [120, -90, 5, 80, 'reefFish', [1.0, 0.6, 0.2], 0.25],
-    [10, 112, 7, 90, 'fish', [0.45, 0.6, 0.75], 0.34], [-60, -160, 5, 90, 'reefFish', [0.5, 0.3, 1.0], 0.25],
+    [10, ABYSS.z - 58, 7, 90, 'fish', [0.45, 0.6, 0.75], 0.34], [-60, -160, 5, 90, 'reefFish', [0.5, 0.3, 1.0], 0.25],
   ];
   for (const [x, z, h, n, mesh, tint, size] of defs) {
     const s = { home: [x, Math.min(floorY(x, z) + h, -1.8), z], mesh, tint, list: [], ph: R() * 9 };
@@ -348,8 +348,8 @@ function initWildlife() {
   path('shark', 32, -45, 22, 17, -12, 0.085, 2.7, ANIM.FISH, 0);
   path('shark', 66, 20, 12, 46, -20, 0.05, 3.4, ANIM.FISH, 3);
   path('manta', -130, 70, 40, 30, -10, 0.025, 3.0, ANIM.WING, 5);
-  path('shark', 0, 120, 45, 18, -30, 0.045, 4.2, ANIM.FISH, 2);
-  for (let i = 0; i < 22; i++) animals.push({ jelly: true, cx: (R() - 0.5) * 70, cz: 130 + R() * 60, y: -20 - R() * 35, scale: 0.4 + R() * 0.9, ph: R() * 9, tint: [0.4, 1.0, 0.8] });
+  path('shark', 0, ABYSS.z - 50, 45, 18, -30, 0.045, 4.2, ANIM.FISH, 2);
+  for (let i = 0; i < 22; i++) animals.push({ jelly: true, cx: (R() - 0.5) * 70, cz: ABYSS.z - 40 + R() * 60, y: -20 - R() * 35, scale: 0.4 + R() * 0.9, ph: R() * 9, tint: [0.4, 1.0, 0.8] });
   for (let i = 0; i < 26; i++) animals.push({ jelly: true, cx: (i < 14 ? 78 : -45) + (R() - 0.5) * 30, cz: (i < 14 ? 20 : -20) + (R() - 0.5) * 40, y: -4 - R() * (i < 14 ? 18 : 3), scale: 0.3 + R() * 0.5, ph: R() * 9, tint: [R() < 0.5 ? 0.7 : 1, 0.55, 1] });
   initMoreWildlife();
 }
@@ -502,10 +502,21 @@ async function main() {
     return (gpuMesh[name] = { vb: buf(v.byteLength, U.VERTEX, v), ib: buf(i.byteLength, U.INDEX, i), n: i.length });
   };
   for (const [name, m] of Object.entries(W3D.meshes)) upload(name, m);
-  // seabed tiles are built the first time they come into view
+  // seabed tiles are built the first time they come into view, and dropped again once far behind
+  let tiles = [];
+  const trimTiles = (eye) => {
+    if (tiles.length <= 700) return;
+    tiles = tiles.filter((name) => {
+      const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
+      if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < 120) return true;
+      gpuMesh[name].vb.destroy(); gpuMesh[name].ib.destroy(); delete gpuMesh[name];
+      return false;
+    });
+  };
   const meshFor = (name) => {
     if (gpuMesh[name]) return gpuMesh[name];
     const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
+    tiles.push(name);
     return upload(name, terrainMesh(cx, cz, name.endsWith('_far') ? 6 : 20));
   };
   // static instances grouped into (chunk, mesh) batches for culling
@@ -824,9 +835,14 @@ async function main() {
     }
     if (np) device.queue.writeBuffer(partBuf, 0, partData, 0, np * 8);
 
+    trimTiles(eye);
     // visible static batches
     const visible = [], ground = [], casters = [];
-    const seen = [...chunks.values()].map((ch) => [Math.hypot(Math.max(0, Math.abs(eye[0] - ch.c[0]) - ch.half), Math.max(0, Math.abs(eye[2] - ch.c[2]) - ch.half)), ch]);
+    const seen = [];                           // only tiles in range are sorted and looked at
+    for (const ch of chunks.values()) {
+      const d = Math.hypot(Math.max(0, Math.abs(eye[0] - ch.c[0]) - ch.half), Math.max(0, Math.abs(eye[2] - ch.c[2]) - ch.half));
+      if (d <= VIEW_DIST) seen.push([d, ch]);
+    }
     seen.sort((a, b) => a[0] - b[0]);          // front to back, so hidden pixels are rejected early
     for (const [d, ch] of seen) {
       if (doShadow && d < SHADOW_R + 6) for (const b of ch.batches) if (b.casts) casters.push({ mesh: b.far, first: b.first, count: b.count });

@@ -2,7 +2,7 @@
 // Shares globals with world.js / boat.js / boss.js / main.js at run time.
 'use strict';
 
-const TRENCH = { x: -110, z: -120, depth: 46 };
+const TRENCH = { x: -226, z: -226, depth: 46 };
 
 // ---------------------------------------------------------------- models
 function krakenMeshes() {
@@ -201,7 +201,7 @@ function updateKraken(dt) {
       // the ambush: someone sailing or motoring peacefully overhead
       const sailing = started && P.aboard && !B.wrecked && Math.abs(B.speed) > 0.8 && Math.hypot(B.x - TRENCH.x, B.z - TRENCH.z) < 55;
       KR.linger = sailing ? KR.linger + dt : Math.min(KR.linger + dt * 0.5, 0);
-      if (!KR.defeated && !anyBoss() && KR.linger > 4) {
+      if (!KR.defeated && canStart() && KR.linger > 4) {
         KR.state = 'ambush'; KR.t = 0; KR.p = [B.x, -24, B.z - 9]; KR.f = [0, 1, 0.01];
         roar(60, 4, 0.2);
         toast('<span>The water goes still. Something huge is rising beneath you…</span>', 4);

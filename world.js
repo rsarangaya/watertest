@@ -1,8 +1,8 @@
 // Procedural world: seabed, reef, kelp, wreck, creatures. Everything is generated in code.
 'use strict';
 
-const WORLD = 256;            // seabed spans [-WORLD, WORLD]
-const PLAY_R = 236;           // diver boundary radius
+const WORLD = 480;            // seabed spans [-WORLD, WORLD]
+const PLAY_R = 460;           // diver boundary radius
 const CHUNK = 16;
 let DETAIL = 0.7, FAR = false;   // mesh tessellation; far copies are built with FAR set
 const MAT = { SAND: 0, ROCK: 1, PLANT: 2, CREATURE: 3, WRECK: 4, RELIC: 5, PAINT: 6 };
@@ -62,7 +62,10 @@ function floorY(x, z) {
   // rolling outer banks and canyons beyond the home reef
   const outer = smooth(95, 150, r);
   d += outer * ((fbm(x * 0.017 + 5, z * 0.017) - 0.45) * 26);
-  d += smooth(232, 256, r) * 10;
+  d += smooth(WORLD - 24, WORLD, r) * 10;
+  // each lair gets the depth its monster needs
+  const basin = (c, depth, inner, outerR) => { const k = 1 - smooth(inner, outerR, Math.hypot(x - c.x, z - c.z)); if (k > 0) d = lerp(d, depth + (fbm(x * 0.13, z * 0.13, 2) - 0.4) * 2.5, k); };
+  basin(STRAIT, 10, 30, 60); basin(SIRENS, 12, 24, 55); basin(ISLE, 32, 45, 80); basin(LEV_AT, 36, 40, 80); basin(TIA_HOME, 30, 45, 80);
   // the abyss: a great pit with a flat floor where the sunken city lies
   const ad = Math.hypot(x - ABYSS.x, z - ABYSS.z) + (fbm(x * 0.06, z * 0.06 + 9, 3) - 0.5) * 14;
   d += (1 - smooth(34, 100, ad)) * 55;
@@ -612,11 +615,11 @@ function buildWorld() {
     }
   }
   // outer reaches: more reef, rock and meadow
-  const outside = (k) => { const a = R() * 6.28, r = 95 + Math.sqrt(R()) * 135; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  const outside = () => { const a = R() * 6.28, r = 95 + Math.sqrt(R()) * (PLAY_R - 101); return [Math.cos(a) * r, Math.sin(a) * r]; };
   const inCity = (x, z) => Math.hypot(x - ABYSS.x, z - ABYSS.z) < 34;
-  for (let k = 0; k < 110; k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
-  for (let k = 0; k < 2200; k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
-  for (let k = 0; k < 3500; k++) {
+  for (let k = 0; k < 340; k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
+  for (let k = 0; k < 6500; k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
+  for (let k = 0; k < 11000; k++) {
     const [x, z] = outside(), y = floorY(x, z);
     if (y > -22 && fbm(x * 0.045 + 11, z * 0.045) > 0.5) place('grass', inst([x, y, z], 0.8 + R(), R() * 6.28, 0, 0, ANIM.SWAY, [1, 1, 1], R() * 9, MAT.PLANT));
   }
@@ -635,7 +638,7 @@ function buildWorld() {
     const a = R() * 6.283, r = 31 + R() * 16;
     stone(ABYSS.x + Math.cos(a) * r, ABYSS.z + Math.sin(a) * r, 2 + R() * 7, R() * 6.28, (R() - 0.5) * 0.8, R() < 0.3);
   }
-  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) stone(s * 7, 112 + k * 6.5, 3.5 + k * 0.5, s * -1.57, 0, true);   // processional way
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) stone(ABYSS.x + s * 7, ABYSS.z - 58 + k * 6.5, 3.5 + k * 0.5, s * -1.57, 0, true);   // processional way
 
   // the strait: two stacks of rock breaking the surface
   for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
