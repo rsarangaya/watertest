@@ -75,7 +75,7 @@ function initMoreWildlife() {
   // more shoals out in the wider sea
   const shoals = [
     [18, 40, 3, 45, 'reefFish', [1.0, 0.3, 0.5], 0.2], [-30, 30, 3, 50, 'reefFish', [0.2, 0.9, 0.9], 0.2], [90, 90, 9, 80, 'fish', [0.9, 0.8, 0.4], 0.45],
-    [-100, -90, 8, 90, 'fish', [0.6, 0.75, 0.95], 0.3], [-150, -60, 5, 60, 'reefFish', [1.0, 0.45, 0.1], 0.28], [70, -140, 7, 70, 'fish', [0.85, 0.9, 0.7], 0.55],
+    [-100, -90, 8, 90, 'fish', [0.6, 0.75, 0.95], 0.3], [-185, -130, 5, 60, 'reefFish', [1.0, 0.45, 0.1], 0.28], [70, -140, 7, 70, 'fish', [0.85, 0.9, 0.7], 0.55],
     [-40, 140, 9, 70, 'fish', [0.5, 0.9, 0.8], 0.32], [150, 60, 6, 60, 'reefFish', [0.8, 0.2, 0.9], 0.3],
   ];
   for (const [x, z, h, n, mesh, tint, size] of shoals) {
@@ -93,6 +93,7 @@ function initMoreWildlife() {
   // shoals, turtles and mantas scattered through the outer sea
   for (let i = 0; i < 28; i++) {
     const a = i * 2.4, r = 140 + (i * 97) % 290, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 3 + R() * 6;
+    if (Math.hypot(x - ISLAND.x, z - ISLAND.z) < 95) continue;                      // keep clear of the island
     const mesh = i % 3 ? 'fish' : 'reefFish', tint = [0.4 + R() * 0.6, 0.4 + R() * 0.6, 0.3 + R() * 0.7], n = 30 + (R() * 30 | 0), size = 0.22 + R() * 0.2;
     const s = { home: [x, Math.min(floorY(x, z) + h, -1.8), z], mesh, tint, list: [], ph: R() * 9 };
     for (let k = 0; k < n; k++) s.list.push({ p: [x + (R() - 0.5) * 5, s.home[1] + (R() - 0.5) * 2, z + (R() - 0.5) * 5], v: [R() - 0.5, 0, R() - 0.5], s: size * (0.75 + R() * 0.5), ph: R() * 6.28 });
@@ -100,7 +101,7 @@ function initMoreWildlife() {
     if (i % 4 === 0) path(i % 8 ? 'turtle' : 'manta', x * 0.9, z * 0.9, 24, 20, -6, 0.035, i % 8 ? 1.4 : 2.6, ANIM.WING, i);
   }
 
-  for (const [x, z, n] of [[0, 25, 5], [-90, -60, 6], [60, 110, 4]]) {
+  for (const [x, z, n] of [[0, 25, 5], [-60, -120, 6], [60, 110, 4]]) {
     const pod = { x, z, list: [] };
     for (let i = 0; i < n; i++) pod.list.push({ p: [x + i * 2, -3, z], yaw: 0, pitch: 0, ph: R() * 9, off: [(i % 2 ? 1 : -1) * (2.2 + i * 0.7), 1.5 - i * 1.3], s: 2.2 + R() * 0.8, was: true });
     pods.push(pod);
@@ -162,7 +163,7 @@ function moreWildlifeInstances(inst, push, vis) {
     if ((w.p = p) && vis(p, w.s * 0.6)) push('whale', inst(p, w.s, t + Math.PI / 2, Math.sin(simTime * 0.9 + w.ph) * 0.07, 0, 0, [1, 1, 1], 0, MAT.CREATURE, 0.03));
   }
   for (const g of gulls) {                        // half circle the reef, half follow the boat
-    const t = simTime * g.w + g.ph, cx = g.home ? 0 : B.x, cz = g.home ? 10 : B.z;
+    const t = simTime * g.w + g.ph, cx = g.at ? g.at.x : g.home ? 0 : B.x, cz = g.at ? g.at.z : g.home ? 10 : B.z;
     const p = [cx + Math.sin(t) * g.r, g.h + Math.sin(simTime * 0.5 + g.ph) * 1.5, cz + Math.cos(t) * g.r];
     if (vis(p, 1)) push('gull', inst(p, 0.7, t + (g.w > 0 ? 1 : -1) * Math.PI / 2, 0, -Math.sign(g.w) * 0.25, ANIM.WING, [1, 1, 1], g.ph * 3, MAT.CREATURE, 0.05));
   }

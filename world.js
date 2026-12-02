@@ -1,6 +1,7 @@
 // Procedural world: seabed, reef, kelp, wreck, creatures. Everything is generated in code.
 'use strict';
 
+const ISLAND = { x: -140, z: -50 };      // the green island with the farm animals
 const WORLD = 480;            // seabed spans [-WORLD, WORLD]
 const PLAY_R = 460;           // diver boundary radius
 const CHUNK = 16;
@@ -73,7 +74,12 @@ function floorY(x, z) {
   // the trench the Kraken prowls
   const kd = Math.hypot(x - TRENCH.x, z - TRENCH.z) + (fbm(x * 0.07 + 4, z * 0.07, 3) - 0.5) * 18;
   d = lerp(d, TRENCH.depth + (fbm(x * 0.15, z * 0.15, 2) - 0.4) * 3, 1 - smooth(24, 72, kd));
-  return -Math.max(d, 3.0);
+  const base = -Math.max(d, 3.0);
+  if (Math.abs(x - ISLAND.x) > 70 || Math.abs(z - ISLAND.z) > 70) return base;
+  const id = Math.hypot(x - ISLAND.x, z - ISLAND.z) + (fbm(x * 0.07 + 3, z * 0.07 + 8, 3) - 0.5) * 14;
+  const ik = 1 - smooth(22, 60, id);
+  if (ik <= 0) return base;
+  return lerp(base, Math.max(2.2, 3 + (fbm(x * 0.05 + 5, z * 0.05, 3) - 0.3) * 7), ik);
 }
 function floorNormal(x, z) {
   const e = 0.5;
@@ -172,8 +178,8 @@ function terrainMesh(cx, cz, N) {
   const m = new Mesh();
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
-    const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62;
-    m.vert([x, y, z], floorNormal(x, z), [k, k, k * 1.05]);
+    const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
+    m.vert([x, y, z], floorNormal(x, z), [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)]);
   }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const a = j * (N + 1) + i;
@@ -310,6 +316,7 @@ function fishMesh(opt = {}) {
     const y = Math.sin(a), x = Math.cos(a);
     const k = smooth(-0.55, 0.55, y);
     let c = [lerp(o.belly[0], o.back[0], k), lerp(o.belly[1], o.back[1], k), lerp(o.belly[2], o.back[2], k)];
+    if (o.spots && y > -0.2 && noise3d(x * 5 + 3, z * 16, y * 5) > 0.72) c = [0.92, 0.92, 0.85];
     if (o.stripe && Math.abs(y) < 0.2) c = [c[0] * 1.25, c[1] * 1.2, c[2] * 0.8];
     if (z > 0.3 && z < 0.37 && y > 0.05 && y < 0.55 && Math.abs(x) > 0.6) c = [0.03, 0.03, 0.04];
     return { p: [x * r * o.wide, y * r * o.tall, z], c };
@@ -534,7 +541,9 @@ function buildWorld() {
   const inst = (pos, scale, yaw = 0, pitch = 0, roll = 0, anim = 0, tint = [1, 1, 1], phase = 0, mat = 0, emi = 0) =>
     [pos[0], pos[1], pos[2], scale, yaw, pitch, roll, anim, tint[0], tint[1], tint[2], phase, mat, emi, 0, 0];
   const chunkKey = (x, z) => `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
-  const place = (mesh, data) => statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data });
+  let onIsland = false;           // the sea's scatter keeps off the island; its own dressing is let through
+  const nearIsland = (x, z) => Math.hypot(x - ISLAND.x, z - ISLAND.z) < 70;
+  const place = (mesh, data) => { if (!onIsland && nearIsland(data[0], data[2])) return; statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data }); };
 
   for (let cx = -WORLD; cx < WORLD; cx += CHUNK) for (let cz = -WORLD; cz < WORLD; cz += CHUNK) {
     const name = `terrain${cx},${cz}`;
@@ -543,19 +552,20 @@ function buildWorld() {
   const props = () => ({
     rock0: rockMesh(1), rock1: rockMesh(13), rock2: rockMesh(29),
     branch0: branchCoral(5), branch1: branchCoral(17), brain: brainCoral(), fan: fanCoral(8), sponge: tubeSponge(3),
-    anemone: anemone(4), star: starfish(), ...bossMeshes(), ...krakenMeshes(), ...wildlifeMeshes(), ...mythMeshes(), ...legendMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
+    anemone: anemone(4), star: starfish(), ...bossMeshes(), ...krakenMeshes(), ...wildlifeMeshes(), ...lifeMeshes(), ...mythMeshes(), ...legendMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
     fish: fishMesh(), reefFish: fishMesh({ tall: 0.27, stripe: false, back: [0.9, 0.9, 0.9], belly: [1.2, 1.2, 1.2] }),
     shark: fishMesh({ tall: 0.105, wide: 0.085, nu: 20, nv: 30, back: [0.22, 0.27, 0.32], belly: [0.82, 0.84, 0.84], stripe: false, shark: true }),
     manta: mantaMesh(), turtle: turtleMesh(), jelly: jellyMesh(), relic: relicMesh(), boat: boatMesh(), sailP: sailMesh(1), sailN: sailMesh(-1), skipper: skipperMesh(),
   });
   Object.assign(meshes, props());
   DETAIL = 0.4; FAR = true;
-  for (const [name, m] of Object.entries(props())) if (!['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'cthGlow', 'krBody', 'krSeg', 'plank', 'dolphin', 'whale', 'gull', 'crab', 'angler', 'isle', 'aspHead', 'aspFlipper', 'bakHead', 'bakSeg', 'scHead', 'scSeg', 'siren', 'cetCrown', 'tiaBody', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
+  for (const [name, m] of Object.entries(props())) if (!name.startsWith('w_') && !['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'cthGlow', 'krBody', 'krSeg', 'plank', 'dolphin', 'whale', 'gull', 'crab', 'angler', 'isle', 'aspHead', 'aspFlipper', 'bakHead', 'bakSeg', 'scHead', 'scSeg', 'siren', 'cetCrown', 'tiaBody', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
   DETAIL = 0.7; FAR = false;
 
   const pick = (a) => a[Math.floor(R() * a.length)];
   const rock = (x, z, s, sink = 0.25, solid = true) => {
     const y = floorY(x, z) + s * (0.45 - sink);
+    if (!onIsland && nearIsland(x, z)) return y;
     place(pick(['rock0', 'rock1', 'rock2']), inst([x, y, z], s, R() * 6.28, (R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0, [1, 1, 1], 0, MAT.ROCK));
     if (solid && s > 0.45) colliders.push({ p: [x, y, z], r: s * 0.78 });
     return y;
@@ -658,6 +668,7 @@ function buildWorld() {
       colliders.push({ p: [x, Math.min(y, 1.4), z], r: s * 0.75 });
     }
   }
+  onIsland = true; islandDressing(place, inst, R, pick, colliders); onIsland = false;
   // shipwreck
   const wp = [30, floorY(30, -45) - 0.5, -45], wyaw = 0.75;
   const toWorld = (p) => [wp[0] + Math.cos(wyaw) * p[0] + Math.sin(wyaw) * p[2], wp[1] + p[1], wp[2] - Math.sin(wyaw) * p[0] + Math.cos(wyaw) * p[2]];

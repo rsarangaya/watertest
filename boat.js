@@ -81,8 +81,12 @@ function updateBoat(dt) {
   const dh = -B.turn * dt;
   B.heading += dh;
   if (P.aboard) P.yaw += dh;                             // the view turns with the boat
+  const ox = B.x, oz = B.z;
   B.x += Math.sin(B.heading) * B.speed * dt;
   B.z += Math.cos(B.heading) * B.speed * dt;
+  if (floorY(B.x + Math.sin(B.heading) * 2.5, B.z + Math.cos(B.heading) * 2.5) > -1.1 && Math.hypot(B.x - ISLAND.x, B.z - ISLAND.z) < 75) {   // beached: back off
+    B.x = ox; B.z = oz; B.speed *= -0.25;
+  }
   const r = Math.hypot(B.x, B.z), limit = PLAY_R - 4;
   if (r > limit) { B.x *= limit / r; B.z *= limit / r; B.speed *= Math.exp(-3 * dt); }
 

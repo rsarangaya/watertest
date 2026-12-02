@@ -575,6 +575,56 @@ let calmT = 999;
 const canStart = () => !anyBoss() && calmT > 12;
 const mythHit = (p) => aspHit(p) || scHit(p) || bkHit(p) || legendHit(p);
 
+// ---------------------------------------------------------------- solid bodies: nobody swims into a monster
+// Each body is a few ellipsoids matching its mesh (centre, three unit axes, radii). The swimmer is pushed back out
+// to the surface and loses the part of its speed that points inward.
+const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function pushFromEllipsoid(c, ax, rad) {
+  const d = V3.sub(P.pos, c);
+  if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > (Math.max(rad[0], rad[1], rad[2]) + 0.6) ** 2) return;
+  const R = rad.map((r) => r * 1.1 + 0.3);                     // the mesh is lumpy, and the swimmer has a width
+  const q = [0, 1, 2].map((i) => V3.dot(d, ax[i]) / R[i]), l = Math.hypot(q[0], q[1], q[2]);
+  if (l >= 1) return;
+  if (l < 1e-4) { P.pos = V3.add(P.pos, [0, R[1], 0]); return; }
+  let np = c, n = [0, 0, 0];
+  for (let i = 0; i < 3; i++) { np = V3.add(np, V3.scl(ax[i], q[i] / l * R[i])); n = V3.add(n, V3.scl(ax[i], q[i] / R[i])); }
+  P.pos = np;
+  n = V3.norm(n); const vn = V3.dot(P.vel, n);
+  if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
+}
+function pushFromBosses() {
+  if (!RAWR || P.aboard) return;
+  const ball = (c, r) => pushFromEllipsoid(c, AXES, [r, r, r]);
+  if (CT.state === 'waking' || CT.state === 'fight' || CT.state === 'dying') {
+    const s = Math.sin(CT.yaw), c = Math.cos(CT.yaw), ax = [[c, 0, -s], [0, 1, 0], [s, 0, c]], k = CT_SCALE;
+    const part = (l, r) => pushFromEllipsoid(bossWorld(l), ax, [r[0] * k, r[1] * k, r[2] * k]);
+    part([0, 3.2, -0.5], [3.4, 4.2, 2.6]); part([0, 7.8, -0.4], [4.3, 3.2, 2.5]); part([0, 11.4, 0], [2.3, 2.2, 2.2]);
+    part([0, 14.4, -0.2], [3.3, 3.5, 3.2]); part([0, 12.9, 2.0], [2.2, 1.3, 1.5]);
+    for (const sd of [-1, 1]) {
+      part([sd * 4.2, 8.8, -0.3], [1.7, 1.5, 1.5]);
+      for (const [x, y, z, r] of [[4.4, 8.8, -0.2, 1.35], [6.2, 6.2, 0.6, 0.95], [6.6, 3.8, 2.8, 0.75], [6.0, 2.2, 4.8, 0.55]]) part([sd * x, y, z], [r, r, r]);
+    }
+  }
+  if (KR.state !== 'dead' && KR.state !== 'roam') {
+    const ax = krBasis();
+    for (const [l, r] of [[[0, 0, -0.4], [2.3, 2.1, 2.7]], [[0, 0.4, -6.4], [3.0, 2.7, 5.6]], [[0, 0.3, -11.4], [1.2, 1.1, 2.4]]]) pushFromEllipsoid(krW(l), ax, r);
+  }
+  if (ASP.state !== 'dead' && ASP.head > 0.3) ball(aspHeadPos(), 3);
+  if (SC.state === 'fight') for (const h of SC.heads) if (h.hp > 0 && h.tip) ball(h.tip, 1.1);
+  if (BK.state === 'fight' || BK.state === 'dying') {
+    const f = BK.dir, r = V3.norm([f[2], 0, -f[0]]);
+    pushFromEllipsoid(BK.p, [r, V3.cross(f, r), f], [1.7 * 1.15, 1.4 * 1.15, 2.1 * 1.15]);
+    for (let i = 3; i < BK_SEGS; i++) ball(bkSeg(i), 1.2);
+  }
+  if (LEV.state === 'fight' || LEV.state === 'dying') { ball(LEV.p, 3); for (let i = 2; i < LEV.segs; i++) ball(serpentSeg(LEV, i), 1.8); }
+  if (JOR.state === 'fight') ball(JOR.p, 4.2);
+  if (TIA.state === 'fight') {
+    const b = TIA.base(), yaw = TIA.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw), ax = [[c, 0, -s], [0, 1, 0], [s, 0, c]];
+    pushFromEllipsoid(V3.add(b, [-s, 4, -c]), ax, [4.2, 4.8, 3.6]); pushFromEllipsoid(b.map((v, i) => (i === 1 ? v + 8.5 : v)), ax, [3.2, 2.6, 2.6]);
+    for (const n of TIA.necks) if (n.hp > 0) for (const p of n.pts) ball(p, 1.0);
+  }
+}
+
 function updateMyths(dt) {
   calmT = anyBoss() ? 0 : calmT + dt;
   // the boat runs aground on the cliffs of the strait rather than passing through them
@@ -619,4 +669,39 @@ function updateMythHUD() {
   $('bossName').textContent = name;
   $('bossFill').style.width = hp + '%';
   $('bossTip').textContent = tip;
+}
+
+// ---------------------------------------------------------------- bestiary: hold Tab to see every monster and where it lives
+if (RAWR) {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;pointer-events:none;background:rgba(2,18,28,.82);border:1px solid rgba(160,220,255,.25);border-radius:10px;padding:16px 22px;font-size:14px;line-height:1.75;min-width:430px;text-shadow:0 1px 6px #000;z-index:5';
+  document.body.appendChild(panel);
+  const where = (c) => {                                   // compass: +x is west, +z is north
+    const e = -(c.x - P.pos[0]), n = c.z - P.pos[2], d = Math.round(Math.hypot(e, n));
+    const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+    return `${d} m ${names[Math.round((Math.atan2(e, n) / (Math.PI / 4) + 8)) % 8]}`;
+  };
+  const dead = (L) => L.state === 'dead' || L.state === 'dying';
+  const rows = () => [
+    ['Cthulhu', 'the abyss', ABYSS, CT.defeated, CT.state === 'fight' || CT.state === 'waking'],
+    ['The Kraken', 'the trench', TRENCH, KR.defeated, KR.state === 'fight' || KR.state === 'ambush'],
+    ['Scylla & Charybdis', 'the strait', STRAIT, SC.state === 'dead', SC.state === 'fight'],
+    ['Aspidochelone', 'the isle', ISLE, dead(ASP), ASP.state === 'fight'],
+    ['The Sirens', 'the singing rocks', SIRENS, dead(SIR), SIR.state === 'fight'],
+    ['Leviathan', 'the cold deep', LEV_AT, dead(LEV), LEV.state === 'fight'],
+    ['Bakunawa', 'comes when too many animals are killed', null, dead(BK), BK.state === 'fight'],
+    ['Jörmungandr', 'the edge of the world', null, dead(JOR), JOR.state === 'fight'],
+    ['Cetus', 'hunts those who take three amphorae', null, dead(CET), CET.state === 'fight'],
+    ['Tiamat', 'wakes after four victories', TIA_HOME, dead(TIA), TIA.state === 'fight'],
+  ];
+  const show = () => {
+    const r = rows(), won = r.filter((x) => x[3]).length;
+    panel.innerHTML = `<div style="letter-spacing:.14em;font-size:12px;opacity:.7;margin-bottom:6px">MONSTERS · ${won} / ${r.length} BEATEN</div>` + r.map(([name, home, at, done, live]) =>
+      `<div style="display:flex;justify-content:space-between;gap:28px"><span>${done ? '<b style="color:#ffd479">✓</b>' : live ? '<b style="color:#ff7a6b">!</b>' : '·'} ${name}</span>` +
+      `<span style="opacity:.75">${done ? 'beaten' : live ? 'fighting now' : at ? `${home}, ${where(at)}` : home}</span></div>`).join('');
+    panel.style.display = 'block';
+  };
+  addEventListener('keydown', (e) => { if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) show(); } });
+  addEventListener('keyup', (e) => { if (e.code === 'Tab') panel.style.display = 'none'; });
+  addEventListener('blur', () => { panel.style.display = 'none'; });
 }

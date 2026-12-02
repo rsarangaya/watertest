@@ -254,7 +254,7 @@ function updatePlayer(dt) {
   P.pos[1] = Math.min(P.pos[1], surf + 0.32);
 
   // collisions: seabed, rocks, wreck
-  const fy = floorY(P.pos[0], P.pos[2]) + 0.45;
+  const fl = floorY(P.pos[0], P.pos[2]), fy = fl + 0.45 + 1.1 * smooth(0, 1.2, fl);   // on land the eyes sit at standing height
   if (P.pos[1] < fy) {
     if ((P.vel[1] < -0.25 || sp > 0.7) && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 8); P.siltT = 0.12; }
     P.pos[1] = fy; P.vel[1] = Math.max(0, P.vel[1]);
@@ -269,6 +269,7 @@ function updatePlayer(dt) {
       const vn = V3.dot(P.vel, n); if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
     }
   }
+  if (RAWR && anyBoss()) { pushFromBosses(); pushFromBosses(); }     // twice: overlapping parts settle
   const rr = Math.hypot(P.pos[0], P.pos[2]);
   if (rr > PLAY_R) { P.pos[0] *= PLAY_R / rr; P.pos[2] *= PLAY_R / rr; if (!P.edge) toast('<span>Strong current. You can’t swim further out.</span>', 2); P.edge = true; } else P.edge = false;
 
@@ -352,9 +353,11 @@ function initWildlife() {
   for (let i = 0; i < 22; i++) animals.push({ jelly: true, cx: (R() - 0.5) * 70, cz: ABYSS.z - 40 + R() * 60, y: -20 - R() * 35, scale: 0.4 + R() * 0.9, ph: R() * 9, tint: [0.4, 1.0, 0.8] });
   for (let i = 0; i < 26; i++) animals.push({ jelly: true, cx: (i < 14 ? 78 : -45) + (R() - 0.5) * 30, cz: (i < 14 ? 20 : -20) + (R() - 0.5) * 40, y: -4 - R() * (i < 14 ? 18 : 3), scale: 0.3 + R() * 0.5, ph: R() * 9, tint: [R() < 0.5 ? 0.7 : 1, 0.55, 1] });
   initMoreWildlife();
+  initLife();
 }
 function updateWildlife(dt) {
   updateMoreWildlife(dt);
+  updateLife(dt);
   for (const s of schools) {
     if (Math.hypot(s.home[0] - P.pos[0], s.home[2] - P.pos[2]) > VIEW_DIST + 20) continue;   // out of sight: not simulated
     const t = simTime * 0.12 + s.ph;
@@ -699,7 +702,7 @@ async function main() {
       for (const f of s.list) {
         if (!vis(f.p, 1)) continue;
         const yaw = Math.atan2(f.v[0], f.v[2]), pitch = Math.asin(clamp(f.v[1] / (V3.len(f.v) || 1), -1, 1));
-        push(V3.len(V3.sub(f.p, P.pos)) < 10 ? s.mesh : s.mesh + '_far', inst(f.p, f.s, yaw, pitch, 0, ANIM.FISH, s.tint, f.ph, MAT.CREATURE, 0.02));
+        push(V3.len(V3.sub(f.p, P.pos)) < 10 ? s.mesh : s.mesh + '_far', inst(f.p, f.s, yaw, pitch, 0, ANIM.FISH, s.tint, f.ph, MAT.CREATURE, s.glow ? 0.9 : 0.02));
       }
     }
     for (const a of animals) {
@@ -722,6 +725,7 @@ async function main() {
     krakenInstances(inst, push);
     mythInstances(inst, push);
     moreWildlifeInstances(inst, push, vis);
+    lifeInstances(inst, push, vis);
     let n = 0;
     dynBatches.length = 0;
     for (const [mesh, list] of Object.entries(byMesh)) {
