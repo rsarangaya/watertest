@@ -454,6 +454,7 @@ function updateExtras() {
   const far = (c) => RAWR && P.sonar > 0 && !anyBoss() && Math.hypot(P.pos[0] - c.x, P.pos[2] - c.z) > 40;
   placeMark($('mark4'), [STRAIT.x, 2, STRAIT.z], far(STRAIT) && SC.state === 'waiting', '\u25bc strait');
   placeMark($('mark5'), [ISLE.x, 2, ISLE.z], far(ISLE) && ASP.state === 'asleep', '\u25bc isle');
+  placeMark($('mark6'), [ISLAND.x, 6, ISLAND.z], P.sonar > 0 && Math.hypot(P.pos[0] - ISLAND.x, P.pos[2] - ISLAND.z) > 45, '▼ island');
   placeMark($('mark3'), [TRENCH.x, -20, TRENCH.z], P.sonar > 0 && KR.state === 'roam' && Math.hypot(P.pos[0] - TRENCH.x, P.pos[2] - TRENCH.z) > 40, '\u25bc trench');
   placeMark($('mark2'), [ABYSS.x, -60, ABYSS.z], P.sonar > 0 && CT.state === 'dormant' && Math.hypot(P.pos[0] - ABYSS.x, P.pos[2] - ABYSS.z) > 30, '\u25bc abyss');
   $('fade').style.opacity = P.blackout > 0 ? Math.min(1, (4 - P.blackout) / 1.2) : 0;
