@@ -159,6 +159,24 @@ function lifeMeshes() {
   oar.ellipsoid([0, 0, 0.46], [0.035, 0.05, 0.07], [0.86, 0.9, 0.92], 8, 6);
   for (let z = -0.3; z <= 0.4; z += 0.09) oar.fin([[0, 0.03, z], [0, 0.15, z - 0.03], [0, 0.03, z - 0.1]], [0.9, 0.15, 0.15]);
   M.w_oarfish = oar;
+  // reef builders
+  const tb = new Mesh();                                       // table coral: a wavy plate on a stalk
+  tb.tube([[0, 0, 0], [0, 0.22, 0], [0, 0.38, 0]], [0.1, 0.07, 0.06], 6, [0.7, 0.7, 0.7]);
+  tb.surface(26, 5, (u, v) => { const a = u * 6.283, r = (0.15 + v * 0.8) * (1 + 0.13 * Math.sin(a * 7)); return { p: [Math.cos(a) * r, 0.42 + (1 - v) * 0.06 + 0.04 * Math.sin(a * 5 + v * 3), Math.sin(a) * r], c: v > 0.85 ? [1.35, 1.35, 1.35] : [0.9, 0.9, 0.9] }; });
+  M.w_table = tb;
+  M.w_stag = branchCoral(41);
+  const pipe = new Mesh();                                     // organ-pipe coral
+  for (let k = 0; k < 8; k++) { const a = k * 2.4, d = k ? 0.12 + (k % 3) * 0.07 : 0, h = 0.5 + (k * 0.37 % 0.6), x = Math.cos(a) * d, z = Math.sin(a) * d; pipe.tube([[x, 0, z], [x, h * 0.6, z], [x, h, z]], [0.07, 0.06, 0.055], 6, [0.8, 0.8, 0.8]); pipe.ellipsoid([x, h, z], [0.05, 0.02, 0.05], [0.15, 0.1, 0.1], 6, 4); }
+  M.w_pipe = pipe;
+  const clam = new Mesh();                                     // giant clam, mantle showing
+  clam.ellipsoid([0, 0.12, 0], [0.5, 0.14, 0.34], [0.5, 0.46, 0.38], 14, 8, lumpy(7, 0.2, 5));
+  clam.ellipsoid([0, 0.24, 0], [0.4, 0.05, 0.26], [1.3, 1.3, 1.3], 12, 6);
+  for (const s of [-1, 1]) clam.ellipsoid([s * 0.34, 0.26, 0], [0.18, 0.1, 0.34], [0.55, 0.5, 0.42], 8, 6);
+  M.w_clam = clam;
+  const urch = new Mesh();
+  urch.ellipsoid([0, 0.14, 0], [0.14, 0.12, 0.14], [0.5, 0.5, 0.5], 8, 6);
+  for (let k = 0; k < 26; k++) { const a = k * 2.4, e = Math.acos(1 - (k + 0.5) / 26 * 1.4), d = [Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)]; urch.tube([[d[0] * 0.12, 0.14 + d[1] * 0.1, d[2] * 0.12], [d[0] * 0.42, 0.14 + d[1] * 0.38, d[2] * 0.42]], [0.018, 0.0], 4, [0.8, 0.8, 0.8]); }
+  M.w_urchin = urch;
   return M;
 }
 
@@ -248,6 +266,18 @@ function initLife() {
     const s = { home: [x, Math.min(floorY(x, z) + 5 + R() * 6, -4), z], mesh: 'fish', tint: [0.65, 0.75, 0.9], list: [], ph: R() * 9 };
     for (let k = 0; k < 60; k++) s.list.push({ p: [x + (R() - 0.5) * 6, s.home[1] + (R() - 0.5) * 3, z + (R() - 0.5) * 6], v: [R() - 0.5, 0, R() - 0.5], s: 0.5 + R() * 0.2, ph: R() * 6.28 });
     schools.push(s);
+  }
+  // life on the reefs: bright shoals, a turtle or two, pufferfish
+  const vivid = () => [0.5 + R() * 0.5, 0.4 + R() * 0.6, 0.3 + R() * 0.7];
+  for (const s of REEF_SITES) {
+    const big = s.r > 20;
+    for (let k = 0; k < (big ? 4 : 1); k++) {
+      const ang = R() * 6.283, d = R() * s.r * 0.6, x = s.x + Math.cos(ang) * d, z = s.z + Math.sin(ang) * d, n = big ? 40 + (R() * 30 | 0) : 20 + (R() * 15 | 0), size = 0.17 + R() * 0.1;
+      const sc = { home: [x, Math.min(floorY(x, z) + 2 + R() * 3, -1.8), z], mesh: k === 3 ? 'fish' : 'reefFish', tint: vivid(), list: [], ph: R() * 9 };
+      for (let i = 0; i < n; i++) sc.list.push({ p: [x + (R() - 0.5) * 5, sc.home[1] + (R() - 0.5) * 2, z + (R() - 0.5) * 5], v: [R() - 0.5, 0, R() - 0.5], s: size * (0.75 + R() * 0.5), ph: R() * 6.28 });
+      schools.push(sc);
+    }
+    if (big) { path('turtle', s.x, s.z, s.r * 0.8, s.r * 0.7, -4, 0.03, 1.5, ANIM.WING, R() * 6); for (let i = 0; i < 3; i++) path('w_puffer', s.x, s.z, 8 + R() * 8, 8 + R() * 8, -3.5, 0.06, 0.8 + R() * 0.4, ANIM.FISH, i + R() * 3); }
   }
   for (let i = 0; i < 12; i++) path('w_puffer', 2 + (R() - 0.5) * 60, 20 + (R() - 0.5) * 60, 4 + R() * 4, 4 + R() * 4, -3.5 - R() * 2, 0.06, 0.8 + R() * 0.4, ANIM.FISH, i);
   for (let i = 0; i < 9; i++) { const x = -55 + (R() - 0.5) * 36, z = 12 + (R() - 0.5) * 36; seahorses.push({ x, z, y: floorY(x, z) + 1.5 + R() * 3, ph: R() * 9, s: 0.6 + R() * 0.3 }); }
@@ -467,5 +497,43 @@ function lifeInstances(inst, push, vis) {
     if (!near(h.x, h.z, 40)) continue;
     const p = [h.x + Math.sin(simTime * 0.3 + h.ph) * 0.3, h.y + Math.sin(simTime * 0.7 + h.ph) * 0.4, h.z];
     if (vis(p, 0.6)) push('w_seahorse', inst(p, h.s, h.ph + Math.sin(simTime * 0.2 + h.ph) * 0.6, 0, Math.sin(simTime + h.ph) * 0.08, 0, [1, 1, 1], 0, MAT.CREATURE, 0.04));
+  }
+}
+
+// ---------------------------------------------------------------- coral reefs: fringing the island and scattered across the sea
+const REEF_SITES = [];
+function findReefSites(R) {
+  const lairs = [ABYSS, TRENCH, STRAIT, ISLE, SIRENS, LEV_AT, TIA_HOME];
+  for (let a = 0; a < 6.283; a += 0.5) {                       // a fringing reef where the water around the island turns shallow
+    for (let r = 84; r > 40; r -= 2) {
+      const x = ISLAND.x + Math.cos(a) * r, z = ISLAND.z + Math.sin(a) * r;
+      if (floorY(x, z) > -5.5) { if (floorY(x, z) < -1.6) REEF_SITES.push({ x, z, r: 12, d: 1.2 }); break; }
+    }
+  }
+  const sound = (x, z) => { for (let i = 0; i < 6; i++) { const y = floorY(x + Math.cos(i) * 16, z + Math.sin(i) * 16); if (y > -2.5 || y < -14) return false; } return true; };
+  for (let t = 0, n = 0; n < 8 && t < 600; t++) {            // big reefs on shallow banks, away from the lairs and each other
+    const a = R() * 6.283, r = 60 + R() * 360, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - ISLAND.x, z - ISLAND.z) < 130 || Math.hypot(x, z - 20) < 75 || lairs.some((c) => Math.hypot(x - c.x, z - c.z) < 120)) continue;
+    if (REEF_SITES.some((s) => s.r > 20 && Math.hypot(x - s.x, z - s.z) < 100) || !sound(x, z)) continue;
+    REEF_SITES.push({ x, z, r: 24 + R() * 8, d: 1 }); n++;
+  }
+}
+function reefDressing(place, inst, R, pick, bommie, coral, colliders) {
+  findReefSites(R);
+  const PAL = [[0.85, 0.25, 0.2], [0.95, 0.55, 0.12], [0.75, 0.22, 0.55], [0.35, 0.28, 0.75], [0.9, 0.8, 0.25], [0.25, 0.65, 0.55], [0.9, 0.45, 0.55], [0.3, 0.85, 0.4]];
+  for (const s of REEF_SITES) {
+    const spot = (rad = s.r) => { for (let t = 0; t < 12; t++) { const a = R() * 6.283, d = Math.sqrt(R()) * rad, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d, y = floorY(x, z); if (y < -1.4 && y > -16) return [x, y, z]; } return null; };
+    for (let k = 0, n = Math.round(s.r * s.r * 0.12 * s.d); k < n; k++) { const p = spot(); if (p) bommie(p[0], p[2], 0.6 + R() * R() * 2.2); }
+    for (let k = 0, n = Math.round(s.r * s.r * 0.75 * s.d); k < n; k++) { const p = spot(); if (p) coral(p[0], p[2]); }
+    for (let k = 0, n = Math.round(s.r * 0.8); k < n; k++) {         // table corals: broad plates on short stalks
+      const p = spot(); if (!p) continue;
+      const sc = 0.9 + R() * 1.9;
+      place('w_table', inst([p[0], p[1], p[2]], sc, R() * 6.28, 0, 0, 0, pick(PAL), 0, MAT.PLANT));
+      colliders.push({ p: [p[0], p[1] + 0.4 * sc, p[2]], r: 0.8 * sc });
+    }
+    for (let k = 0, n = Math.round(s.r * 0.9); k < n; k++) { const p = spot(); if (p) place('w_stag', inst([p[0], p[1], p[2]], 1.4 + R() * 1.6, R() * 6.28, 0, 0, 0, pick(PAL), 0, MAT.PLANT)); }
+    for (let k = 0, n = Math.round(s.r * 0.9); k < n; k++) { const p = spot(); if (p) place('w_pipe', inst([p[0], p[1], p[2]], 0.8 + R() * 1.2, R() * 6.28, 0, 0, 0, pick(PAL), 0, MAT.PLANT)); }
+    for (let k = 0, n = Math.round(s.r * 0.2); k < n; k++) { const p = spot(); if (p) place('w_clam', inst([p[0], p[1], p[2]], 0.8 + R() * 1.1, R() * 6.28, 0, 0, 0, pick([[0.2, 0.5, 1.0], [0.3, 0.9, 0.5], [0.7, 0.3, 0.9], [0.9, 0.6, 0.2]]), 0, MAT.PLANT)); }
+    for (let k = 0, n = Math.round(s.r * 1.1); k < n; k++) { const p = spot(); if (p) place('w_urchin', inst([p[0], p[1] + 0.05, p[2]], 0.5 + R() * 0.7, R() * 6.28, 0, 0, 0, [0.35 + R() * 0.2, 0.1, 0.45], 0, MAT.PLANT)); }
   }
 }

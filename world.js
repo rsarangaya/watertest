@@ -668,7 +668,7 @@ function buildWorld() {
       colliders.push({ p: [x, Math.min(y, 1.4), z], r: s * 0.75 });
     }
   }
-  onIsland = true; islandDressing(place, inst, R, pick, colliders); onIsland = false;
+  onIsland = true; islandDressing(place, inst, R, pick, colliders); reefDressing(place, inst, R, pick, bommie, coral, colliders); onIsland = false;
   // shipwreck
   const wp = [30, floorY(30, -45) - 0.5, -45], wyaw = 0.75;
   const toWorld = (p) => [wp[0] + Math.cos(wyaw) * p[0] + Math.sin(wyaw) * p[2], wp[1] + p[1], wp[2] - Math.sin(wyaw) * p[0] + Math.cos(wyaw) * p[2]];
