@@ -17,7 +17,9 @@ function krakenMeshes() {
     for (let k = 0; k < 5; k++) body.tube([[s * (0.6 + k * 0.25), 2.0, -1 - k * 1.7], [s * (0.9 + k * 0.3), 3.6 - k * 0.1, -2.2 - k * 1.8]], [0.28, 0.01], 6, [0.55, 0.45, 0.34]);
   }
   for (const [y, tip] of [[0.55, -0.35], [-1.0, 0.25]]) body.tube([[0, y, 2.0], [0, y * 0.7, 3.0], [0, y * 0.7 + tip, 3.5]], [0.6, 0.3, 0.02], 8, [0.07, 0.05, 0.04]);  // beak
+  for (let k = 0; k < 7; k++) { const z = -3.2 - k * 1.2, y = 0.4 + 2.7 * Math.sqrt(Math.max(0, 1 - ((z + 6.4) / 5.6) ** 2)); body.tube([[0, y - 0.2, z], [0, y + 1.0 - k * 0.05, z - 0.6]], [0.32, 0.0], 6, [0.55, 0.45, 0.34]); }   // spines down the mantle
   const seg = new Mesh();
+  for (const s of [-1, 1]) seg.tube([[s * 0.35, -0.3, 0.2], [s * 0.85, -0.65, -0.25]], [0.12, 0.0], 5, [0.85, 0.7, 0.6]);   // hooks
   seg.ellipsoid([0, 0, 0], [0.62, 0.62, 1], (n) => (n[1] < -0.5 && Math.abs(Math.sin(n[2] * 8)) > 0.55 ? [0.8, 0.62, 0.55] : [0.4, 0.07, 0.07]), 12, 10);
   const plank = new Mesh();
   plank.box([0, 0, 0], [0.11, 0, 0], [0, 0.035, 0], [0, 0, 0.7], [0.55, 0.36, 0.18]);
@@ -311,6 +313,8 @@ function krakenInstances(inst, push) {
   const tint = KR.flash > 0 ? [5, 2.5, 2] : [2.6, 1, 1];     // extra red survives the water
   push('krBody', inst(KR.p, 1, yaw, pitch, 0, 0, tint, 0, MAT.CREATURE, 0.5));
   const angry = KR.special?.kind === 'charge';
+  if (angry && !KR.special.live) fxLane(inst, push, krW([0, 0, 3]), V3.norm(V3.sub(P.pos, KR.p)), 40, simTime, [1.0, 0.85, 0.15]);
+  if (KR.state === 'fight') fxAura(KR.p, [1.0, 0.2, 0.1], 0.3);
   for (const s of [-1, 1]) push('cthEye', inst(krEye(s), angry ? 1.6 : 1.3, yaw + s * 0.75, pitch, 0, 0, angry ? [1.0, 0.1, 0.05] : [1.0, 0.55, 0.05], 0, MAT.CREATURE, angry ? 2.6 : 1.5));
   for (const a of KR.arms) {
     const pts = a.pts;

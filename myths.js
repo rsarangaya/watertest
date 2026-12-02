@@ -246,7 +246,8 @@ function aspDraw(inst, push) {
   if (sp?.kind === 'wave' && ASP.state === 'fight') {
     const d = V3.norm(V3.sub(P.pos, ASP.p)), u = V3.norm(V3.cross(d, [0, 1, 0])), v = V3.cross(u, d);
     const r = sp.live ? sp.r : 16, c = V3.add(ASP.p, V3.scl(d, r));
-    ring(inst, push, c, u, v, sp.live ? 2 + r * 0.3 : 5 + Math.sin(simTime * 18), 64, sp.live ? 0.3 : 0.14, [0.6, 0.9, 1.0]);
+    fxBlade(inst, push, c, d, sp.live ? 4 + r * 0.28 : 7 + Math.sin(simTime * 18), [0.6, 0.9, 1.0]);
+    if (sp.live) fxBlade(inst, push, V3.sub(c, V3.scl(d, 3.5)), d, 3 + r * 0.2, [0.3, 0.6, 1.0]);
   }
 }
 
@@ -472,17 +473,16 @@ function bkDraw(inst, push) {
   const pts = [BK.p];
   for (let i = 1; i < BK_SEGS; i++) pts.push(bkSeg(i));
   chainInst(inst, push, 'bakSeg', pts, 1.7, 0.3, tint, 0.2);
+  if (BK.mode === 'aim') fxLane(inst, push, V3.add(BK.p, V3.scl(BK.dir, 3)), BK.dir, 44, simTime, [1.0, 0.8, 0.2]);
+  fxAura(BK.p, [0.5, 0.7, 1.0], 0.3);
   for (let i = 3; i < BK_SEGS - 3; i += 7) push('orb', inst(V3.add(bkSeg(i), [0, lerp(1.25, 0.4, i / BK_SEGS), 0]), 0.45, 0, 0, 0, 0, [1.0, 0.75, 0.15], 0, MAT.RELIC, 1.6));
   const q = BK.bolt;
   if (!q) return;
   if (!q.hit) {
-    for (const y of [P.pos[1] - 1, P.pos[1] + 4]) ring(inst, push, [q.x, Math.min(y, -0.3), q.z], [1, 0, 0], [0, 0, 1], 3, 28, 0.13, [0.7, 0.8, 1.0]);
+    fxCrown(inst, push, [q.x, Math.min(P.pos[1], -0.3) - 1.5, q.z], 3.2, clamp(q.t / 1.3, 0.1, 1), [0.7, 0.85, 1.0]);
   } else {
-    let x = q.x, z = q.z;
-    for (let y = 14; y > P.pos[1] - 8; y -= 0.45) {
-      x = q.x + Math.sin(y * 2.3) * 0.5 + Math.sin(y * 0.9) * 0.6; z = q.z + Math.cos(y * 1.7) * 0.5;
-      push('orb', inst([x, y, z], 0.3, 0, 0, 0, 0, [0.85, 0.9, 1.0], 0, MAT.RELIC, 3.5));
-    }
+    fxBolt(inst, push, [q.x, 14, q.z], [q.x, P.pos[1] - 6, q.z], [0.7, 0.85, 1.0], 3, 1.5);
+    fxStar(inst, push, [q.x, P.pos[1] - 6, q.z], 2.2, [0.7, 0.85, 1.0], simTime);
   }
 }
 // storm that builds with the player's body count
@@ -663,7 +663,7 @@ function updateMythHUD() {
     $('cross').style.display = 'block';
   } else if (BK.state === 'fight') {
     name = 'BAKUNAWA'; hp = BK.hp;
-    tip = BK.bolt && !BK.bolt.hit ? 'Lightning: get out of the rings' : BK.mode === 'coil' ? 'It is coiling: dash out' : BK.mode === 'aim' ? 'It is about to lunge' : 'Shoot the head and the glowing scales';
+    tip = BK.bolt && !BK.bolt.hit ? 'Lightning: get out of the spikes' : BK.mode === 'coil' ? 'It is coiling: dash out' : BK.mode === 'aim' ? 'It is about to lunge' : 'Shoot the head and the glowing scales';
   } else return;
   $('boss').style.display = 'block';
   $('bossName').textContent = name;

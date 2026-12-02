@@ -92,7 +92,7 @@ function legendInstances(inst, push) {
   for (const L of LEGENDS) {
     if (L.state === 'dead') continue;
     L.draw(inst, push);
-    for (const q of L.shots) push('orb', inst(q.p, 0.5, 0, 0, 0, 0, q.col, 0, MAT.RELIC, 1.5));
+    for (const q of L.shots) fxShot(inst, push, q.p, q.v, q.col, 0.5);
   }
 }
 function updateLegendHUD() {
@@ -130,14 +130,14 @@ function serpentStep(S, want, speed, turn, dt) {
     if (S.trail.length > S.segs * 2) S.trail.pop();
   }
 }
-function serpentDraw(S, inst, push, size, r0, tint, eyeCol) {
+function serpentDraw(S, inst, push, size, r0, tint, eyeCol, mesh = { head: 'bakHead', seg: 'bakSeg' }) {
   const [yaw, pitch] = dirAngles(S.dir);
-  push('bakHead', inst(S.p, size, yaw, pitch, 0, 0, tint, 0, MAT.CREATURE, 0.25));
+  push(mesh.head, inst(S.p, size, yaw, pitch, 0, 0, tint, 0, MAT.CREATURE, 0.25));
   const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
   for (const s of [-1, 1]) push('orb', inst(V3.add(V3.add(S.p, V3.scl(S.dir, 1.7 * size)), V3.add(V3.scl(right, s * 1.1 * size), [0, 0.9 * size, 0])), 0.32 * size, 0, 0, 0, 0, eyeCol, 0, MAT.RELIC, 2.4));
   const pts = [S.p];
   for (let i = 1; i < S.segs; i++) pts.push(serpentSeg(S, i));
-  chainInst(inst, push, 'bakSeg', pts, r0, r0 * 0.2, tint, 0.18);
+  chainInst(inst, push, mesh.seg, pts, r0, r0 * 0.2, tint, 0.18);
 }
 const serpentDie = (L) => (dt) => {
   serpentStep(L, [L.dir[0], -1, L.dir[2]], 5, 2, dt);
@@ -244,11 +244,17 @@ const LEV = legend({
   tip() { return this.mode === 'breath' ? 'Boiling breath: get out of its path, then shoot the jaws' : this.mode === 'gape' ? 'Its jaws open: shoot now' : this.mode === 'lunge' ? 'It lunges: dash aside' : 'Armoured. Wait for the jaws to open'; },
   draw(inst, push) {
     if (this.state !== 'fight' && this.state !== 'dying') return;
-    serpentDraw(this, inst, push, 1.8, 2.6, this.flash > 0 ? [9, 6, 3] : [5.5, 1.3, 0.35], this.mode === 'circle' ? [1.0, 0.7, 0.1] : [1.0, 0.1, 0.05]);
+    serpentDraw(this, inst, push, 1.8, 2.6, this.flash > 0 ? [12, 8, 5] : [2.4, 2.6, 3.6], this.mode === 'circle' ? [1.0, 0.7, 0.1] : [1.0, 0.1, 0.05], { head: 'w_levHead', seg: 'w_levSeg' });
+    fxAura(this.p, [1.0, 0.45, 0.1], 0.35);
+    if (this.state === 'fight' && this.mode === 'lunge' && this.mt < 1) fxLane(inst, push, this.mouth(), this.aim, 36, simTime, [1.0, 0.85, 0.15]);
     if (this.state === 'fight' && (this.mode === 'gape' || this.mode === 'breath')) {
       const m = this.mouth();
       push('orb', inst(m, this.mode === 'gape' ? 0.4 + this.mt * 0.7 : 1.5, 0, 0, 0, 0, [1.0, 0.45, 0.1], 0, MAT.RELIC, 2.5));
-      if (this.mode === 'breath') for (let i = 1; i < 40; i++) push('orb', inst(V3.add(m, V3.scl(this.aim, i * 0.75)), 0.2 + i * 0.022 + Math.sin(i - simTime * 25) * 0.07, 0, 0, 0, 0, [1.0, 0.55, 0.2], 0, MAT.RELIC, 1.8));
+      if (this.mode === 'gape') fxVortex(inst, push, m, V3.add(m, this.aim), simTime, [1.0, 0.5, 0.12], 6, 16);
+      if (this.mode === 'breath') for (let i = 1; i < 26; i++) {      // a tongue of flame: long licks that fan out and cool
+        const k = i / 26, w = Math.sin(i * 1.3 - simTime * 22) * (0.2 + k * 1.6), side = V3.norm(V3.cross(this.aim, [0, 1, 0]));
+        fxAt(inst, push, 'w_shard', V3.add(V3.add(m, V3.scl(this.aim, i * 1.05)), V3.scl(side, w)), 1.4 + k * 3.8, V3.add(this.aim, V3.scl(side, w * 0.15)), fxMix([1.0, 1.0, 0.7], [1.0, 0.7, 0.1], k), 3.0 - k * 0.8);
+      }
     }
   },
   dying(dt) { serpentDie(this)(dt); },
@@ -298,7 +304,7 @@ const JOR = legend({
     legendHurt(this, this.mode === 'rest' ? 4 : 1.5, p);
     return true;
   },
-  tip() { return this.mode === 'rear' ? 'It rears to strike: move off the rings' : this.mode === 'rest' ? 'Its head rests: shoot now' : 'Brace'; },
+  tip() { return this.mode === 'rear' ? 'It rears to strike: move off the spikes' : this.mode === 'rest' ? 'Its head rests: shoot now' : 'Brace'; },
   draw(inst, push) {
     // its coils show along the rim of the world whenever you are out that far
     const r = Math.hypot(P.pos[0], P.pos[2]), fighting = this.state !== 'waiting';
@@ -309,18 +315,20 @@ const JOR = legend({
       const a = a0 + i * 3.8 / PLAY_R, along = a * PLAY_R;
       coil.push([Math.cos(a) * (PLAY_R + 9), -3 + Math.sin(along * 0.17 - simTime * 0.7) * 6 - sink, Math.sin(a) * (PLAY_R + 9)]);
     }
-    chainInst(inst, push, 'bakSeg', coil, 4.2, 4.2, [0.8, 2.6, 0.3], 0.14);
+    chainInst(inst, push, 'w_jorSeg', coil, 4.2, 4.2, [1.4, 2.6, 1.2], 0.14);
     if (!fighting) return;
     const base = this.base(), head = [this.p[0], this.p[1] - sink, this.p[2]], neck = [];
     const c1 = [base[0], 10, base[2]], c2 = V3.add(head, [(base[0] - head[0]) * 0.4, 9, (base[2] - head[2]) * 0.4]);
     for (let i = 0; i <= 22; i++) neck.push(bez(base, c1, c2, head, i / 22));
-    const tint = this.flash > 0 ? [5, 6, 3] : [0.8, 2.6, 0.3];
-    chainInst(inst, push, 'bakSeg', neck, 3.4, 2.2, tint, 0.16);
+    const tint = this.flash > 0 ? [5, 6, 3] : [1.4, 2.6, 1.2];
+    chainInst(inst, push, 'w_jorSeg', neck, 3.4, 2.2, tint, 0.16);
     const [yaw, pitch] = dirAngles(V3.sub(this.mode === 'slam' ? this.mark0 : P.pos, head));
-    push('bakHead', inst(head, 2.1, yaw, pitch, 0, 0, tint, 0, MAT.CREATURE, 0.25));
+    push('w_jorHead', inst(head, 1.6, yaw, pitch, 0, 0, tint, 0, MAT.CREATURE, 0.25));
+    fxAura(head, [0.5, 1.0, 0.2], 0.3);
     const right = [Math.cos(yaw), 0, -Math.sin(yaw)], f = V3.norm(V3.sub(P.pos, head));
     for (const s of [-1, 1]) push('orb', inst(V3.add(V3.add(head, V3.scl(f, 4)), V3.add(V3.scl(right, s * 2.6), [0, 2.2, 0])), 0.8, 0, 0, 0, 0, this.mode === 'rear' ? [1, 0.1, 0.05] : [0.8, 1.0, 0.1], 0, MAT.RELIC, 2.4));
-    if (this.mode === 'rear') for (const y of [0, 1.5]) ring(inst, push, V3.add(this.mark0, [0, y, 0]), [1, 0, 0], [0, 0, 1], 5.5, 34, 0.16, [0.8, 1.0, 0.2]);
+    if (this.mode === 'rear') fxCrown(inst, push, this.mark0, 5.2, clamp(this.mt / 1.9, 0.15, 1), [0.7, 1.0, 0.2]);
+    if (this.mode === 'slam') fxCrown(inst, push, this.mark0, 5.2, 1, [1.0, 0.9, 0.3]);
   },
 });
 
@@ -403,8 +411,13 @@ const CET = legend({
     for (const s of [-1, 1]) push('orb', inst(V3.add(V3.add(p, V3.scl(f, 7.4)), V3.add(V3.scl(right, s * 2.7), [0, -0.1, 0])), 0.55, 0, 0, 0, 0, this.mode === 'circle' ? [1.0, 0.75, 0.1] : [1, 0.1, 0.05], 0, MAT.RELIC, 2.6));
     if (this.mode === 'wave' && this.mt > 1.2 && this.state === 'fight') {
       const d = V3.norm(V3.sub(P.pos, this.p)), u = V3.norm(V3.cross(d, [0, 1, 0])), v = V3.cross(u, d);
-      ring(inst, push, V3.add(this.p, V3.scl(d, this.r)), u, v, 2 + this.r * 0.28, 60, 0.28, [0.6, 0.9, 1.0]);
+      const c = V3.add(this.p, V3.scl(d, this.r));
+      fxBlade(inst, push, c, d, 4 + this.r * 0.3, [0.6, 0.9, 1.0]);
+      fxBlade(inst, push, V3.sub(c, V3.scl(d, 3)), d, 3 + this.r * 0.22, [0.3, 0.6, 1.0]);
     }
+    if (this.state === 'fight' && this.mode === 'charge' && this.mt < 1.4) fxLane(inst, push, this.head(), this.dir, 40, simTime, [1.0, 0.75, 0.1]);
+    if (this.state === 'fight' && this.mode === 'gulp' && this.mt > 0.9) fxVortex(inst, push, this.head(), P.pos, simTime, [0.5, 0.85, 1.0], 24, 30);
+    fxAura(this.p, [0.5, 0.85, 1.0], 0.3);
   },
 });
 
@@ -497,7 +510,7 @@ const TIA = legend({
     }
     return false;
   },
-  tip() { return this.bolt && !this.bolt.hit ? 'Lightning: leave the rings' : this.r > 0 ? 'Dash through the ring' : this.necks.some((n) => n.hp > 0) ? 'Take her heads' : 'Her heart is bare: shoot her body'; },
+  tip() { return this.bolt && !this.bolt.hit ? 'Lightning: leave the spikes' : this.r > 0 ? 'Dash through the blades' : this.necks.some((n) => n.hp > 0) ? 'Take her heads' : 'Her heart is bare: shoot her body'; },
   draw(inst, push) {
     if (this.state !== 'fight' && this.state !== 'dying') return;
     const sink = this.state === 'dying' ? this.t * 3 : 0, b = V3.add(this.base(), [0, -sink, 0]), yaw = this.yaw || 0;
@@ -508,18 +521,19 @@ const TIA = legend({
     for (const n of this.necks) {
       if (n.pts.length < 2) continue;
       const tint = [4.5, 1.1, 1.3], pts = sink ? n.pts.map((p) => [p[0], p[1] - sink, p[2]]) : n.pts, tip = pts[pts.length - 1];
-      chainInst(inst, push, 'bakSeg', pts, 1.4, 0.8, tint, 0.14);
+      chainInst(inst, push, 'w_tiaSeg', pts, 1.4, 0.8, tint, 0.14);
       const [hy, hp] = dirAngles(n.hp <= 0 ? [0, -1, 0] : V3.sub(n.mode === 'strike' ? n.target : P.pos, tip));
-      push('bakHead', inst(tip, 0.75, hy, hp, 0, 0, tint, 0, MAT.CREATURE, 0.2));
+      push('w_tiaHead', inst(tip, 1.0, hy, hp, 0, 0, tint, 0, MAT.CREATURE, 0.2));
       if (n.hp > 0) push('orb', inst(V3.add(tip, [0, 1.2, 0]), n.mode === 'windup' ? 0.55 : 0.28, 0, 0, 0, 0, n.mode === 'windup' ? [1, 0.1, 0.05] : [1.0, 0.7, 0.2], 0, MAT.RELIC, 2.2));
     }
     if (this.state !== 'fight') return;
     if (this.r > 0) {
       const h = V3.add(b, [0, 7, 0]), d = V3.norm(V3.sub(P.pos, h)), u = V3.norm(V3.cross(d, [0, 1, 0])), v = V3.cross(u, d);
-      ring(inst, push, V3.add(h, V3.scl(d, this.r)), u, v, 2 + this.r * 0.28, 60, 0.28, [1.0, 0.4, 0.8]);
+      fxBladeFan(inst, push, V3.add(h, V3.scl(d, this.r)), d, 2 + this.r * 0.28, 8, simTime * 3, [1.0, 0.4, 0.8]);
     }
     const q = this.bolt;
-    if (q && !q.hit) ring(inst, push, [q.x, Math.min(P.pos[1], -0.3), q.z], [1, 0, 0], [0, 0, 1], 3, 28, 0.13, [0.8, 0.7, 1.0]);
-    else if (q) for (let y = 14; y > P.pos[1] - 8; y -= 0.5) push('orb', inst([q.x + Math.sin(y * 2.3) * 0.5 + Math.sin(y * 0.9) * 0.6, y, q.z + Math.cos(y * 1.7) * 0.5], 0.3, 0, 0, 0, 0, [0.9, 0.85, 1.0], 0, MAT.RELIC, 3.5));
+    if (q && !q.hit) fxCrown(inst, push, [q.x, Math.min(P.pos[1], -0.3) - 1.5, q.z], 3.2, clamp(q.t / 1.3, 0.1, 1), [0.8, 0.6, 1.0]);
+    else if (q) { fxBolt(inst, push, [q.x, 14, q.z], [q.x, P.pos[1] - 6, q.z], [0.75, 0.7, 1.0], 11, 1.5); fxStar(inst, push, [q.x, P.pos[1] - 6, q.z], 2.2, [0.8, 0.7, 1.0], simTime); }
+    fxAura(V3.add(b, [0, 8, 0]), [1.0, 0.3, 0.7], 0.3);
   },
 });

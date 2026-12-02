@@ -226,7 +226,7 @@ function hurtBoss(amount) {
 // each has a warning (wind) before it can hurt, then runs for `run` seconds
 const SPECIALS = {
   beam:   { wind: 1.1, run: 2.4, tip: 'Its eyes burn red: dash out of the gaze' },
-  scream: { wind: 1.2, run: 3.2, tip: 'It draws breath: dash through the ring' },
+  scream: { wind: 1.2, run: 3.2, tip: 'It draws breath: dash through the spines' },
   inhale: { wind: 0.8, run: 3.8, tip: 'It is pulling you in: dash away' },
   volley: { wind: 0.6, run: 0.1, tip: 'Ink volley: keep moving' },
 };
@@ -425,7 +425,7 @@ function bossInstances(inst, push) {
     const d = V3.norm(s.v);
     push('harpoon', inst(s.p, 1, Math.atan2(d[0], d[2]), Math.asin(clamp(d[1], -1, 1)), 0, 0, [1, 1, 1], 0, MAT.CREATURE, 0.5));
   }
-  for (const q of inks) push('orb', inst(q.p, 0.55, 0, 0, 0, 0, [0.03, 0.01, 0.05], 0, MAT.CREATURE, 0));
+  for (const q of inks) fxShot(inst, push, q.p, q.v, [0.5, 0.12, 0.8], 0.55);
   // vent glow
   for (const [vx, vz] of VENTS) if (Math.hypot(P.pos[0] - vx, P.pos[2] - vz) < 55) push('orb', inst([vx, floorY(vx, vz), vz], 0.7, 0, 0, 0, 0, [0.35, 0.8, 1.0], 0, MAT.RELIC, 0.5));
   if (CT.state === 'dormant' || CT.state === 'dead' || Math.hypot(P.pos[0] - BOSS_X, P.pos[2] - BOSS_Z) > 90) return;
@@ -438,21 +438,17 @@ function bossInstances(inst, push) {
   for (const s of [-1, 1]) push('cthEye', inst(eyePos(s), gaze ? 1.4 : 1.15, CT.yaw, 0, s * 0.22, 0, gaze ? [1.0, 0.12, 0.04] : [1.0, 0.72, 0.08], 0, MAT.CREATURE, gaze ? 2.4 : 1.6));
   if (gaze) for (const s of [-1, 1]) {
     // thin dotted sight line while charging, solid beam once live
-    const e = eyePos(s), end = beamEnd(e, a.aim), n = a.live ? 220 : 24;
-    for (let i = 1; i <= n; i++) {
-      const p = V3.add(e, V3.scl(V3.sub(end, e), i / n));
-      push('orb', inst(p, a.live ? 0.15 + Math.sin(i * 0.5 - simTime * 30) * 0.04 : 0.05, 0, 0, 0, 0, [1.0, 0.2, 0.08], 0, MAT.RELIC, a.live ? 2.2 : 1.2));
-    }
+    const e = eyePos(s), end = beamEnd(e, a.aim);
+    if (a.live) { fxBeam(inst, push, e, end, 0.75, [1.0, 0.15, 0.06], simTime); fxStar(inst, push, end, 3.2, [1.0, 0.45, 0.1], simTime); }
+    else { fxBeam(inst, push, e, end, 0.1, [1.0, 0.2, 0.08], simTime); fxVortex(inst, push, e, end, simTime, [1.0, 0.3, 0.1], 4, 10); }
   }
   if (a?.kind === 'scream') {
-    const m = mouthPos(), d = V3.norm(V3.sub(P.pos, m)), u = V3.norm(V3.cross(d, [0, 1, 0])), v = V3.cross(u, d);
-    const r = a.live ? a.r : 1.5 + Math.sin(simTime * 20) * 0.3, wide = a.live ? 1.2 + r * 0.28 : 2.2;
-    const c = V3.add(m, V3.scl(d, a.live ? r : 1));
-    for (let i = 0; i < 72; i++) {
-      const th = i / 72 * Math.PI * 2;
-      push('orb', inst(V3.add(c, V3.add(V3.scl(u, Math.cos(th) * wide), V3.scl(v, Math.sin(th) * wide))), a.live ? 0.22 : 0.09, 0, 0, 0, 0, [0.4, 1.0, 0.7], 0, MAT.RELIC, 1.6));
-    }
+    const m = mouthPos();
+    if (a.live) fxShell(inst, push, m, P.pos, a.r, 0.95, [0.4, 1.0, 0.7], 64);
+    else fxVortex(inst, push, m, P.pos, simTime, [0.4, 1.0, 0.7], 7, 16);
   }
+  if (a?.kind === 'inhale' && a.live) fxVortex(inst, push, mouthPos(), P.pos, simTime, [0.3, 0.9, 0.6], 26, 36);
+  if (CT.state === 'fight') fxAura(bossWorld([0, 10, 0]), heat, 0.4);
   const chain = (pts, r0, r1, emi) => {
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i], b = pts[i + 1], d = V3.sub(b, a), l = V3.len(d) || 1;

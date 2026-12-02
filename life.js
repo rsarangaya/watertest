@@ -15,50 +15,62 @@ function lifeMeshes() {
   };
   const eyes = (m, x, y, z, r) => { for (const s of [-1, 1]) { m.ellipsoid([s * x, y, z], [r, r * 1.15, r], [0.03, 0.03, 0.03], 8, 6); m.ellipsoid([s * x * 1.02, y + r * 0.35, z + r * 0.5], [r * 0.35, r * 0.35, r * 0.3], [1, 1, 1], 6, 4); } };
 
+  // farm animals are built in parts so they can graze, look around and walk: a body, a head that pivots at the neck, and a leg (used four times)
+  const rel = (o) => (p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+  const P3 = (m, o) => ({ e: (c, r, col, a, b, f) => m.ellipsoid(rel(o)(c), r, col, a, b, f), t: (pts, r, s, col) => m.tube(pts.map(rel(o)), r, s, col) });
+  const face = (h, x, y, z, r) => { for (const s of [-1, 1]) { h.e([s * x, y, z], [r, r * 1.15, r], [0.03, 0.03, 0.03], 8, 6); h.e([s * x * 1.02, y + r * 0.35, z + r * 0.5], [r * 0.35, r * 0.35, r * 0.3], [1, 1, 1], 6, 4); } };
+  const leg = (len, r, col, hoof) => { const m = new Mesh(); m.tube([[0, 0, 0], [0, -len * 0.8, 0]], [r, r * 0.82], 6, col); m.tube([[0, -len * 0.78, 0], [0, -len, 0]], [r * 0.85, r * 0.95], 6, hoof); return m; };
+
   // cow: round, patched, big friendly head (coat colour = instance tint)
-  const cow = new Mesh();
-  cow.ellipsoid([0, 0.98, -0.05], [0.52, 0.5, 0.88], (n) => (noise3d(n[0] * 1.9 + 7, n[1] * 1.9, n[2] * 1.9) > 0.56 ? [0.12, 0.1, 0.1] : [1, 1, 1]), 22, 16, lumpy(4, 0.1, 3));
-  cow.ellipsoid([0, 1.08, 0.98], [0.32, 0.3, 0.34], [1, 1, 1], 16, 12);
-  cow.ellipsoid([0, 0.93, 1.3], [0.23, 0.17, 0.15], pink, 12, 8);
-  eyes(cow, 0.2, 1.16, 1.17, 0.055);
+  const cowBody = new Mesh();
+  cowBody.ellipsoid([0, 0.98, -0.05], [0.52, 0.5, 0.88], (n) => (noise3d(n[0] * 1.9 + 7, n[1] * 1.9, n[2] * 1.9) > 0.56 ? [0.12, 0.1, 0.1] : [1, 1, 1]), 22, 16, lumpy(4, 0.1, 3));
+  cowBody.ellipsoid([0, 1.02, 0.66], [0.32, 0.3, 0.3], [1, 1, 1], 12, 8);
+  cowBody.ellipsoid([0, 0.58, -0.5], [0.14, 0.1, 0.16], pink, 8, 6);
+  cowBody.tube([[0, 1.25, -0.9], [0, 0.85, -1.05], [0, 0.45, -1.02]], [0.04, 0.03, 0.025], 6, dark);
+  cowBody.ellipsoid([0, 0.4, -1.02], [0.06, 0.1, 0.06], dark, 8, 6);
+  M.w_cowBody = cowBody;
+  const cowHead = new Mesh(), ch = P3(cowHead, [0, 1.08, 0.8]);
+  ch.e([0, 1.08, 0.98], [0.32, 0.3, 0.34], [1, 1, 1], 16, 12);
+  ch.e([0, 0.93, 1.3], [0.23, 0.17, 0.15], pink, 12, 8);
+  face(ch, 0.2, 1.16, 1.17, 0.055);
   for (const s of [-1, 1]) {
-    cow.ellipsoid([s * 0.36, 1.2, 0.88], [0.14, 0.055, 0.08], [0.2, 0.17, 0.15], 8, 6);
-    cow.tube([[s * 0.17, 1.32, 0.9], [s * 0.3, 1.45, 0.88]], [0.04, 0.012], 6, cream);
+    ch.e([s * 0.36, 1.2, 0.88], [0.14, 0.055, 0.08], [0.2, 0.17, 0.15], 8, 6);
+    ch.t([[s * 0.17, 1.32, 0.9], [s * 0.3, 1.45, 0.88]], [0.04, 0.012], 6, cream);
   }
-  cow.ellipsoid([0, 0.58, -0.5], [0.14, 0.1, 0.16], pink, 8, 6);
-  hoofLegs(cow, [[0.3, 0.55], [-0.3, 0.55], [0.3, -0.6], [-0.3, -0.6]], 0.115, 0.7, [1, 1, 1]);
-  cow.tube([[0, 1.25, -0.9], [0, 0.85, -1.05], [0, 0.45, -1.02]], [0.04, 0.03, 0.025], 6, dark);
-  cow.ellipsoid([0, 0.4, -1.02], [0.06, 0.1, 0.06], dark, 8, 6);
-  M.w_cow = cow;
+  M.w_cowHead = cowHead;
+  M.w_cowLeg = leg(0.7, 0.115, [1, 1, 1], dark);
 
   // horse: a small, round pony
-  const horse = new Mesh();
   const mane = [0.1, 0.08, 0.07];
-  horse.ellipsoid([0, 1.0, -0.05], [0.34, 0.4, 0.74], [1, 1, 1], 20, 14);
-  horse.tube([[0, 1.15, 0.5], [0, 1.5, 0.82], [0, 1.72, 0.98]], [0.23, 0.2, 0.17], 8, [1, 1, 1]);
-  horse.tube([[0, 1.78, 0.98], [0, 1.66, 1.35], [0, 1.58, 1.52]], [0.19, 0.16, 0.1], 8, [1, 1, 1]);
-  horse.ellipsoid([0, 1.57, 1.55], [0.1, 0.09, 0.09], [0.35, 0.28, 0.28], 8, 6);
-  eyes(horse, 0.15, 1.8, 1.22, 0.05);
-  for (const s of [-1, 1]) horse.tube([[s * 0.09, 1.9, 1.02], [s * 0.11, 2.1, 0.98]], [0.055, 0.012], 6, [1, 1, 1]);
-  horse.tube([[0, 1.9, 1.0], [0, 1.75, 0.78], [0, 1.45, 0.5], [0, 1.3, 0.25]], [0.07, 0.09, 0.08, 0.04], 6, mane);
-  horse.tube([[0, 1.28, -0.75], [0, 0.95, -1.05], [0, 0.35, -1.12]], [0.06, 0.1, 0.035], 7, mane);
-  hoofLegs(horse, [[0.2, 0.5], [-0.2, 0.5], [0.2, -0.6], [-0.2, -0.6]], 0.075, 0.75, [1, 1, 1]);
-  M.w_horse = horse;
+  const horseBody = new Mesh();
+  horseBody.ellipsoid([0, 1.0, -0.05], [0.34, 0.4, 0.74], [1, 1, 1], 20, 14);
+  horseBody.tube([[0, 1.28, -0.75], [0, 0.95, -1.05], [0, 0.35, -1.12]], [0.06, 0.1, 0.035], 7, mane);
+  M.w_horseBody = horseBody;
+  const horseHead = new Mesh(), hh = P3(horseHead, [0, 1.15, 0.5]);
+  hh.t([[0, 1.15, 0.5], [0, 1.5, 0.82], [0, 1.72, 0.98]], [0.23, 0.2, 0.17], 8, [1, 1, 1]);
+  hh.t([[0, 1.78, 0.98], [0, 1.66, 1.35], [0, 1.58, 1.52]], [0.19, 0.16, 0.1], 8, [1, 1, 1]);
+  hh.e([0, 1.57, 1.55], [0.1, 0.09, 0.09], [0.35, 0.28, 0.28], 8, 6);
+  face(hh, 0.15, 1.8, 1.22, 0.05);
+  for (const s of [-1, 1]) hh.t([[s * 0.09, 1.9, 1.02], [s * 0.11, 2.1, 0.98]], [0.055, 0.012], 6, [1, 1, 1]);
+  hh.t([[0, 1.9, 1.0], [0, 1.75, 0.78], [0, 1.45, 0.5], [0, 1.3, 0.25]], [0.07, 0.09, 0.08, 0.04], 6, mane);
+  M.w_horseHead = horseHead;
+  M.w_horseLeg = leg(0.78, 0.08, [1, 1, 1], dark);
 
   // sheep: a cloud with a small dark face
-  const sheep = new Mesh();
-  const wool = [0.97, 0.95, 0.9];
-  sheep.ellipsoid([0, 0.74, 0], [0.46, 0.42, 0.58], wool, 20, 14, lumpy(9, 0.28, 5));
-  for (const s of [-1, 1]) sheep.ellipsoid([s * 0.26, 0.98, 0.18], [0.24, 0.2, 0.28], wool, 12, 8, lumpy(3, 0.2, 5));
-  sheep.ellipsoid([0, 0.78, 0.68], [0.17, 0.2, 0.2], [0.2, 0.17, 0.15], 12, 9);
-  sheep.ellipsoid([0, 0.99, 0.6], [0.2, 0.12, 0.16], wool, 10, 8, lumpy(6, 0.25, 5));
+  const wool = [0.97, 0.95, 0.9], sheepBody = new Mesh();
+  sheepBody.ellipsoid([0, 0.74, 0], [0.46, 0.42, 0.58], wool, 20, 14, lumpy(9, 0.28, 5));
+  for (const s of [-1, 1]) sheepBody.ellipsoid([s * 0.26, 0.98, 0.18], [0.24, 0.2, 0.28], wool, 12, 8, lumpy(3, 0.2, 5));
+  sheepBody.ellipsoid([0, 0.72, -0.58], [0.13, 0.12, 0.12], wool, 8, 6);
+  M.w_sheepBody = sheepBody;
+  const sheepHead = new Mesh(), sh2 = P3(sheepHead, [0, 0.8, 0.58]);
+  sh2.e([0, 0.78, 0.68], [0.17, 0.2, 0.2], [0.2, 0.17, 0.15], 12, 9);
+  sh2.e([0, 0.99, 0.6], [0.2, 0.12, 0.16], wool, 10, 8, lumpy(6, 0.25, 5));
   for (const s of [-1, 1]) {
-    sheep.ellipsoid([s * 0.2, 0.84, 0.62], [0.1, 0.04, 0.06], [0.24, 0.2, 0.18], 8, 6);
-    sheep.ellipsoid([s * 0.1, 0.85, 0.83], [0.035, 0.04, 0.03], [0.95, 0.95, 0.8], 6, 5);
+    sh2.e([s * 0.2, 0.84, 0.62], [0.1, 0.04, 0.06], [0.24, 0.2, 0.18], 8, 6);
+    sh2.e([s * 0.1, 0.85, 0.83], [0.035, 0.04, 0.03], [0.95, 0.95, 0.8], 6, 5);
   }
-  sheep.ellipsoid([0, 0.72, -0.58], [0.13, 0.12, 0.12], wool, 8, 6);
-  hoofLegs(sheep, [[0.2, 0.3], [-0.2, 0.3], [0.2, -0.32], [-0.2, -0.32]], 0.06, 0.4, [0.22, 0.19, 0.17]);
-  M.w_sheep = sheep;
+  M.w_sheepHead = sheepHead;
+  M.w_sheepLeg = leg(0.42, 0.065, [0.22, 0.19, 0.17], [0.12, 0.1, 0.09]);
 
   // island plants
   const palm = new Mesh(), trunk = [0.45, 0.33, 0.2];
@@ -166,9 +178,10 @@ function islandDressing(place, inst, R, pick, colliders) {
     const p = spot(0.7); if (!p) continue;
     const y = floorY(p[0], p[1]), s = 0.9 + R() * 0.7, yaw = R() * 6.28;
     place('w_palm', inst([p[0], y - 0.1, p[1]], s, yaw, 0, 0, 0, [0.9 + R() * 0.2, 1, 0.9 + R() * 0.2], 0, MAT.PLANT));
+    islandBlockers.push([p[0], p[1], 0.7 * s]);
     for (const h of [0.6, 1.8, 3.0]) colliders.push({ p: [p[0] + Math.sin(yaw) * 0.1, y + h * s, p[1]], r: 0.4 * s });
   }
-  for (let k = 0; k < 34; k++) { const p = spot(1.2); if (p) place('w_bush', inst([p[0], floorY(p[0], p[1]) - 0.05, p[1]], 0.8 + R() * 0.9, R() * 6.28, 0, 0, 0, [0.8 + R() * 0.4, 1, 0.8], 0, MAT.PLANT)); }
+  for (let k = 0; k < 34; k++) { const p = spot(1.2); if (p) { const bs = 0.8 + R() * 0.9; islandBlockers.push([p[0], p[1], 0.9 * bs]); place('w_bush', inst([p[0], floorY(p[0], p[1]) - 0.05, p[1]], bs, R() * 6.28, 0, 0, 0, [0.8 + R() * 0.4, 1, 0.8], 0, MAT.PLANT)); } }
   const pastel = [[1.0, 0.7, 0.8], [1.0, 0.95, 0.6], [0.8, 0.8, 1.0], [1.0, 0.8, 0.6], [1, 1, 1]];
   for (let k = 0; k < 260; k++) { const p = spot(1.0); if (p) place('w_flower', inst([p[0], floorY(p[0], p[1]), p[1]], 0.9 + R() * 0.7, R() * 6.28, 0, 0, 0, pick(pastel), 0, MAT.PLANT)); }
   for (let k = 0; k < 800; k++) { const p = spot(0.8); if (p) place('grass', inst([p[0], floorY(p[0], p[1]), p[1]], 0.45 + R() * 0.5, R() * 6.28, 0, 0, ANIM.SWAY, [0.75 + R() * 0.3, 1.1, 0.5], R() * 9, MAT.PLANT)); }
@@ -176,11 +189,13 @@ function islandDressing(place, inst, R, pick, colliders) {
     const p = spot(-0.4, 54); if (!p) continue;
     const s = 0.4 + R() * R() * 1.6, y = floorY(p[0], p[1]) + s * 0.2;
     place(pick(['rock0', 'rock1', 'rock2']), inst([p[0], y, p[1]], s, R() * 6.28, (R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0, [1, 1, 1], 0, MAT.ROCK));
+    islandBlockers.push([p[0], p[1], s * 0.85]);
     if (s > 0.7) colliders.push({ p: [p[0], y, p[1]], r: s * 0.7 });
   }
 }
 
 // ---------------------------------------------------------------- the animals
+const islandBlockers = [], shore = [];       // things the animals walk around, and the waterline they drink at
 const farm = [], restingSeals = [], otters = [], octopi = [], seahorses = [];
 function initLife() {
   const R = mulberry(2024);
@@ -257,51 +272,181 @@ function initLife() {
     const a = R() * 6.283;
     for (let r = 62; r > 0; r -= 0.5) { const x = ISLAND.x + Math.cos(a) * r, z = ISLAND.z + Math.sin(a) * r; if (floorY(x, z) > 0.1) { crabs.push({ x, z, yaw: R() * 6.28, s: 0.25 + R() * 0.3, ph: R() * 9, go: 0 }); break; } }
   }
-  // farm animals graze in three herds
-  const anchor = () => { for (let t = 0; t < 200; t++) { const a = R() * 6.283, r = Math.sqrt(R()) * 22, x = ISLAND.x + Math.cos(a) * r, z = ISLAND.z + Math.sin(a) * r; if (landAt(x, z, 1.2)) return [x, z]; } return [ISLAND.x, ISLAND.z]; };
-  const herd = (mesh, n, sp, sc, tints, kids) => {
-    const [ax, az] = anchor();
+  // farm animals: three herds, each with youngsters that follow their mothers
+  for (let a = 0; a < 6.283; a += 0.5) {                // places to drink: the waterline around the island
+    for (let r = 62; r > 0; r -= 0.5) { const x = ISLAND.x + Math.cos(a) * r, z = ISLAND.z + Math.sin(a) * r; if (floorY(x, z) > 0.9) { shore.push([x, z]); break; } }
+  }
+  const anchor = () => { for (let t = 0; t < 200; t++) { const a = R() * 6.283, r = Math.sqrt(R()) * 22, x = ISLAND.x + Math.cos(a) * r, z = ISLAND.z + Math.sin(a) * r; if (walkable(x, z)) return [x, z]; } return [ISLAND.x, ISLAND.z]; };
+  const herd = (mesh, n, sc, tints, kids) => {
+    const [ax, az] = anchor(), mine = [];
     for (let i = 0; i < n + kids; i++) {
-      const young = i >= n, a = R() * 6.283, r = R() * 6;
-      farm.push({ mesh, x: ax + Math.cos(a) * r, z: az + Math.sin(a) * r, ax, az, yaw: R() * 6.28, y: 0, s: (young ? 0.6 : 1) * (sc + R() * 0.12), tint: tints[i % tints.length], sp: sp * (young ? 1.15 : 1), wait: R() * 5, tx: 0, tz: 0, ph: R() * 9, moo: 5 + R() * 25 });
+      const young = i >= n;
+      let x, z, tries = 0;
+      do { const a = R() * 6.283, r = 2 + R() * 7; x = ax + Math.cos(a) * r; z = az + Math.sin(a) * r; } while (!walkable(x, z) && ++tries < 30);
+      const f = { mesh, x, z, ax, az, yaw: R() * 6.28, y: floorY(x, z), pitch: 0, s: (young ? 0.62 : 1) * (sc + R() * 0.12), tint: tints[i % tints.length], young, mom: young ? mine[(i - n) % n] : null,
+        st: 'graze', tmr: R() * 8, tx: x, tz: z, sp: 0, gait: R() * 6, hp: 0, hy: 0, lie: 0, ph: R() * 9, call: 6 + R() * 25, chew: 0 };
+      mine.push(f); farm.push(f);
     }
   };
-  herd('w_cow', 6, 0.5, 0.95, [[1, 1, 1], [0.9, 0.6, 0.4], [1, 1, 1], [0.7, 0.55, 0.45]], 2);
-  herd('w_sheep', 8, 0.55, 0.95, [[1, 1, 1], [0.95, 0.92, 0.88], [0.8, 0.78, 0.74]], 3);
-  herd('w_horse', 4, 1.1, 0.85, [[0.55, 0.3, 0.15], [0.9, 0.9, 0.92], [0.2, 0.15, 0.12], [0.7, 0.5, 0.25]], 1);
-  for (const f of farm) f.y = floorY(f.x, f.z);
+  herd('w_cow', 6, 0.95, [[1, 1, 1], [0.9, 0.6, 0.4], [1, 1, 1], [0.7, 0.55, 0.45]], 2);
+  herd('w_sheep', 8, 0.95, [[1, 1, 1], [0.95, 0.92, 0.88], [0.8, 0.78, 0.74]], 3);
+  herd('w_horse', 4, 0.85, [[0.55, 0.3, 0.15], [0.9, 0.9, 0.92], [0.2, 0.15, 0.12], [0.7, 0.5, 0.25]], 1);
 }
 
+// ---------------------------------------------------------------- animal voices (synthesised: a pitch glide through a throat filter)
+const VOICES = {
+  moo: { f: [100, 138, 92], t: [0, 0.4, 1.5], lp: [300, 760, 360], vib: 5, vd: 3.5, type: 'sawtooth', dur: 1.7, vol: 1.0 },
+  calf: { f: [190, 240, 170], t: [0, 0.3, 0.9], lp: [500, 1100, 600], vib: 6, vd: 6, type: 'sawtooth', dur: 1.0, vol: 0.8 },
+  baa: { f: [440, 380, 340], t: [0, 0.2, 0.75], lp: [1400, 1900, 1100], vib: 26, vd: 40, type: 'sawtooth', dur: 0.8, vol: 0.8, trem: 0.5 },
+  lamb: { f: [680, 560, 500], t: [0, 0.15, 0.5], lp: [1800, 2400, 1500], vib: 30, vd: 45, type: 'sawtooth', dur: 0.55, vol: 0.7, trem: 0.5 },
+  neigh: { f: [520, 1250, 980, 640, 380], t: [0, 0.25, 0.6, 1.0, 1.5], lp: [1500, 3000, 2600, 1800, 900], vib: 9, vd: 22, type: 'sawtooth', dur: 1.6, vol: 0.9 },
+  nicker: { f: [260, 300, 240], t: [0, 0.3, 0.8], lp: [700, 900, 600], vib: 24, vd: 14, type: 'sawtooth', dur: 0.9, vol: 0.6, trem: 0.6 },
+  bark: { f: [330, 220, 180], t: [0, 0.08, 0.3], lp: [1200, 900, 600], vib: 0, vd: 0, type: 'sawtooth', dur: 0.35, vol: 0.9 },
+  gull: { f: [900, 1500, 1100, 1400], t: [0, 0.12, 0.3, 0.55], lp: [3500, 4500, 3500, 3000], vib: 14, vd: 60, type: 'sawtooth', dur: 0.7, vol: 0.5 },
+};
+function animalVoice(kind, at) {
+  const c = Sound.ctx, v = VOICES[kind];
+  if (!c || !v) return;
+  const d = Math.hypot(at[0] - P.pos[0], at[1] - P.pos[1], at[2] - P.pos[2]);
+  if (d > 55) return;
+  const under = P.pos[1] < seaHeight(P.pos[0], P.pos[2], simTime) - 0.2;
+  const vol = 0.2 * v.vol / (1 + d * d * 0.012) * (under ? 0.25 : 1), t0 = c.currentTime + 0.01, k = 1 + (Math.random() - 0.5) * 0.12;
+  const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+  o.type = v.type; f.type = 'lowpass'; f.Q.value = 2;
+  o.frequency.setValueAtTime(v.f[0] * k, t0); f.frequency.setValueAtTime(v.lp[0], t0);
+  v.f.forEach((hz, i) => { if (i) { o.frequency.linearRampToValueAtTime(hz * k, t0 + v.t[i]); f.frequency.linearRampToValueAtTime(v.lp[i], t0 + v.t[i]); } });
+  if (v.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = v.vib; lg.gain.value = v.vd; l.connect(lg).connect(o.frequency); l.start(t0); l.stop(t0 + v.dur); }
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.07); g.gain.setValueAtTime(vol, t0 + v.dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t0 + v.dur);
+  if (v.trem) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 22; lg.gain.value = vol * v.trem; l.connect(lg).connect(g.gain); l.start(t0); l.stop(t0 + v.dur); }
+  o.connect(f).connect(g).connect(c.destination); o.start(t0); o.stop(t0 + v.dur + 0.05);
+}
+function chewSound(at) {                                  // a soft crunch of grass
+  const d = Math.hypot(at[0] - P.pos[0], at[2] - P.pos[2]);
+  if (d < 14 && Sound.ctx) Sound.play(0.05 / (1 + d * 0.3), 1400, 0.25);
+}
+
+// ---------------------------------------------------------------- how the farm animals live
+const walkable = (x, z) => {
+  const h = floorY(x, z);
+  if (h < 0.9 || Math.abs(floorY(x + 1.2, z) - floorY(x - 1.2, z)) > 1.1 || Math.abs(floorY(x, z + 1.2) - floorY(x, z - 1.2)) > 1.1) return false;
+  for (const b of islandBlockers) if ((x - b[0]) ** 2 + (z - b[1]) ** 2 < (b[2] + 0.7) ** 2) return false;
+  return true;
+};
+const FARM = {          // body measurements and pace for each kind
+  w_cow: { body: 'w_cowBody', head: 'w_cowHead', leg: 'w_cowLeg', neck: [0, 1.08, 0.8], hips: [[0.3, 0.7, 0.55], [-0.3, 0.7, 0.55], [0.3, 0.7, -0.6], [-0.3, 0.7, -0.6]], lie: 0.5, rad: 1.15, walk: 0.55, run: 2.4, down: 0.95 },
+  w_horse: { body: 'w_horseBody', head: 'w_horseHead', leg: 'w_horseLeg', neck: [0, 1.15, 0.5], hips: [[0.2, 0.78, 0.5], [-0.2, 0.78, 0.5], [0.2, 0.78, -0.6], [-0.2, 0.78, -0.6]], lie: 0.62, rad: 1.0, walk: 1.1, run: 5.2, down: 1.0 },
+  w_sheep: { body: 'w_sheepBody', head: 'w_sheepHead', leg: 'w_sheepLeg', neck: [0, 0.8, 0.58], hips: [[0.2, 0.42, 0.3], [-0.2, 0.42, 0.3], [0.2, 0.42, -0.32], [-0.2, 0.42, -0.32]], lie: 0.28, rad: 0.8, walk: 0.6, run: 2.6, down: 0.95 },
+};
+function farmGo(f, x, z) { f.tx = x; f.tz = z; }
+function farmNear(f, r) {                                   // somewhere on the grass near the herd (or the mother)
+  const cx = f.mom ? f.mom.x : f.ax, cz = f.mom ? f.mom.z : f.az;
+  for (let t = 0; t < 10; t++) { const x = cx + (Math.random() - 0.5) * 2 * r, z = cz + (Math.random() - 0.5) * 2 * r; if (walkable(x, z)) return [x, z]; }
+  return [f.x, f.z];
+}
+function farmChoose(f) {
+  const r = Math.random(), K = f.mesh, mom = f.mom;
+  f.sp = 0;
+  if (mom && Math.random() < 0.6 && mom.st !== 'trot') {           // youngsters copy their mother or play
+    if (mom.st === 'rest') { f.st = 'rest'; f.tmr = 12 + Math.random() * 15; return; }
+    if (mom.st === 'graze') { f.st = 'graze'; f.tmr = 5 + Math.random() * 8; return; }
+  }
+  if (f.young && r < 0.3) { f.st = 'play'; f.tmr = 4 + Math.random() * 4; const [x, z] = farmNear(f, 9); farmGo(f, x, z); return; }
+  if (K === 'w_cow') {
+    if (r < 0.4) { f.st = 'graze'; f.tmr = 7 + Math.random() * 10; }
+    else if (r < 0.62) { f.st = 'walk'; const [x, z] = farmNear(f, 14); farmGo(f, x, z); }
+    else if (r < 0.84) { f.st = 'rest'; f.tmr = 16 + Math.random() * 24; }
+    else if (r < 0.93) { f.st = 'look'; f.tmr = 3 + Math.random() * 4; if (Math.random() < 0.5) animalVoice('moo', [f.x, f.y + 1, f.z]); }
+    else { f.st = 'walk'; f.drink = true; const s = shore[Math.floor(Math.random() * shore.length)]; farmGo(f, s[0], s[1]); }
+  } else if (K === 'w_sheep') {
+    if (r < 0.55) { f.st = 'graze'; f.tmr = 6 + Math.random() * 12; }
+    else if (r < 0.75) { f.st = 'walk'; const [x, z] = farmNear(f, 9); farmGo(f, x, z); }
+    else if (r < 0.87) { f.st = 'rest'; f.tmr = 14 + Math.random() * 20; }
+    else if (r < 0.96) { f.st = 'look'; f.tmr = 2 + Math.random() * 4; }
+    else { f.st = 'trot'; const [x, z] = farmNear(f, 16); farmGo(f, x, z); }   // the flock bolts for no reason
+  } else {
+    if (r < 0.28) { f.st = 'graze'; f.tmr = 6 + Math.random() * 10; }
+    else if (r < 0.5) { f.st = 'walk'; const [x, z] = farmNear(f, 20); farmGo(f, x, z); }
+    else if (r < 0.7) { f.st = 'trot'; const [x, z] = farmNear(f, 26); farmGo(f, x, z); if (Math.random() < 0.5) animalVoice('neigh', [f.x, f.y + 2, f.z]); }
+    else if (r < 0.82) { f.st = 'look'; f.tmr = 3 + Math.random() * 4; }
+    else if (r < 0.9) { f.st = 'rest'; f.tmr = 14 + Math.random() * 14; }
+    else { f.st = 'walk'; f.drink = true; const s = shore[Math.floor(Math.random() * shore.length)]; farmGo(f, s[0], s[1]); }
+  }
+}
 function updateLife(dt) {
-  if (Math.hypot(P.pos[0] - ISLAND.x, P.pos[2] - ISLAND.z) > 120) return;      // out of sight: asleep
+  if (Math.hypot(P.pos[0] - ISLAND.x, P.pos[2] - ISLAND.z) > 125) return;      // out of sight: asleep
   for (const f of farm) {
-    if (f.wait > 0) f.wait -= dt;
-    else {
+    const K = FARM[f.mesh];
+    f.tmr -= dt; f.call -= dt;
+    const staying = f.st === 'graze' || f.st === 'rest' || f.st === 'look' || f.st === 'drink';
+    if (staying) { f.sp += (0 - f.sp) * (1 - Math.exp(-5 * dt)); if (f.tmr <= 0) farmChoose(f); }
+    else {                                                                      // walking, trotting or playing towards a spot
       const dx = f.tx - f.x, dz = f.tz - f.z, l = Math.hypot(dx, dz);
-      if (l < 0.5) {
-        f.wait = 2 + Math.random() * 7;
-        for (let t = 0; t < 8; t++) { const x = f.ax + (Math.random() - 0.5) * 22, z = f.az + (Math.random() - 0.5) * 22; if (landAt(x, z, 1.0)) { f.tx = x; f.tz = z; break; } }
-      } else {
-        f.yaw += wrapAngle(Math.atan2(dx, dz) - f.yaw) * (1 - Math.exp(-3 * dt));
-        const nx = f.x + Math.sin(f.yaw) * f.sp * dt, nz = f.z + Math.cos(f.yaw) * f.sp * dt;
-        if (landAt(nx, nz, 0.9)) { f.x = nx; f.z = nz; f.y = floorY(nx, nz); } else f.wait = 1;
-      }
+      const fast = f.st === 'trot' || f.st === 'play', want = fast ? K.run : K.walk * (f.young ? 1.25 : 1);
+      f.sp += (want - f.sp) * (1 - Math.exp(-2.5 * dt));
+      f.yaw += wrapAngle(Math.atan2(dx, dz) - f.yaw) * (1 - Math.exp(-(fast ? 3.5 : 2.5) * dt));
+      const nx = f.x + Math.sin(f.yaw) * f.sp * dt, nz = f.z + Math.cos(f.yaw) * f.sp * dt;
+      if (walkable(nx, nz)) { f.x = nx; f.z = nz; }
+      else { f.st = 'look'; f.tmr = 1.5; f.sp = 0; f.drink = false; }
+      if (l < (fast ? 2.5 : 1) && !staying) {
+        if (f.st === 'play' && f.tmr > 0) { const [x, z] = farmNear(f, 9); farmGo(f, x, z); }
+        else if (f.drink) { f.drink = false; f.st = 'drink'; f.tmr = 5 + Math.random() * 5; }
+        else farmChoose(f);
+      } else if (f.st === 'play' && f.tmr <= 0) farmChoose(f);
+      f.gait += f.sp * dt * (fast ? 2.4 : 3.2);
     }
-    if (f.mesh !== 'w_horse' && Math.hypot(f.x - P.pos[0], f.z - P.pos[2]) < 22 && (f.moo -= dt) <= 0) {   // a soft moo or baa
-      f.moo = 12 + Math.random() * 30;
-      const cowish = f.mesh === 'w_cow';
-      Sound.tone(cowish ? 115 : 330, cowish ? 0.9 : 0.5, 0.05); if (!cowish) Sound.tone(300, 0.4, 0.04);
+    // keep apart: nobody stands inside anybody else
+    for (const g of farm) {
+      if (g === f) continue;
+      const dx = f.x - g.x, dz = f.z - g.z, d2 = dx * dx + dz * dz, min = (K.rad * f.s + FARM[g.mesh].rad * g.s) * 0.85;
+      if (d2 < min * min && d2 > 1e-6) { const d = Math.sqrt(d2), push = (min - d) * 0.5; if (walkable(f.x + dx / d * push, f.z + dz / d * push)) { f.x += dx / d * push; f.z += dz / d * push; } }
     }
+    // stand on the slope: height and tilt from the feet
+    const fx = Math.sin(f.yaw) * 0.7 * f.s, fz = Math.cos(f.yaw) * 0.7 * f.s, hf = floorY(f.x + fx, f.z + fz), hb = floorY(f.x - fx, f.z - fz);
+    f.y += ((hf + hb) / 2 - f.y) * (1 - Math.exp(-12 * dt));
+    f.pitch += (Math.atan2(hf - hb, 1.4 * f.s) - f.pitch) * (1 - Math.exp(-8 * dt));
+    // pose: lying down, head up or down, looking about
+    f.lie += ((f.st === 'rest' ? 1 : 0) - f.lie) * (1 - Math.exp(-1.6 * dt));
+    const t = simTime + f.ph, grazing = f.st === 'graze' || f.st === 'drink';
+    let hp = 0.05, hy = 0;
+    if (grazing) { hp = -K.down + Math.sin(t * 5) * 0.05 * (f.st === 'graze' ? 1 : 0.3); hy = Math.sin(t * 0.4) * 0.25; }
+    else if (f.st === 'look') { hp = 0.15; hy = Math.sin(t * 0.9) * 0.8; }
+    else if (f.st === 'rest') { hp = -0.15 + Math.sin(t * 3) * 0.04; hy = 0.9; }
+    else if (f.sp > 0.3) hp = 0.05 + Math.sin(f.gait * 2) * 0.07 + (f.st === 'trot' ? 0.15 : 0);
+    f.hp += (hp - f.hp) * (1 - Math.exp(-4 * dt)); f.hy += (hy - f.hy) * (1 - Math.exp(-3 * dt));
+    // sounds and chewing
+    if (f.st === 'graze' && (f.chew -= dt) <= 0) { f.chew = 0.55 + Math.random() * 0.3; chewSound([f.x, f.y, f.z]); }
+    if (f.call <= 0) {
+      f.call = (f.mesh === 'w_sheep' ? 6 : f.mesh === 'w_cow' ? 14 : 18) + Math.random() * 25;
+      if (f.st !== 'graze' || Math.random() < 0.3) animalVoice(f.mesh === 'w_cow' ? (f.young ? 'calf' : 'moo') : f.mesh === 'w_sheep' ? (f.young ? 'lamb' : 'baa') : (Math.random() < 0.6 ? 'nicker' : 'neigh'), [f.x, f.y + 1, f.z]);
+    }
+  }
+  if (Math.hypot(P.pos[0] - ISLAND.x, P.pos[2] - ISLAND.z) < 80) {                  // seals bark, gulls cry
+    if (restingSeals.length && Math.random() < dt / 9) animalVoice('bark', [restingSeals[Math.floor(Math.random() * restingSeals.length)].x, 1, ISLAND.z]);
+    if (Math.random() < dt / 7) animalVoice('gull', [ISLAND.x + (Math.random() - 0.5) * 30, 12, ISLAND.z + (Math.random() - 0.5) * 30]);
   }
 }
 
 function lifeInstances(inst, push, vis) {
   const near = (x, z, r) => (x - P.pos[0]) ** 2 + (z - P.pos[2]) ** 2 < r * r;
+  const rot = (o, s, pitch, yaw) => {                      // an offset on the animal, turned by its tilt and heading
+    const x = o[0] * s, y = o[1] * s, z = o[2] * s, cp = Math.cos(pitch), sp = Math.sin(pitch), y2 = cp * y + sp * z, z2 = -sp * y + cp * z, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    return [cy * x + sy * z2, y2, -sy * x + cy * z2];
+  };
   for (const f of farm) {
     if (!near(f.x, f.z, 100)) continue;
-    const walking = f.wait <= 0, t = simTime * 6 + f.ph;
-    const p = [f.x, f.y + (walking ? Math.abs(Math.sin(t)) * 0.05 * f.s : 0), f.z];
-    if (vis(p, 2.5)) push(f.mesh, inst(p, f.s, f.yaw, walking ? 0 : 0.08 + Math.sin(simTime * 1.3 + f.ph) * 0.04, walking ? Math.sin(t) * 0.04 : 0, 0, f.tint, 0, MAT.CREATURE, 0.03));
+    const K = FARM[f.mesh], s = f.s, moving = f.sp > 0.2, fast = f.st === 'trot' || f.st === 'play';
+    const hop = f.st === 'play' ? Math.abs(Math.sin(simTime * 7 + f.ph)) * 0.35 * s : moving ? Math.abs(Math.sin(f.gait * 2)) * (fast ? 0.1 : 0.03) * s : 0;
+    const base = [f.x, f.y + hop - K.lie * s * f.lie, f.z], pitch = f.pitch + (fast ? Math.sin(f.gait * 2) * 0.05 : 0);
+    if (!vis(base, 2.5)) continue;
+    push(K.body, inst(base, s, f.yaw, pitch, 0, 0, f.tint, 0, MAT.CREATURE, 0.03));
+    const nk = V3.add(base, rot(K.neck, s, pitch, f.yaw));
+    push(K.head, inst(nk, s, f.yaw + f.hy, pitch + f.hp, 0, 0, f.tint, 0, MAT.CREATURE, 0.03));
+    if (f.lie > 0.9) continue;                              // lying down: the legs are tucked under
+    const swing = moving ? Math.min(f.sp / (fast ? 2.5 : 0.9), 1) * (fast ? 0.8 : 0.45) : 0;
+    for (let i = 0; i < 4; i++) {
+      const ph = (i === 0 || i === 3 ? 0 : Math.PI), a = Math.sin(f.gait * 2 + ph) * swing;
+      push(K.leg, inst(V3.add(base, rot(K.hips[i], s, pitch, f.yaw)), s, f.yaw, pitch + a, 0, 0, f.tint, 0, MAT.CREATURE, 0.03));
+    }
   }
   for (const s of restingSeals) {
     if (!near(s.x, s.z, 90)) continue;

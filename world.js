@@ -552,7 +552,7 @@ function buildWorld() {
   const props = () => ({
     rock0: rockMesh(1), rock1: rockMesh(13), rock2: rockMesh(29),
     branch0: branchCoral(5), branch1: branchCoral(17), brain: brainCoral(), fan: fanCoral(8), sponge: tubeSponge(3),
-    anemone: anemone(4), star: starfish(), ...bossMeshes(), ...krakenMeshes(), ...wildlifeMeshes(), ...lifeMeshes(), ...mythMeshes(), ...legendMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
+    anemone: anemone(4), star: starfish(), ...bossMeshes(), ...krakenMeshes(), ...wildlifeMeshes(), ...lifeMeshes(), ...fxMeshes(), ...mythMeshes(), ...legendMeshes(), kelp0: kelp(1), kelp1: kelp(4), grass: seagrass(6),
     fish: fishMesh(), reefFish: fishMesh({ tall: 0.27, stripe: false, back: [0.9, 0.9, 0.9], belly: [1.2, 1.2, 1.2] }),
     shark: fishMesh({ tall: 0.105, wide: 0.085, nu: 20, nv: 30, back: [0.22, 0.27, 0.32], belly: [0.82, 0.84, 0.84], stripe: false, shark: true }),
     manta: mantaMesh(), turtle: turtleMesh(), jelly: jellyMesh(), relic: relicMesh(), boat: boatMesh(), sailP: sailMesh(1), sailN: sailMesh(-1), skipper: skipperMesh(),
