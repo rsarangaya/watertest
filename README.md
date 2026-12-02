@@ -1,4 +1,4 @@
-# Fathom
+# Haj Vacay
 
 An underwater exploration game in vanilla JavaScript and WebGPU: dive the reef and wreck, sail the boat, and face what sleeps in the abyss to the north.
 
