@@ -147,8 +147,8 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 function updateSpears(dt) {
   spearCool -= dt;
   const underwater = P.pos[1] < seaHeight(P.pos[0], P.pos[2], simTime) - 0.3;
-  const deck = P.aboard && anyBoss();        // fire from the helm during any fight
-  if (RAWR && started && (deck || (!P.aboard && underwater)) && P.blackout <= 0 && (mouseFire || keys.KeyR) && spearCool <= 0) {
+  const deck = P.aboard;                      // fire from the helm, or swim and fire above or below the surface
+  if (RAWR && started && P.blackout <= 0 && (mouseFire || keys.KeyR) && spearCool <= 0) {
     spearCool = 0.42;
     const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
     const p = deck ? boatPoint(0, 2.1, 1.2) : V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
@@ -161,13 +161,14 @@ function updateSpears(dt) {
     const s = spears[i];
     s.life -= dt;
     s.v = V3.scl(s.v, Math.exp(-0.35 * dt));
+    if (s.p[1] > seaHeight(s.p[0], s.p[2], simTime)) s.v[1] -= 6 * dt;       // in the air a spear drops
     const steps = 4;
     for (let k = 0; k < steps && s.life > 0; k++) {
       s.p = V3.add(s.p, V3.scl(s.v, dt / steps));
       if (spearHit(s.p)) s.life = 0;
       else if (s.p[1] < floorY(s.p[0], s.p[2])) { silt(s.p, 3); s.life = 0; }
     }
-    if (Math.random() < dt * 25) bubble(s.p, 0.006);
+    if (s.p[1] < -0.2 && Math.random() < dt * 25) bubble(s.p, 0.006);
     if (s.life <= 0) spears.splice(i, 1);
   }
 }
@@ -489,6 +490,6 @@ function updateBossHUD() {
   $('bossName').textContent = 'CTHULHU';
   $('bossFill').style.width = CT.hp + '%';
   $('bossTip').textContent = CT.special ? SPECIALS[CT.special.kind].tip : 'Shoot the eyes. Severing a tentacle hurts it too';
-  $('cross').style.display = RAWR && started && !P.aboard && P.pos[1] < -1 ? 'block' : 'none';
+  $('cross').style.display = RAWR && started ? 'block' : 'none';
   $('hurt').style.opacity = hurt * 0.8;
 }

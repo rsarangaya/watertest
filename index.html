@@ -77,7 +77,7 @@
 <div id="boss" class="hud"><div id="bossName">CTHULHU</div><div id="bossBar"><div id="bossFill"></div></div><div id="bossTip"></div></div>
 <div id="start">
   <div id="card">
-    <h1>HAJ VACAY</h1>
+    <h1><span class="calm">HAJ VACAY</span><span class="rawr" style="font-size:34px;letter-spacing:.3em">HAJ VACAY<br><b style="font-weight:600;color:#ff8d7a">ON ROIDS</b></span></h1>
     Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
     <b>Mouse</b> look · <b>W A S D</b> swim where you look<br>
     <b>Space</b> rise · <b>C</b> sink · <b>Shift</b> fin harder<br>
@@ -103,6 +103,7 @@
 <script>
 // the calm game is the default; rawr/ sets RAWR_MODE to bring in the monsters
 const RAWR = !!window.RAWR_MODE;
+if (RAWR) document.title = 'Haj Vacay On Roids — WebGPU underwater exploration';
 document.body.classList.add(RAWR ? 'rawr' : 'calm');
 </script>
 <script src="shaders.js"></script>
