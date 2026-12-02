@@ -626,6 +626,7 @@ function pushFromBosses() {
 }
 
 function updateMyths(dt) {
+  if (godMode) { P.air = 100; if (P.blackout > 0) P.blackout = 0; }
   calmT = anyBoss() ? 0 : calmT + dt;
   // the boat runs aground on the cliffs of the strait rather than passing through them
   const off = B.z - STRAIT.z;
@@ -701,6 +702,7 @@ if (RAWR) {
       `<span style="opacity:.75">${done ? 'beaten' : live ? 'fighting now' : at ? `${home}, ${where(at)}` : home}</span></div>`).join('');
     panel.style.display = 'block';
   };
+  addEventListener('keydown', (e) => { if (e.code === 'Backquote' && !e.repeat) { godMode = !godMode; toast('<span>' + (godMode ? 'Invincible' : 'Mortal again') + '</span>', 1.5); } });
   addEventListener('keydown', (e) => { if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) show(); } });
   addEventListener('keyup', (e) => { if (e.code === 'Tab') panel.style.display = 'none'; });
   addEventListener('blur', () => { panel.style.display = 'none'; });

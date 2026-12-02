@@ -114,8 +114,9 @@ function bossWorld(l) {
 const eyePos = (s) => bossWorld([s * 1.35, 13.65, 3.05]);
 
 // returns false when the hit is dodged (dashing, or just been hit)
+let godMode = false;
 function damagePlayer(amount, from) {
-  if (P.blackout > 0 || P.dashT > 0 || P.safe > 0) return false;
+  if (godMode || P.blackout > 0 || P.dashT > 0 || P.safe > 0) return false;
   P.safe = 0.7;
   P.air = Math.max(0, P.air - amount);
   hurt = 1; CT.shake = Math.max(CT.shake, 0.5);
