@@ -534,23 +534,30 @@ function updateTsunami(dt) {
   const start = 520 * TSU.dz;                                       // the front begins beyond the northern edge of the world
   TSU.front = start + TSU.speed * TSU.t;
   if (!TSU.hit && TSU.front > -205 * TSU.dz) { TSU.hit = true; roar(35, 5, 0.4); CT.shake = Math.max(CT.shake, 1.2); toast('<b class="warn">IT HITS</b>', 3); }
-  // the breaking crest throws spray; where it meets the quay wall it explodes upward
+  // each breaking crest throws spray off its lip; where the first meets the quay wall it explodes upward
   {
     const tx = -TSU.dz, tz = TSU.dx, lat = P.pos[0] * tx + P.pos[2] * tz, along = P.pos[0] * TSU.dx + P.pos[2] * TSU.dz;
-    const crestF = TSU.front - 0.8 * TSU.w, gap = crestF - along, prox = Math.min(Math.max(1 - Math.abs(gap) / 450, 0), 1);
+    let nearest = 1e9;
+    for (let k = 0; k < 3; k++) {
+      const crestF = TSU.front - (0.8 + 2.6 * k) * TSU.w, gap = crestF - along;
+      nearest = Math.min(nearest, Math.abs(gap));
+      const prox = Math.min(Math.max(1 - Math.abs(gap) / 450, 0), 1) * (1 - 0.25 * k);
+      if (prox <= 0) continue;
+      const n = Math.round(14 * Math.min(dt * 60, 3) * prox);
+      for (let i = 0; i < n && particles.length < MAXP; i++) {
+        const lo = lat + (Math.random() - 0.5) * 320, x0 = lo * tx + crestF * TSU.dx, z0 = lo * tz + crestF * TSU.dz;
+        const pr = tsuProfile(-(0.8 + 2.6 * k) * TSU.w, seaDepth(x0, z0));
+        const cf = crestF + pr[1], x = lo * tx + cf * TSU.dx, z = lo * tz + cf * TSU.dz;
+        const lip = Math.random() < 0.5, sp = lip ? 14 + Math.random() * 18 : 6 + Math.random() * 12;        // the lip throws water out and down, the back sheds it upward
+        particles.push({ p: [x, pr[0] * (lip ? 0.85 + Math.random() * 0.15 : 0.5 + Math.random() * 0.4), z], v: [TSU.dx * sp + (Math.random() - 0.5) * 5, lip ? -2 + Math.random() * 6 : 6 + Math.random() * 16, TSU.dz * sp + (Math.random() - 0.5) * 5], s: 0.2 + Math.random() * 0.45, life: 1.7, age: 0, kind: 1 });
+      }
+    }
+    const prox = Math.min(Math.max(1 - nearest / 450, 0), 1);
     if (prox > 0) {
       CT.shake = Math.max(CT.shake, prox * prox * 0.8);                     // the ground trembles as it nears
       if (Math.floor(TSU.t * 0.35) !== Math.floor((TSU.t - dt) * 0.35)) roar(22 + Math.random() * 8, 3.2, 0.1 + prox * 0.25);
-      const n = Math.round(16 * Math.min(dt * 60, 3) * prox);
-      for (let i = 0; i < n && particles.length < MAXP; i++) {
-        const lo = lat + (Math.random() - 0.5) * 320, x0 = lo * tx + crestF * TSU.dx, z0 = lo * tz + crestF * TSU.dz;
-        const pr = tsuProfile(-0.8 * TSU.w, seaDepth(x0, z0));
-        const cf = crestF + pr[1], x = lo * tx + cf * TSU.dx, z = lo * tz + cf * TSU.dz;
-        const sp = 10 + Math.random() * 20;
-        particles.push({ p: [x, pr[0] * (0.55 + Math.random() * 0.45), z], v: [TSU.dx * sp + (Math.random() - 0.5) * 6, 6 + Math.random() * 18, TSU.dz * sp + (Math.random() - 0.5) * 6], s: 0.2 + Math.random() * 0.45, life: 1.6, age: 0, kind: 1 });
-      }
     }
-    const wallF = (CITY.z1 + 2) * TSU.dz, hit = Math.abs(crestF - wallF);       // the crest reaches the quay wall
+    const wallF = (CITY.z1 + 2) * TSU.dz, hit = Math.abs(TSU.front - 0.8 * TSU.w - wallF);       // the first crest reaches the quay wall
     if (hit < 45) {
       const n = Math.round(40 * Math.min(dt * 60, 3));
       for (let i = 0; i < n && particles.length < MAXP; i++) {
@@ -601,6 +608,7 @@ function updateBuildings(dt) {
 }
 function cityInstances(inst, push) {
   if (!OHNO || !W3D) return;
+  trafficInstances(inst, push);
   for (const b of W3D.buildings) {
     if (b.state === 'ok') { if (b.beacon) push('orb', inst(b.beacon, 0.9, 0, 0, 0, 0, [1, 0.12, 0.08], 0, MAT.RELIC, 2.2)); continue; }
     let rubble = 1;
@@ -758,6 +766,7 @@ function updateMyths(dt) {
   updateStorm(dt);
   updateTsunami(dt);
   updateBuildings(dt);
+  updateTraffic(dt);
   updateLegends(dt);
   // got away with the boat sunk: the crew sends another
   noBoat = B.wrecked && !anyBoss() && P.blackout <= 0 ? noBoat + dt : 0;

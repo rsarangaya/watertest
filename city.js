@@ -201,5 +201,18 @@ function buildCity(inst, meshes, statics) {
     bigChunks['big:conts'] = { c: [0, 20, -230], half: 160, r: 260 };
     statics.push({ mesh: 'cityConts', chunk: 'big:conts', data: inst([0, 0, 0], 1, 0, 0, 0, 0, [1, 1, 1], 0, MAT.PAINT) });
   }
+  // a car (about 4.2 m long, facing +z) and a pedestrian; traffic.js draws and moves them. The instance tint colours the body or shirt.
+  {
+    const cm = new Mesh(), W = [1, 1, 1];
+    cm.box([0, 0.62, 0], [0.9, 0, 0], [0, 0.3, 0], [0, 0, 2.1], W);
+    cm.box([0, 1.15, -0.2], [0.78, 0, 0], [0, 0.28, 0], [0, 0, 1.05], [0.5, 0.58, 0.68]);
+    for (const sx of [-0.95, 0.95]) for (const sz of [-1.3, 1.3]) cm.box([sx, 0.34, sz], [0.12, 0, 0], [0, 0.34, 0], [0, 0, 0.34], [0.04, 0.04, 0.04]);
+    meshes.car = cm;
+    const pm = new Mesh();
+    for (const sx of [-0.1, 0.1]) pm.box([sx, 0.42, 0], [0.09, 0, 0], [0, 0.42, 0], [0, 0, 0.11], [0.12, 0.12, 0.18]);
+    pm.box([0, 1.15, 0], [0.2, 0, 0], [0, 0.33, 0], [0, 0, 0.12], W);
+    pm.box([0, 1.68, 0], [0.12, 0, 0], [0, 0.13, 0], [0, 0, 0.12], [0.95, 0.75, 0.6]);
+    meshes.person = pm;
+  }
   return { boxes, bigChunks, buildings: blds };
 }

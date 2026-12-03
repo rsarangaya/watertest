@@ -42,16 +42,16 @@ function seaDepth(x, z) {
 const TSU = { amp: 0, dx: 0, dz: -1, front: 0, w: 90, speed: 36, state: 'idle', t: 0, next: 40 };
 // same profile as tsuProfile in the water shader: returns [height, forward shift]
 function tsuProfile(s, depth) {
-  const w = TSU.w;
-  let hc = 0;
+  const w = TSU.w, sm = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
+  let hc = 0, hs = 0;
   for (let k = 0; k < 3; k++) {
-    const u = s + (0.8 + k * 2.6) * w, sig = u > 0 ? 0.26 * w : 0.95 * w;
-    hc += Math.exp(-(u * u) / (sig * sig)) * (1 - 0.3 * k);
+    const u = s + (0.8 + k * 2.6) * w, sig = u > 0 ? 0.26 * w : 0.95 * w, a = 1 - 0.3 * k, p = Math.exp(-(u * u) / (sig * sig));
+    hc += p * a; hs += p * Math.pow(a, 0.35);
   }
   const dd = (s - 1.3 * w) / (0.9 * w), draw = -0.2 * Math.exp(-dd * dd);
-  const t = Math.min(Math.max((depth - 2) / 38, 0), 1), S = TSU.amp * (1.5 + (0.55 - 1.5) * t * t * (3 - 2 * t));
-  const tb = Math.min(Math.max((depth - 8) / 37, 0), 1), Q = (1.05 + (0.2 - 1.05) * tb * tb * (3 - 2 * tb)) * 0.78;
-  return [S * (hc + draw), Q * S * hc];
+  const S = TSU.amp * (1.5 + (0.55 - 1.5) * sm(2, 40, depth));
+  const Q = 0.18 + (0.55 - 0.18) * sm(1, 10, depth) * (1 - sm(14, 45, depth));
+  return [S * (hc + draw), Q * S * hs];
 }
 // the height of the tsunami surface above a world point (the crest is thrown forward, so find which base point lands here)
 function tsunamiAt(x, z) {
@@ -621,6 +621,7 @@ async function main() {
   relics = W3D.relics;
   initWildlife();
   initMyths();
+  initTraffic();
   const gpuMesh = {};
   const upload = (name, m) => {
     const { v, i } = m.pack();

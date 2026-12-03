@@ -330,18 +330,23 @@ fn troughFloor(h: f32, depth: f32) -> f32 {
 // Returns (height, forward shift in metres, dheight/ds, dshift/ds). Matches tsuProfile in main.js.
 fn tsuProfile(s: f32, depth: f32) -> vec4f {
   let w = F.tsuB.x;
-  var hc = 0.0; var dhc = 0.0;
+  var hc = 0.0; var dhc = 0.0; var hs = 0.0; var dhs = 0.0;
   for (var k = 0; k < 3; k++) {
     let u = s + (0.8 + f32(k) * 2.6) * w;                         // distance ahead of this crest's peak
     let sig = select(0.95 * w, 0.26 * w, u > 0.0);                // long gentle back, short steep face
-    let p = exp(-(u * u) / (sig * sig)) * (1.0 - 0.3 * f32(k));
-    hc += p; dhc += p * (-2.0 * u / (sig * sig));
+    let a = 1.0 - 0.3 * f32(k);
+    let p = exp(-(u * u) / (sig * sig));
+    let dp = p * (-2.0 * u / (sig * sig));
+    hc += p * a; dhc += dp * a;
+    let sa = pow(a, 0.35);                                        // every crest is thrown forward far enough to overturn, the later ones a little less
+    hs += p * sa; dhs += dp * sa;
   }
   let dd = (s - 1.3 * w) / (0.9 * w);
   let draw = -0.2 * exp(-dd * dd); let ddraw = draw * (-2.0 * dd / (0.9 * w));
   let S = F.tsuA.w * mix(1.5, 0.55, smoothstep(2.0, 40.0, depth));        // the wave heaps up as the water shoals
-  let Q = mix(0.2, 1.05, 1.0 - smoothstep(8.0, 45.0, depth)) * 0.78;       // how far the crest is thrown forward: it curls over in shallow water
-  return vec4f(S * (hc + draw), Q * S * hc, S * (dhc + ddraw), Q * S * dhc);
+  // overhang: none in deep water, plunging in the shoaling zone, easing into a surging bore once it is over the land
+  let Q = mix(0.18, 0.55, smoothstep(1.0, 10.0, depth) * (1.0 - smoothstep(14.0, 45.0, depth)));
+  return vec4f(S * (hc + draw), Q * S * hs, S * (dhc + ddraw), Q * S * dhs);
 }
 fn displace(base: vec2f, spacing: f32) -> vec3f {
   var p = vec3f(base.x, 0.0, base.y);
