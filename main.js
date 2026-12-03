@@ -94,8 +94,8 @@ addEventListener('keydown', (e) => {
   if (RAWR && (!started || paused)) return;            // boss version: menus own the keyboard; nothing reaches the game
   if (RAWR && e.code === 'Escape') { openPause(); return; }
   if (RAWR && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {      // debug hotkeys (same options as in Settings)
-    if (e.code === 'Backquote') { SETTINGS.god = !SETTINGS.god; saveSettings(); toast('<span>' + (SETTINGS.god ? 'Invincible' : 'Mortal again') + '</span>', 1.5); return; }
-    if (e.code === 'Backslash') { SETTINGS.weather = (SETTINGS.weather + 1) % WEATHERS.length; saveSettings(); toast('<span>Weather: ' + WEATHERS[SETTINGS.weather] + '</span>', 1.5); return; }
+    if (e.code === 'Backquote' || e.key === '`') { SETTINGS.god = !SETTINGS.god; saveSettings(); toast('<span>' + (SETTINGS.god ? 'Invincible' : 'Mortal again') + '</span>', 1.5); return; }
+    if (['Backslash', 'IntlBackslash', 'Slash'].includes(e.code) || e.key === '\\' || e.key === '/') { SETTINGS.weather = (SETTINGS.weather + 1) % WEATHERS.length; saveSettings(); toast('<span>Weather: ' + WEATHERS[SETTINGS.weather] + '</span>', 1.5); return; }
   }
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;

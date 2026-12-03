@@ -9,7 +9,7 @@ function showPanel(which) {                      // which: main | pause | settin
   $m('pauseMenu').style.display = which === 'pause' ? 'block' : 'none';
   $m('settings').style.display = which === 'settings' ? 'block' : 'none';
 }
-function showMenu(which) { $m('start').style.display = 'flex'; showPanel(which); if (which === 'pause') $m('pSave').textContent = 'Save Game'; }
+function showMenu(which) { $m('start').style.display = 'flex'; showPanel(which); if (which === 'pause') { $m('pSave').textContent = 'Save Game'; $m('pLoad').textContent = 'Load Game'; } }
 function hideMenu() { $m('start').style.display = 'none'; cancelListen(); }
 
 function refreshLoad() {
@@ -66,6 +66,7 @@ $m('mExit').onclick = () => {
 };
 $m('pResume').onclick = () => resumeGame();
 $m('pSave').onclick = () => { $m('pSave').textContent = saveGame() ? 'Saved ✓' : 'Could not save'; };
+$m('pLoad').onclick = () => { const s = readSave(); if (!s) { $m('pLoad').textContent = 'No save yet'; return; } applySave(s); resumeGame(); };
 $m('pQuit').onclick = () => { allowLeave = true; location.reload(); };
 
 // ---------------------------------------------------------------- accidental close guard

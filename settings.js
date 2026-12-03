@@ -10,7 +10,7 @@ const BIND_LABELS = {
   forward: 'Swim / throttle forward', back: 'Swim / throttle back', left: 'Swim / steer left', right: 'Swim / steer right', up: 'Rise', down: 'Sink', sprint: 'Fin harder',
   torch: 'Torch', sonar: 'Sonar ping', dash: 'Dash', fire: 'Speargun (also left click)', boat: 'Board / leave boat', sail: 'Sail', view: 'Boat camera', monsters: 'Monster list (hold)', resolution: 'Resolution',
 };
-const WEATHERS = ['Auto', 'Clear', 'Storm', 'Hurricane'];     // SETTINGS.weather indexes this; Auto means no override
+const WEATHERS = ['Auto', 'Storm', 'Hurricane', 'Clear'];     // SETTINGS.weather indexes this; Auto means no override
 
 const SETTINGS = { binds: { ...DEFAULT_BINDS }, weather: 0, oneShot: false, god: false };
 if (RAWR) try {       // the calm game always uses the default keys and no debug options
