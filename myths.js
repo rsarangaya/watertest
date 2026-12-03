@@ -494,7 +494,7 @@ function updateStorm(dt) {
   stormNow += ((wx ? wx[0] : target) - stormNow) * (1 - Math.exp(-0.8 * dt));
   // after 3 boss kills the sea turns into a category 5 hurricane
   hurr += ((wx ? wx[1] : RAWR && victories() >= 3 ? 1 : 0) - hurr) * (1 - Math.exp(-0.35 * dt));
-  seaAmp = 1 + hurr * 1.2;       // the small waves choppier; the big swells are their own waves (main.js)
+  seaAmp = 1 + hurr * 0.4;       // the small waves choppier; the big swells are their own waves (main.js)
   flashNow = Math.max(0, flashNow - dt * 4);
   if (stormNow > 0.6 || hurr > 0.3) {
     if (Math.random() < dt * (0.25 + hurr * 1.6)) { flashNow = 0.7 + hurr * 0.3; Sound.play(0.35 + hurr * 0.3, 250, 2); }

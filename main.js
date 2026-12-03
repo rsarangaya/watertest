@@ -21,9 +21,9 @@ const WAVES = (() => {
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: R() * 6.28, q: 0.65 });
   }
   // hurricane swells: long, tall and wind-driven; amplitude is scaled by the storm level (see waveAmp)
-  [[120, 0.62, 3.6], [80, 0.8, 2.8], [52, 0.5, 1.9]].forEach(([len, dir, amp], i) => {
+  [[260, 0.62, 14], [170, 0.8, 9], [110, 0.5, 5]].forEach(([len, dir, amp], i) => {
     const k = 2 * Math.PI / len;
-    list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.7, storm: true });
+    list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.55, storm: true });
   });
   return list;
 })();
