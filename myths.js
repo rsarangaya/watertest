@@ -77,7 +77,7 @@ function mythMeshes() {
 }
 
 // ---------------------------------------------------------------- shared helpers
-let wrath = 0, stormNow = 0, flashNow = 0, wrathWait = 0, noBoat = 0;
+let hurr = 0, seaAmp = 1, wrath = 0, stormNow = 0, flashNow = 0, wrathWait = 0, noBoat = 0;
 const corpses = [];
 
 function wreckBoat() {
@@ -212,7 +212,7 @@ function updateAsp(dt) {
 function aspHit(p) {
   if (ASP.state !== 'fight') return false;
   if (ASP.head > 0.6 && near3(p, aspHeadPos(), 3.4)) {
-    ASP.hp = Math.max(0, ASP.hp - 2); ASP.flash = 0.15;
+    ASP.hp = Math.max(0, ASP.hp - (SETTINGS.oneShot ? 1000 : 2)); ASP.flash = 0.15;
     spark(p, [1.0, 0.8, 0.3], 20); Sound.tone(220, 0.2, 0.2);
     if (ASP.hp <= 0) {
       ASP.state = 'dying'; ASP.t = 0; ASP.special = null; roar(35, 5, 0.35);
@@ -340,7 +340,8 @@ function scHit(p) {
   if (SC.state !== 'fight') return false;
   for (const h of SC.heads) {
     if (h.hp <= 0 || !h.tip || !near3(p, h.tip, 1.7)) continue;
-    h.hp--; h.flash = 0.2; spark(h.tip, [1.0, 0.5, 0.2], 20); Sound.tone(200, 0.2, 0.2);
+    h.hp--; h.flash = 0.2;
+    if (SETTINGS.oneShot) for (const x of SC.heads) x.hp = 0; spark(h.tip, [1.0, 0.5, 0.2], 20); Sound.tone(200, 0.2, 0.2);
     if (h.hp <= 0) {
       roar(150, 1, 0.2); spark(h.tip, [0.8, 0.2, 0.1], 50);
       if (!scAlive().length) {
@@ -453,6 +454,7 @@ function bkHit(p) {
   if (near3(p, V3.add(BK.p, V3.scl(BK.dir, 1)), 2.3)) dmg = 3;
   else for (let i = 2; i < BK_SEGS; i++) if (near3(p, bkSeg(i), 1.3)) { dmg = i % 7 === 3 ? 2 : 0.5; break; }
   if (!dmg) return false;
+  if (SETTINGS.oneShot) dmg = 1000;
   BK.hp = Math.max(0, BK.hp - dmg); BK.flash = 0.15;
   spark(p, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.3, 0.4, 0.9], dmg >= 2 ? 22 : 6); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
   if (BK.hp <= 0) {
@@ -488,17 +490,22 @@ function bkDraw(inst, push) {
 // storm that builds with the player's body count
 function updateStorm(dt) {
   const target = !RAWR ? 0 : BK.state === 'fight' || wrathWait > 0 ? 1 : BK.state === 'dead' ? 0 : clamp(wrath / WRATH_LIMIT, 0, 1) * 0.4;
-  stormNow += (target - stormNow) * (1 - Math.exp(-0.8 * dt));
+  const wx = SETTINGS.weather > 0 ? [[0, 0], [1, 0], [1, 1]][SETTINGS.weather - 1] : null;   // debug override: clear / storm / hurricane
+  stormNow += ((wx ? wx[0] : target) - stormNow) * (1 - Math.exp(-0.8 * dt));
+  // after 3 boss kills the sea turns into a category 5 hurricane
+  hurr += ((wx ? wx[1] : RAWR && victories() >= 3 ? 1 : 0) - hurr) * (1 - Math.exp(-0.35 * dt));
+  seaAmp = 1 + hurr * 3.5;
   flashNow = Math.max(0, flashNow - dt * 4);
-  if (stormNow > 0.6) {
-    if (Math.random() < dt * 0.25) { flashNow = 0.7; Sound.play(0.35, 250, 2); }
-    for (let i = 0; i < 6 && particles.length < MAXP; i++) {     // rain
+  if (stormNow > 0.6 || hurr > 0.3) {
+    if (Math.random() < dt * (0.25 + hurr * 1.6)) { flashNow = 0.7 + hurr * 0.3; Sound.play(0.35 + hurr * 0.3, 250, 2); }
+    const drops = 6 + Math.round(hurr * 18);
+    for (let i = 0; i < drops && particles.length < MAXP; i++) {     // rain, driven sideways by the wind
       const x = P.pos[0] + (Math.random() - 0.5) * 28, z = P.pos[2] + (Math.random() - 0.5) * 28;
-      particles.push({ p: [x, 6 + Math.random() * 6, z], v: [1.5, -13, 0], s: 0.018, life: 0.9, age: 0, kind: 1 });
+      particles.push({ p: [x, 6 + Math.random() * 6, z], v: [1.5 + hurr * 16, -13 - hurr * 6, hurr * 5], s: 0.018, life: 0.9, age: 0, kind: 1 });
     }
   }
 }
-const stormLight = () => (1 - 0.55 * stormNow) * (1 + flashNow * 2.2);
+const stormLight = () => (1 - 0.55 * Math.max(stormNow, hurr * 1.1)) * (1 + flashNow * 2.2);
 
 // ---------------------------------------------------------------- hunting wildlife (boss version only)
 function kill(mesh, p, size, worth) {
@@ -626,7 +633,7 @@ function pushFromBosses() {
 }
 
 function updateMyths(dt) {
-  if (godMode) { P.air = 100; if (P.blackout > 0) P.blackout = 0; }
+  if (SETTINGS.god) { P.air = 100; if (P.blackout > 0) P.blackout = 0; }
   calmT = anyBoss() ? 0 : calmT + dt;
   // the boat runs aground on the cliffs of the strait rather than passing through them
   const off = B.z - STRAIT.z;
@@ -702,8 +709,8 @@ if (RAWR) {
       `<span style="opacity:.75">${done ? 'beaten' : live ? 'fighting now' : at ? `${home}, ${where(at)}` : home}</span></div>`).join('');
     panel.style.display = 'block';
   };
-  addEventListener('keydown', (e) => { if (e.code === 'Backquote' && !e.repeat) { godMode = !godMode; toast('<span>' + (godMode ? 'Invincible' : 'Mortal again') + '</span>', 1.5); } });
-  addEventListener('keydown', (e) => { if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) show(); } });
-  addEventListener('keyup', (e) => { if (e.code === 'Tab') panel.style.display = 'none'; });
+  // debug hotkeys (backtick, backslash) are in main.js; all debug options are also in the menu settings
+  addEventListener('keydown', (e) => { if (e.code === SETTINGS.binds.monsters) { e.preventDefault(); if (!e.repeat && started && !paused) show(); } });
+  addEventListener('keyup', (e) => { if (e.code === SETTINGS.binds.monsters) panel.style.display = 'none'; });
   addEventListener('blur', () => { panel.style.display = 'none'; });
 }

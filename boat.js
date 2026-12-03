@@ -47,15 +47,15 @@ function pointOfSail(a) {
 }
 
 function updateBoat(dt) {
-  const k = (a, b) => (keys[a] || keys[b] ? 1 : 0);
+  const kb = (a, alt) => (bindDown(a) || keys[alt] ? 1 : 0);
   const helm = P.aboard && started && KR.state !== 'ambush';
-  if (started && pressed.KeyE && KR.state !== 'ambush') { if (P.aboard) leaveBoat(); else if (nearBoat() && P.blackout <= 0) boardBoat(); }
-  if (helm && pressed.KeyX) { B.sail = !B.sail; Sound.play(0.2, 2200, 0.5); }
-  if (helm && pressed.KeyV) B.firstPerson = !B.firstPerson;
+  if (started && bindHit('boat') && KR.state !== 'ambush') { if (P.aboard) leaveBoat(); else if (nearBoat() && P.blackout <= 0) boardBoat(); }
+  if (helm && bindHit('sail')) { B.sail = !B.sail; Sound.play(0.2, 2200, 0.5); }
+  if (helm && bindHit('view')) B.firstPerson = !B.firstPerson;
 
-  const gas = helm ? k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') * 0.45 : 0;
+  const gas = helm ? kb('forward', 'ArrowUp') - kb('back', 'ArrowDown') * 0.45 : 0;
   B.throttle += (gas - B.throttle) * (1 - Math.exp(-3 * dt));
-  const rudder = helm ? k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') : 0;
+  const rudder = helm ? kb('right', 'ArrowRight') - kb('left', 'ArrowLeft') : 0;
 
   // wind wanders slowly
   B.windFrom = -2.2 + Math.sin(simTime * 0.021) * 0.5;

@@ -91,6 +91,7 @@ function krakenHit(p) {
   for (const s of [-1, 1]) if (near(krEye(s), 1.5)) { dmg = 3; at = krEye(s); }
   if (!dmg) for (const [l, r] of [[[0, 0, -0.4], 2.5], [[0, 0.4, -4.5], 2.8], [[0, 0.4, -8], 2.6]]) if (near(krW(l), r)) { dmg = 0.8; at = p; break; }
   if (dmg) {
+    if (SETTINGS.oneShot) dmg = 1000;
     KR.hp = Math.max(0, KR.hp - dmg); KR.flash = 0.15;
     spark(at, dmg > 1 ? [1.0, 0.75, 0.2] : [0.7, 0.15, 0.15], dmg > 1 ? 24 : 8); Sound.tone(dmg > 1 ? 280 : 150, 0.18, 0.18);
     if (KR.hp <= 0) {

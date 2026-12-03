@@ -29,7 +29,7 @@ function seaHeight(x, z, t) {
     for (const w of WAVES) {
       const ph = (w.x * bx + w.z * bz) * w.k - w.om * t + w.ph;
       const c = Math.cos(ph) * w.q * w.amp;
-      dx -= w.x * c; dz -= w.z * c; h += w.amp * Math.sin(ph);
+      dx -= w.x * c * seaAmp; dz -= w.z * c * seaAmp; h += w.amp * seaAmp * Math.sin(ph);
     }
     bx = x - dx; bz = z - dz;
   }
@@ -89,8 +89,14 @@ const sphereVisible = (planes, c, r) => planes.every((p) => p[0] * c[0] + p[1] *
 
 // ---------------------------------------------------------------- input
 const keys = {}, pressed = {};
-let locked = false, started = false, dragging = false;
+let locked = false, started = false, paused = false, dragging = false;
 addEventListener('keydown', (e) => {
+  if (RAWR && (!started || paused)) return;            // boss version: menus own the keyboard; nothing reaches the game
+  if (RAWR && e.code === 'Escape') { openPause(); return; }
+  if (RAWR && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {      // debug hotkeys (same options as in Settings)
+    if (e.code === 'Backquote') { SETTINGS.god = !SETTINGS.god; saveSettings(); toast('<span>' + (SETTINGS.god ? 'Invincible' : 'Mortal again') + '</span>', 1.5); return; }
+    if (e.code === 'Backslash') { SETTINGS.weather = (SETTINGS.weather + 1) % WEATHERS.length; saveSettings(); toast('<span>Weather: ' + WEATHERS[SETTINGS.weather] + '</span>', 1.5); return; }
+  }
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true; pressed[e.code] = true;
@@ -105,14 +111,30 @@ function look(dx, dy) {
 addEventListener('mousemove', (e) => { if (locked || dragging) look(e.movementX, e.movementY); });
 canvas.addEventListener('mousedown', () => { dragging = true; if (!locked) lockMouse(); });
 addEventListener('mouseup', () => { dragging = false; });
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
-$('start').addEventListener('click', () => {
-  if (!ready) return;
-  started = true; $('start').style.display = 'none';
-  Sound.init();
-  lockMouse();
-});
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (RAWR && !locked && started && !paused) openPause(); });
 let ready = false;
+if (!RAWR) $('start').addEventListener('click', () => startGame());   // the calm game keeps its click-to-dive card
+// menu.js drives these
+function startGame(save) {
+  if (!ready) return;
+  if (save) applySave(save);
+  started = true; paused = false; $('start').style.display = 'none';
+  Sound.init(); Sound.ctx?.resume?.();
+  lockMouse();
+}
+function openPause() {
+  if (!RAWR || !started || paused) return;
+  paused = true; mouseFire = false;
+  for (const k in keys) keys[k] = false;
+  Sound.ctx?.suspend?.();
+  if (document.pointerLockElement) document.exitPointerLock();
+  showMenu('pause');
+}
+function resumeGame() {
+  paused = false; $('start').style.display = 'none';
+  Sound.ctx?.resume?.();
+  lockMouse();
+}
 
 // ---------------------------------------------------------------- procedural audio
 const Sound = {
@@ -192,15 +214,15 @@ function toast(html, secs = 4) { const m = $('msg'); m.innerHTML = html; m.style
 const forward = () => [Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)];
 
 function sonarAndTorch(dt) {
-  if (pressed.KeyF) { P.torch = !P.torch; Sound.tone(500, 0.06, 0.08); }
-  if (pressed.KeyQ && P.sonar <= 0) { P.sonar = 8; Sound.tone(1250, 0.16, 1.2); Sound.tone(1250, 0.04, 1.2, 0.5); }
+  if (bindHit('torch')) { P.torch = !P.torch; Sound.tone(500, 0.06, 0.08); }
+  if (bindHit('sonar') && P.sonar <= 0) { P.sonar = 8; Sound.tone(1250, 0.16, 1.2); Sound.tone(1250, 0.04, 1.2, 0.5); }
   P.sonar -= dt;
 }
 // short burst of speed; while it lasts nothing can hit the diver
 const DASH_TIME = 0.4, DASH_PUSH = 0.22, DASH_SPEED = 20, DASH_COOLDOWN = 1.1;
 function updateDash(dt, wish, f) {
   P.dashT -= dt; P.dashCool -= dt;
-  if (started && P.blackout <= 0 && (pressed.KeyV || pressed.Mouse2) && P.dashCool <= 0) {
+  if (started && P.blackout <= 0 && (bindHit('dash') || pressed.Mouse2) && P.dashCool <= 0) {
     P.dashDir = V3.len(wish) > 0 ? V3.norm(wish) : f;
     P.dashT = DASH_TIME; P.dashCool = DASH_COOLDOWN;
     Sound.play(0.45, 900, 0.45);
@@ -220,14 +242,14 @@ function updatePlayer(dt) {
     return;
   }
   const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
-  const k = (a, b) => (keys[a] || (b && keys[b]) ? 1 : 0);
+  const kb = (a, alt) => (bindDown(a) || (alt && keys[alt]) ? 1 : 0);
   let wish = [0, 0, 0];
   if (started && P.blackout <= 0) {
-    const fb = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), lr = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-    const ud = k('Space') - k('KeyC');
+    const fb = kb('forward', 'ArrowUp') - kb('back', 'ArrowDown'), lr = kb('right', 'ArrowRight') - kb('left', 'ArrowLeft');
+    const ud = kb('up') - kb('down');
     wish = V3.add(V3.add(V3.scl(f, fb), V3.scl(right, lr * 0.7)), [0, ud * 0.8, 0]);
   }
-  const sprint = !!(keys.ShiftLeft || keys.ShiftRight);
+  const sprint = bindDown('sprint');
   const wl = V3.len(wish);
   const surf = seaHeight(P.pos[0], P.pos[2], simTime);
   const atSurface = P.pos[1] > surf - 0.35;
@@ -248,7 +270,7 @@ function updatePlayer(dt) {
 
   // surface: float with the head just above the waves unless diving
   const top = surf + 0.22;
-  if (P.pos[1] > surf - 0.2 && !keys.KeyC && P.vel[1] > -0.35) {
+  if (P.pos[1] > surf - 0.2 && !bindDown('down') && P.vel[1] > -0.35) {
     P.pos[1] = lerp(P.pos[1], top, 1 - Math.exp(-5 * dt)); P.vel[1] *= Math.exp(-6 * dt);
   }
   P.pos[1] = Math.min(P.pos[1], surf + 0.32);
@@ -592,6 +614,7 @@ async function main() {
   const FRAME_FLOATS = 68 + NWAVES * 8;
   const frameData = new Float32Array(FRAME_FLOATS);
   const frameBuf = buf(FRAME_FLOATS * 4, U.UNIFORM);
+  let lastSeaAmp = 1;
   WAVES.forEach((w, i) => {
     frameData.set([w.x, w.z, w.k, w.amp], 68 + i * 4);
     frameData.set([w.om, w.ph, w.q, 0], 68 + NWAVES * 4 + i * 4);
@@ -764,17 +787,19 @@ async function main() {
       }
       fpsT = 0; fpsN = 0;
     }
-    if (pressed.KeyG) { autoScale = false; scale = scale > 0.9 ? 0.67 : 1; }
+    if (bindHit('resolution')) { autoScale = false; scale = scale > 0.9 ? 0.67 : 1; }
     resize();
     const dt = rdt;
-    simTime += dt;
-    updateBoat(dt);
-    updatePlayer(dt);
-    updateBoss(dt);
-    updateKraken(dt);
-    updateMyths(dt);
-    updateWildlife(dt);
-    updateParticles(dt);
+    if (!paused) {
+      simTime += dt;
+      updateBoat(dt);
+      updatePlayer(dt);
+      updateBoss(dt);
+      updateKraken(dt);
+      updateMyths(dt);
+      updateWildlife(dt);
+      updateParticles(dt);
+    }
     for (const k in pressed) delete pressed[k];
 
     // camera
@@ -820,6 +845,7 @@ async function main() {
 
     // frame uniforms
     const depthNow = Math.max(0, camSurf - eye[1]);
+    if (seaAmp !== lastSeaAmp) { lastSeaAmp = seaAmp; WAVES.forEach((w, i) => { frameData[68 + i * 4 + 3] = w.amp * seaAmp; }); }
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);
     frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight(), P.torch ? 1 : 0], 56);
@@ -919,7 +945,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   ready = true;
-  $('startBtn').textContent = 'Click to dive';
+  if (RAWR) menuReady(); else $('startBtn').textContent = 'Click to dive';
   requestAnimationFrame(frame);
 }
 

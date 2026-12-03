@@ -43,7 +43,21 @@
   #card { max-height: 98vh; overflow-y: auto; max-width: 440px; text-align: center; line-height: 1.7; font-size: 14px; padding: 0 20px; }
   #card h1 { font-size: 46px; font-weight: 200; letter-spacing: .42em; margin: 0 0 4px .42em; }
   #card b { color: #8fd8ff; font-weight: 600; }
+  body.rawr #start { cursor: default; }
   #startBtn { display: inline-block; margin: 18px 0 12px; padding: 10px 34px; border: 1px solid #8fd8ff; border-radius: 30px; font-size: 15px; }
+  #card { max-width: 480px; }
+  .menuBtn { display: block; width: 260px; margin: 10px auto; padding: 10px 0; border: 1px solid #8fd8ff; border-radius: 30px; font-size: 15px; background: rgba(4,40,62,.5); color: inherit; font-family: inherit; cursor: pointer; }
+  .menuBtn:hover:not(:disabled) { background: rgba(143,216,255,.22); }
+  .menuBtn:disabled { opacity: .35; cursor: default; }
+  .menuBtn small { opacity: .65; font-size: 11px; margin-left: 6px; }
+  #settings { text-align: left; }
+  #settings h2 { font-size: 13px; letter-spacing: .2em; font-weight: 400; opacity: .75; margin: 18px 0 6px; text-align: center; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 3px 0; }
+  .row button { min-width: 110px; padding: 3px 12px; border: 1px solid rgba(143,216,255,.6); border-radius: 14px; background: rgba(4,40,62,.5); color: inherit; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .row button:hover { background: rgba(143,216,255,.22); }
+  .row button.on { background: #2b7fa8; }
+  .row button.listen { background: #b8832a; }
+  details { margin-top: 14px; font-size: 12px; opacity: .8; } details summary { cursor: pointer; }
   #gpuNote { font-size: 11px; opacity: .65; line-height: 1.5; }
   #err { display: none; position: fixed; inset: 0; margin: auto; width: min(560px, 90vw); height: fit-content; padding: 20px; background: #300; border-radius: 10px; font-family: monospace; white-space: pre-wrap; z-index: 9; }
 </style>
@@ -78,11 +92,12 @@
 <div id="start">
   <div id="card">
     <h1><span class="calm">HAJ VACAY</span><span class="rawr" style="font-size:34px;letter-spacing:.3em">HAJ VACAY<br><b style="font-weight:600;color:#ff8d7a">ON ROIDS</b></span></h1>
+    <div id="calmStart" class="calm">
     Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
     <b>Mouse</b> look · <b>W A S D</b> swim where you look<br>
     <b>Space</b> rise · <b>C</b> sink · <b>Shift</b> fin harder<br>
     <b>F</b> torch · <b>Q</b> sonar ping to nearest relic · <b>G</b> resolution<br>
-    <b>Esc</b> frees the mouse<br>
+    <span class="calm"><b>Esc</b> frees the mouse<br></span><span class="rawr"><b>Esc</b> pauses (save, settings, quit)<br></span>
     <b>E</b> board the boat · <b>W S</b> motor · <b>A D</b> steer · <b>X</b> sail · <b>V</b> view<br>
     <span class="rawr"><b>Tab</b> monster list · <b>Left click</b> or <b>R</b> speargun · </span><b>Right click</b> or <b>V</b> dash<br>
     <span class="calm">Your oxygen tank never runs out. Take your time: swim, sail and watch the wildlife.<br></span>
@@ -95,7 +110,50 @@
     something circles the edge of the world,<br>
     and the mother of them all waits past the drop-off, due <b>west</b>.<br>
     Five amphorae are guarded. The sea remembers what you kill, and what you take.<br></span>
-    <div id="startBtn">Loading…</div>
+      <div id="startBtn">Loading…</div>
+    </div>
+    <div id="mainMenu" class="rawr">
+      <button class="menuBtn" id="mNew" disabled>Loading…</button>
+      <button class="menuBtn" id="mLoad" disabled>Load Game</button>
+      <button class="menuBtn" id="mSettings">Settings</button>
+      <button class="menuBtn" id="mExit">Exit</button>
+      <details><summary>How to play</summary>
+    Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
+    <b>Mouse</b> look · <b>W A S D</b> swim where you look<br>
+    <b>Space</b> rise · <b>C</b> sink · <b>Shift</b> fin harder<br>
+    <b>F</b> torch · <b>Q</b> sonar ping to nearest relic · <b>G</b> resolution<br>
+    <span class="calm"><b>Esc</b> frees the mouse<br></span><span class="rawr"><b>Esc</b> pauses (save, settings, quit)<br></span>
+    <b>E</b> board the boat · <b>W S</b> motor · <b>A D</b> steer · <b>X</b> sail · <b>V</b> view<br>
+    <span class="rawr"><b>Tab</b> monster list · <b>Left click</b> or <b>R</b> speargun · </span><b>Right click</b> or <b>V</b> dash<br>
+    <span class="calm">Your oxygen tank never runs out. Take your time: swim, sail and watch the wildlife.<br></span>
+    <span class="rawr">Watch your air. Surface to refill; deeper water uses it faster.<br></span>
+    <span class="rawr">Something sleeps in the abyss, far to the <b>north</b>.<br>
+    A green island where animals graze lies to the <b>east-south-east</b>.<br>
+    Sailors do not linger over the trench to the <b>south-east</b>,<br>
+    nor sail between the cliffs due <b>east</b>, nor land on the isle to the <b>north-west</b>.<br>
+    Songs carry from the <b>north-east</b>, Leviathan waits deep in the <b>south-west</b>,<br>
+    something circles the edge of the world,<br>
+    and the mother of them all waits past the drop-off, due <b>west</b>.<br>
+    Five amphorae are guarded. The sea remembers what you kill, and what you take.<br></span>
+      </details>
+    </div>
+    <div id="pauseMenu" class="rawr" style="display:none">
+      <div style="letter-spacing:.3em;opacity:.7;margin-bottom:8px">PAUSED</div>
+      <button class="menuBtn" id="pResume">Resume</button>
+      <button class="menuBtn" id="pSave">Save Game</button>
+      <button class="menuBtn" id="pSettings">Settings</button>
+      <button class="menuBtn" id="pQuit">Quit to Main Menu</button>
+    </div>
+    <div id="settings" class="rawr" style="display:none">
+      <h2>GAME</h2>
+      <div class="row rawr"><span>Weather</span><button id="sWeather"></button></div>
+      <div class="row rawr"><span>One-shot kills</span><button id="sOneShot"></button></div>
+      <div class="row"><span>Invincible</span><button id="sGod"></button></div>
+      <h2>KEYBINDS</h2>
+      <div id="binds"></div>
+      <button class="menuBtn" id="sReset" style="margin-top:14px;width:200px">Reset keybinds</button>
+      <button class="menuBtn" id="sBack">Back</button>
+    </div>
     <div id="gpuNote"></div>
   </div>
 </div>
@@ -107,6 +165,7 @@ if (RAWR) document.title = 'Haj Vacay On Roids — WebGPU underwater exploration
 document.body.classList.add(RAWR ? 'rawr' : 'calm');
 </script>
 <script src="shaders.js"></script>
+<script src="settings.js"></script>
 <script src="world.js"></script>
 <script src="boat.js"></script>
 <script src="boss.js"></script>
@@ -116,6 +175,7 @@ document.body.classList.add(RAWR ? 'rawr' : 'calm');
 <script src="fx.js"></script>
 <script src="myths.js"></script>
 <script src="legends.js"></script>
+<script src="menu.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
