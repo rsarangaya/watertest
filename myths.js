@@ -528,7 +528,7 @@ function updateTsunami(dt) {
       Sound.tone(520, 0.9, 0.35); Sound.tone(780, 0.9, 0.35, 0.9);
       toast('<b class="warn">TSUNAMI WARNING</b><br><span>The wave reaches the coast in about ' + Math.max(1, Math.ceil(left + 20)) + ' s. Take the boat out to sea!</span>', 4);
     }
-    if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 36; }
+    if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 52; }
     return;
   }
   const start = 520 * TSU.dz;                                       // the front begins beyond the northern edge of the world

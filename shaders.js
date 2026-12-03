@@ -293,7 +293,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
   if (mat > 0.5) { col += vec3f(0.03, 0.26, 0.17) * pow(1.0 - abs(dot(n, V)), 2.5) * deep * select(0.35, 1.0, mat > 1.5); }
   col += alb * vec3f(0.12, 0.3, 0.26) * deep * (0.35 + 0.35 * n.y);
   // seen from above the water, the seabed fades into deep water before the edge of what is drawn, so there is no visible rim
-  if (mat < 0.5 && F.camUnder < 0.5 && F.pad1 > 70.0) { col = mix(col, WATERC * 0.7, smoothstep(0.35 * F.pad1, 0.97 * F.pad1, dist)); }
+  if (mat < 0.5 && F.camUnder < 0.5 && F.pad1 > 70.0) { col = mix(col, WATERC * 0.7, smoothstep(0.12 * F.pad1, 0.6 * F.pad1, dist)); }
   return vec4f(applyFog(col, wp), 1.0);
 }
 
@@ -309,7 +309,7 @@ struct SkyOut { @builtin(position) pos: vec4f, @location(0) ndc: vec2f };
   var col: vec3f;
   if (F.camUnder > 0.5) { col = waterCol(d, max(-F.camPos.y, 0.0), F.sunDir); }
   else if (d.y > -0.06) { col = skyColor(d, F.sunDir, 1.0, F.time, noiseTex, repSamp); }
-  else { col = WATERC * 0.8; }
+  else { col = ${OHNO ? 'vec3f(0.55, 0.69, 0.84)' : 'WATERC * 0.8'}; }       // beyond the last ring of sea: the same haze the far water fades to, so there are no dark seams at the horizon
   return vec4f(col, 1.0);
 }
 `;
@@ -333,7 +333,7 @@ fn tsuProfile(s: f32, depth: f32) -> vec4f {
   var hc = 0.0; var dhc = 0.0; var hs = 0.0; var dhs = 0.0;
   for (var k = 0; k < 3; k++) {
     let u = s + (0.8 + f32(k) * 2.6) * w;                         // distance ahead of this crest's peak
-    let sig = select(0.95 * w, 0.26 * w, u > 0.0);                // long gentle back, short steep face
+    let sig = select(0.7 * w, 0.2 * w, u > 0.0);                  // a narrow peak: a back that rises quickly and a near-vertical face
     let a = 1.0 - 0.3 * f32(k);
     let p = exp(-(u * u) / (sig * sig));
     let dp = p * (-2.0 * u / (sig * sig));
@@ -343,10 +343,12 @@ fn tsuProfile(s: f32, depth: f32) -> vec4f {
   }
   let dd = (s - 1.3 * w) / (0.9 * w);
   let draw = -0.2 * exp(-dd * dd); let ddraw = draw * (-2.0 * dd / (0.9 * w));
+  // the thick body of water that follows the first crest: the level stays high for a long way behind it
+  let body = 0.28 * (1.0 - smoothstep(-0.8 * w, 0.2 * w, s)) * smoothstep(-11.0 * w, -7.0 * w, s);
   let S = F.tsuA.w * mix(1.5, 0.55, smoothstep(2.0, 40.0, depth));        // the wave heaps up as the water shoals
   // overhang: none in deep water, plunging in the shoaling zone, easing into a surging bore once it is over the land
   let Q = mix(0.18, 0.55, smoothstep(1.0, 10.0, depth) * (1.0 - smoothstep(14.0, 45.0, depth)));
-  return vec4f(S * (hc + draw), Q * S * hs, S * (dhc + ddraw), Q * S * dhs);
+  return vec4f(S * (hc + draw + body), Q * S * hs, S * (dhc + ddraw), Q * S * dhs);
 }
 fn displace(base: vec2f, spacing: f32) -> vec3f {
   var p = vec3f(base.x, 0.0, base.y);
@@ -431,6 +433,7 @@ fn depthAt(uv: vec2f) -> f32 { return textureLoad(depthTex, vec2i(clamp(uv, vec2
     if (depthAt(ruv) < in.pos.z) { ruv = suv; }
     var refr = textureSampleLevel(sceneTex, linSamp, ruv, 0.0).rgb;
     if (depthAt(ruv) >= 1.0) { refr = WATERC * 0.8; }
+    ${OHNO ? 'refr = mix(refr, WATERC * 0.8, smoothstep(50.0, 240.0, dist));' : ''}       // far seabed seen through the water melts into deep blue instead of a beige haze
     let hv = normalize(v + F.sunDir);
     let ndh = max(dot(n, hv), 0.0);
     let al = 0.006;
@@ -445,7 +448,7 @@ fn depthAt(uv: vec2f) -> f32 { return textureLoad(depthTex, vec2i(clamp(uv, vec2
       var foam = clamp(smoothstep(0.9, 2.0, -tp.z) * 0.95 + smoothstep(-0.2, -0.9, tp.w) * 0.8 + wash, 0.0, 1.0);
       foam = clamp(foam * (0.55 + 0.9 * nz), 0.0, 1.0);
       col = mix(col, vec3f(0.02, 0.2, 0.22), clamp(abs(tp.z) * 0.35, 0.0, 0.7));         // looking into the steep face: dark green-blue water
-      col = mix(col, vec3f(0.9, 0.94, 0.97) * (0.55 + 0.5 * max(dot(n, F.sunDir), 0.0)), foam);
+      col = mix(col, vec3f(0.93, 0.97, 1.0) * (0.85 + 0.25 * max(dot(n, F.sunDir), 0.0)), foam * 0.85);      // bright white-blue foam, never beige
     }
     col = mix(col, vec3f(0.55, 0.69, 0.84), smoothstep(${OHNO ? 700 : 120}.0, ${OHNO ? 3400 : 390}.0, dist));
   } else {
