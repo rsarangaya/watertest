@@ -1,7 +1,7 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
-const MAPK = RAWR ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
+const MAPK = OHNO ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
 const WORLD = 480 * MAPK;            // the seabed spans [-WORLD, WORLD]
 const CITY_TOP = 22;                   // height of the city plateau above the sea (world.js CITY.h)
 const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather
@@ -325,17 +325,23 @@ fn troughFloor(h: f32, depth: f32) -> f32 {
   let L = max(depth * 0.75, 0.8); let s = 0.4 * L;
   return select(h, -s - (L - s) * tanh((-s - h) / (L - s)), h < -s);
 }
-// the tsunami: a long drawdown ahead of the front, then a train of three crests (matches tsunamiAt in main.js)
-fn tsunamiH(base: vec2f, depth: f32) -> f32 {
-  let amp = F.tsuA.w;
-  if (amp <= 0.0) { return 0.0; }
-  let s = dot(base, F.tsuA.xy) - F.tsuA.z;
+// The tsunami: the sea draws back ahead of the front, then a train of three steep-faced crests arrives. Each crest has a gentle back and a near-vertical front,
+// and the crest is thrown forward over its own face (the horizontal shift): in shallow water the shift grows until the lip overhangs and the wave crashes down.
+// Returns (height, forward shift in metres, dheight/ds, dshift/ds). Matches tsuProfile in main.js.
+fn tsuProfile(s: f32, depth: f32) -> vec4f {
   let w = F.tsuB.x;
-  var h = -0.2 * exp(-pow((s - 1.3 * w) / (0.9 * w), 2.0));
+  var hc = 0.0; var dhc = 0.0;
   for (var k = 0; k < 3; k++) {
-    h += (1.0 - 0.3 * f32(k)) * exp(-pow((s + 0.8 * w + f32(k) * 2.6 * w) / (0.6 * w), 2.0));
+    let u = s + (0.8 + f32(k) * 2.6) * w;                         // distance ahead of this crest's peak
+    let sig = select(0.95 * w, 0.26 * w, u > 0.0);                // long gentle back, short steep face
+    let p = exp(-(u * u) / (sig * sig)) * (1.0 - 0.3 * f32(k));
+    hc += p; dhc += p * (-2.0 * u / (sig * sig));
   }
-  return amp * h * mix(1.5, 0.55, smoothstep(2.0, 40.0, depth));       // the wave heaps up as the water shoals
+  let dd = (s - 1.3 * w) / (0.9 * w);
+  let draw = -0.2 * exp(-dd * dd); let ddraw = draw * (-2.0 * dd / (0.9 * w));
+  let S = F.tsuA.w * mix(1.5, 0.55, smoothstep(2.0, 40.0, depth));        // the wave heaps up as the water shoals
+  let Q = mix(0.2, 1.05, 1.0 - smoothstep(8.0, 45.0, depth)) * 0.78;       // how far the crest is thrown forward: it curls over in shallow water
+  return vec4f(S * (hc + draw), Q * S * hc, S * (dhc + ddraw), Q * S * dhc);
 }
 fn displace(base: vec2f, spacing: f32) -> vec3f {
   var p = vec3f(base.x, 0.0, base.y);
@@ -348,7 +354,12 @@ fn displace(base: vec2f, spacing: f32) -> vec3f {
     p.y += A.w * sin(ph) * fade;
   }
   let dm = textureSampleLevel(depthMap, linSamp, (base + vec2f(${WORLD}.0)) / ${WORLD * 2}.0, 0.0).x * 63.75;
-  p.y = troughFloor(p.y + tsunamiH(base, dm), dm);
+  var th = 0.0;
+  if (F.tsuA.w > 0.0) {
+    let tp = tsuProfile(dot(base, F.tsuA.xy) - F.tsuA.z, dm);
+    th = tp.x; p.x += F.tsuA.x * tp.y; p.z += F.tsuA.y * tp.y;
+  }
+  p.y = troughFloor(p.y + th, dm);
   let suv = (base - F.simOrigin) / SIM_SIZE;
   if (all(suv > vec2f(0.0)) && all(suv < vec2f(1.0))) { p.y += textureSampleLevel(simTex, linSamp, suv, 0.0).x; }
   return p;
@@ -371,8 +382,9 @@ fn surfaceNormal(base: vec2f, dist: f32) -> vec3f {
     g += A.xy * (A.w * A.z * cos(ph) * fade);
   }
   if (F.tsuA.w > 0.0) {
-    let dd = F.tsuA.xy;
-    g += dd * ((tsunamiH(base + dd * 1.5, 10.0) - tsunamiH(base - dd * 1.5, 10.0)) / 3.0);
+    let dm = textureSampleLevel(depthMap, linSamp, (base + vec2f(${WORLD}.0)) / ${WORLD * 2}.0, 0.0).x * 63.75;
+    let tp = tsuProfile(dot(base, F.tsuA.xy) - F.tsuA.z, dm);
+    g += F.tsuA.xy * (tp.z / max(1.0 + tp.w, 0.1));              // the slope of the displaced surface
   }
   // fine capillary ripples from two drifting noise layers
   let lod = max(log2(dist * 0.25), 0.0);
@@ -420,7 +432,17 @@ fn depthAt(uv: vec2f) -> f32 { return textureLoad(depthTex, vec2i(clamp(uv, vec2
     let dd = ndh * ndh * (al - 1.0) + 1.0;
     let spec = SUNC * min(al / (PI * dd * dd) * 0.006 / max(cosv, 0.08), 60.0);
     col = mix(refr, refl, fr) + spec;
-    col = mix(col, vec3f(0.55, 0.69, 0.84), smoothstep(120.0, 390.0, dist));
+    if (F.tsuA.w > 0.0) {                                                    // white water: the breaking face, the curling lip and the churned wash behind
+      let dm = textureSampleLevel(depthMap, linSamp, (in.base + vec2f(${WORLD}.0)) / ${WORLD * 2}.0, 0.0).x * 63.75;
+      let tp = tsuProfile(dot(in.base, F.tsuA.xy) - F.tsuA.z, dm);
+      let nz = textureSampleLevel(noiseTex, repSamp, in.base * 0.11 + vec2f(F.time * 0.05, 0.0), 0.0).g;
+      let wash = smoothstep(10.0, 40.0, tp.x) * 0.22;
+      var foam = clamp(smoothstep(0.9, 2.0, -tp.z) * 0.95 + smoothstep(-0.2, -0.9, tp.w) * 0.8 + wash, 0.0, 1.0);
+      foam = clamp(foam * (0.55 + 0.9 * nz), 0.0, 1.0);
+      col = mix(col, vec3f(0.02, 0.2, 0.22), clamp(abs(tp.z) * 0.35, 0.0, 0.7));         // looking into the steep face: dark green-blue water
+      col = mix(col, vec3f(0.9, 0.94, 0.97) * (0.55 + 0.5 * max(dot(n, F.sunDir), 0.0)), foam);
+    }
+    col = mix(col, vec3f(0.55, 0.69, 0.84), smoothstep(${OHNO ? 700 : 120}.0, ${OHNO ? 3400 : 390}.0, dist));
   } else {
     let nb = -n;
     var cosi = dot(nb, v);

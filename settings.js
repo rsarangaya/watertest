@@ -1,7 +1,7 @@
 // Settings (keybinds, weather, one-shot, invincible) and the save slot. Shares globals with the other scripts at run time.
 'use strict';
 
-const SETTINGS_KEY = 'hajvacay.settings.v1', SAVE_KEY = 'hajvacay.save.v1';
+const SETTINGS_KEY = OHNO ? 'hajvacay.ohno.settings.v1' : 'hajvacay.settings.v1', SAVE_KEY = OHNO ? 'hajvacay.ohno.save.v1' : 'hajvacay.save.v1';
 const DEFAULT_BINDS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', up: 'Space', down: 'KeyC', sprint: 'ShiftLeft',
   torch: 'KeyF', sonar: 'KeyQ', dash: 'KeyV', fire: 'KeyR', boat: 'KeyE', sail: 'KeyX', view: 'KeyV', monsters: 'Tab', resolution: 'KeyG',

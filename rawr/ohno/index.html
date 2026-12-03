@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Haj Vacay: Oh No</title>
+<script>
+// the boss version plus the coastal city and the tsunami: the same page and scripts, loaded with the OHNO switch on
+fetch('../../index.html', { cache: 'no-cache' }).then((r) => r.text()).then((html) => {
+  document.open();
+  document.write(html.replace('<head>', '<head><base href="../../"><script>window.OHNO_MODE = true;<' + '/script>'));
+  document.close();
+});
+</script>

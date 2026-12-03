@@ -80,7 +80,7 @@ function floorY(x, z) {
   const kd = Math.hypot(x - TRENCH.x, z - TRENCH.z) + (fbm(x * 0.07 + 4, z * 0.07, 3) - 0.5) * 18;
   d = lerp(d, TRENCH.depth + (fbm(x * 0.15, z * 0.15, 2) - 0.4) * 3, 1 - smooth(24, 72, kd));
   let base = -Math.max(d, 3.0);
-  if (RAWR) base = cityTerrain(x, z, base);
+  if (OHNO) base = cityTerrain(x, z, base);
   if (Math.abs(x - ISLAND.x) > 70 || Math.abs(z - ISLAND.z) > 70) return base;
   const id = Math.hypot(x - ISLAND.x, z - ISLAND.z) + (fbm(x * 0.07 + 3, z * 0.07 + 8, 3) - 0.5) * 14;
   const ik = 1 - smooth(22, 60, id);
@@ -197,8 +197,8 @@ function terrainMesh(cx, cz, N) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
     const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
     let col = [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)];
-    const cc = RAWR ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
-    const sdc = RAWR ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
+    const cc = OHNO ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
+    const sdc = OHNO ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
     if (cp > 0) col = col.map((c, i) => lerp(c, [0.62, 0.62, 0.64][i] * k, cp));
     m.vert([x, y, z], floorNormal(x, z), col);
   }
@@ -564,7 +564,7 @@ function buildWorld() {
   const chunkKey = (x, z) => `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
   let onIsland = false;           // the sea's scatter keeps off the island; its own dressing is let through
   const nearIsland = (x, z) => Math.hypot(x - ISLAND.x, z - ISLAND.z) < 70;
-  const place = (mesh, data) => { if (!onIsland && nearIsland(data[0], data[2])) return; if (RAWR && sdCity(data[0], data[2]) < 52) return; statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data }); };
+  const place = (mesh, data) => { if (!onIsland && nearIsland(data[0], data[2])) return; if (OHNO && sdCity(data[0], data[2]) < 52) return; statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data }); };
 
   for (let cx = -WORLD; cx < WORLD; cx += CHUNK) for (let cz = -WORLD; cz < WORLD; cz += CHUNK) {
     const name = `terrain${cx},${cz}`;
@@ -587,7 +587,7 @@ function buildWorld() {
   const rock = (x, z, s, sink = 0.25, solid = true) => {
     const y = floorY(x, z) + s * (0.45 - sink);
     if (!onIsland && nearIsland(x, z)) return y;
-    if (RAWR && sdCity(x, z) < 52) return y;
+    if (OHNO && sdCity(x, z) < 52) return y;
     place(pick(['rock0', 'rock1', 'rock2']), inst([x, y, z], s, R() * 6.28, (R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0, [1, 1, 1], 0, MAT.ROCK));
     if (solid && s > 0.45) colliders.push({ p: [x, y, z], r: s * 0.78 });
     return y;
@@ -649,9 +649,9 @@ function buildWorld() {
   // outer reaches: more reef, rock and meadow
   const outside = () => { const a = R() * 6.28, r = 95 + Math.sqrt(R()) * (PLAY_R - 101); return [Math.cos(a) * r, Math.sin(a) * r]; };
   const inCity = (x, z) => Math.hypot(x - ABYSS.x, z - ABYSS.z) < 34;
-  for (let k = 0; k < (RAWR ? 800 : 340); k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
-  for (let k = 0; k < (RAWR ? 14000 : 6500); k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
-  for (let k = 0; k < (RAWR ? 24000 : 11000); k++) {
+  for (let k = 0; k < (OHNO ? 800 : 340); k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
+  for (let k = 0; k < (OHNO ? 14000 : 6500); k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
+  for (let k = 0; k < (OHNO ? 24000 : 11000); k++) {
     const [x, z] = outside(), y = floorY(x, z);
     if (y > -22 && fbm(x * 0.045 + 11, z * 0.045) > 0.5) place('grass', inst([x, y, z], 0.8 + R(), R() * 6.28, 0, 0, ANIM.SWAY, [1, 1, 1], R() * 9, MAT.PLANT));
   }
@@ -709,6 +709,6 @@ function buildWorld() {
     { name: 'The deep', p: on(86, 34) },
     { name: 'Far meadow', p: on(-20, 70) },
   ];
-  const city = RAWR ? buildCity(inst, meshes, statics) : null;
+  const city = OHNO ? buildCity(inst, meshes, statics) : null;
   return { meshes, statics, colliders, relics, inst, wreckPos: wp, boxes: city ? city.boxes : [], bigChunks: city ? city.bigChunks : {}, buildings: city ? city.buildings : [] };
 }

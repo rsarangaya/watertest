@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haj Vacay — WebGPU underwater exploration</title>
-<style>body.calm .rawr, body.rawr .calm { display: none; }</style>
+<style>body.calm .rawr, body.rawr .calm, body:not(.ohno) .ohno, body.ohno .notohno { display: none; }</style>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #02121c; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #dff4ff; user-select: none; }
   #c { width: 100vw; height: 100vh; display: block; }
@@ -92,7 +92,7 @@
 <div id="boss" class="hud"><div id="bossName">CTHULHU</div><div id="bossBar"><div id="bossFill"></div></div><div id="bossTip"></div></div>
 <div id="start">
   <div id="card">
-    <h1><span class="calm">HAJ VACAY</span><span class="rawr" style="font-size:34px;letter-spacing:.3em">HAJ VACAY<br><b style="font-weight:600;color:#ff8d7a">ON ROIDS</b></span></h1>
+    <h1><span class="calm">HAJ VACAY</span><span class="rawr notohno" style="font-size:34px;letter-spacing:.3em">HAJ VACAY<br><b style="font-weight:600;color:#ff8d7a">ON ROIDS</b></span><span class="ohno" style="font-size:34px;letter-spacing:.3em">HAJ VACAY<br><b style="font-weight:600;color:#ff8d7a">OH NO</b></span></h1>
     <div id="calmStart" class="calm">
     Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
     <b>Mouse</b> look · <b>W A S D</b> swim where you look<br>
@@ -149,11 +149,11 @@
     <div id="settings" class="rawr" style="display:none">
       <h2>GAME</h2>
       <div class="row rawr"><span>Weather</span><button id="sWeather"></button></div>
-      <div class="row rawr"><span>Tsunami</span><button id="sTsunami"></button></div>
-      <div class="row rawr"><span>Send a tsunami now</span><button id="sTsunamiNow">Go</button></div>
+      <div class="row ohno"><span>Tsunami</span><button id="sTsunami"></button></div>
+      <div class="row ohno"><span>Send a tsunami now</span><button id="sTsunamiNow">Go</button></div>
       <div class="row rawr"><span>One-shot kills</span><button id="sOneShot"></button></div>
       <div class="row"><span>Invincible</span><button id="sGod"></button></div>
-      <div class="row rawr"><span>View distance <b id="viewVal"></b></span><input id="sView" type="range" min="150" max="1500" step="50"></div>
+      <div class="row ohno"><span>View distance <b id="viewVal"></b></span><input id="sView" type="range" min="150" max="1500" step="50"></div>
       <h2>KEYBINDS</h2>
       <div id="binds"></div>
       <button class="menuBtn" id="sReset" style="margin-top:14px;width:200px">Reset keybinds</button>
@@ -165,9 +165,11 @@
 <div id="err"></div>
 <script>
 // the calm game is the default; rawr/ sets RAWR_MODE to bring in the monsters
-const RAWR = !!window.RAWR_MODE;
+const OHNO = !!window.OHNO_MODE;                 // rawr/ohno: the boss version plus the coastal city and the tsunami
+const RAWR = !!window.RAWR_MODE || OHNO;
 if (RAWR) document.title = 'Haj Vacay On Roids — WebGPU underwater exploration';
 document.body.classList.add(RAWR ? 'rawr' : 'calm');
+if (OHNO) { document.body.classList.add('ohno'); document.title = 'Haj Vacay: Oh No — WebGPU tsunami'; }
 </script>
 <script src="shaders.js"></script>
 <script src="settings.js"></script>

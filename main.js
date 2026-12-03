@@ -21,14 +21,14 @@ const WAVES = (() => {
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: R() * 6.28, q: 0.65 });
   }
   // hurricane swells: long, tall and wind-driven; amplitude is scaled by the storm level (see waveAmp)
-  [[260, 0.62, 7], [170, 0.8, 4.5], [110, 0.5, 2.5]].forEach(([len, dir, amp], i) => {
+  (OHNO ? [[260, 0.62, 7], [170, 0.8, 4.5], [110, 0.5, 2.5]] : [[260, 0.62, 10.5], [170, 0.8, 6.8], [110, 0.5, 3.8]]).forEach(([len, dir, amp], i) => {
     const k = 2 * Math.PI / len;
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.55, storm: true });
   });
   return list;
 })();
 // coarse seabed depth map (shared with the water shader) so hurricane troughs never dig through the bottom
-const DM_N = RAWR ? 512 : 384, DM_MAX = 63.75, DEPTH_MAP = new Uint8Array(DM_N * DM_N);
+const DM_N = OHNO ? 512 : 384, DM_MAX = 63.75, DEPTH_MAP = new Uint8Array(DM_N * DM_N);
 for (let j = 0; j < DM_N; j++) for (let i = 0; i < DM_N; i++) {
   const d = -floorY(-WORLD + (i + 0.5) * 2 * WORLD / DM_N, -WORLD + (j + 0.5) * 2 * WORLD / DM_N);
   DEPTH_MAP[j * DM_N + i] = Math.round(Math.min(Math.max(d, 0), DM_MAX) / DM_MAX * 255);
@@ -40,13 +40,26 @@ function seaDepth(x, z) {
 }
 // the tsunami (boss version): state lives in myths.js; this is the same profile the water shader draws
 const TSU = { amp: 0, dx: 0, dz: -1, front: 0, w: 90, speed: 36, state: 'idle', t: 0, next: 40 };
+// same profile as tsuProfile in the water shader: returns [height, forward shift]
+function tsuProfile(s, depth) {
+  const w = TSU.w;
+  let hc = 0;
+  for (let k = 0; k < 3; k++) {
+    const u = s + (0.8 + k * 2.6) * w, sig = u > 0 ? 0.26 * w : 0.95 * w;
+    hc += Math.exp(-(u * u) / (sig * sig)) * (1 - 0.3 * k);
+  }
+  const dd = (s - 1.3 * w) / (0.9 * w), draw = -0.2 * Math.exp(-dd * dd);
+  const t = Math.min(Math.max((depth - 2) / 38, 0), 1), S = TSU.amp * (1.5 + (0.55 - 1.5) * t * t * (3 - 2 * t));
+  const tb = Math.min(Math.max((depth - 8) / 37, 0), 1), Q = (1.05 + (0.2 - 1.05) * tb * tb * (3 - 2 * tb)) * 0.78;
+  return [S * (hc + draw), Q * S * hc];
+}
+// the height of the tsunami surface above a world point (the crest is thrown forward, so find which base point lands here)
 function tsunamiAt(x, z) {
   if (TSU.amp <= 0) return 0;
-  const s = x * TSU.dx + z * TSU.dz - TSU.front, w = TSU.w, d = seaDepth(x, z), g = (v) => Math.exp(-v * v);
-  let h = -0.2 * g((s - 1.3 * w) / (0.9 * w));
-  for (let k = 0; k < 3; k++) h += (1 - 0.3 * k) * g((s + 0.8 * w + k * 2.6 * w) / (0.6 * w));
-  const t = Math.min(Math.max((d - 2) / 38, 0), 1), sm = t * t * (3 - 2 * t);
-  return TSU.amp * h * (1.5 + (0.55 - 1.5) * sm);
+  const d = seaDepth(x, z), sw = x * TSU.dx + z * TSU.dz - TSU.front;
+  let sb = sw;
+  for (let i = 0; i < 4; i++) sb = sw - tsuProfile(sb, d)[1];
+  return tsuProfile(sb, d)[0];
 }
 function troughFloor(h, depth) {
   const L = Math.max(depth * 0.75, 0.8), s = 0.4 * L;
@@ -127,6 +140,7 @@ addEventListener('keydown', (e) => {
   if (RAWR && e.code === 'Escape') { openPause(); return; }
   if (RAWR && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {      // debug hotkeys (same options as in Settings)
     if (e.code === 'Backquote' || e.key === '`') { SETTINGS.god = !SETTINGS.god; saveSettings(); toast('<span>' + (SETTINGS.god ? 'Invincible' : 'Mortal again') + '</span>', 1.5); return; }
+    if (OHNO && (e.code === 'BracketRight' || e.key === ']')) { startTsunami(); return; }       // Oh No: send a tsunami now
     if (['Backslash', 'IntlBackslash', 'Slash'].includes(e.code) || e.key === '\\' || e.key === '/') { SETTINGS.weather = (SETTINGS.weather + 1) % WEATHERS.length; saveSettings(); toast('<span>Weather: ' + WEATHERS[SETTINGS.weather] + '</span>', 1.5); return; }
   }
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
@@ -225,7 +239,7 @@ const P = {
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
   dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0, climbT: 0,
 };
-if (RAWR) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -22; B.z = -112; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
+if (OHNO) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -22; B.z = -112; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
 // is a point inside a building, the ship or a crane leg (y range y0..y1)?
 function solidBoxAt(x, z, y0, y1) {
   for (const b of W3D.boxes) if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && y1 > b[4] && y0 < b[5]) return true;
@@ -274,7 +288,7 @@ function updateDash(dt, wish, f) {
 function groundEye(x, eyeY, z) {
   const fl = floorY(x, z);
   let g = fl + 0.45 + 1.1 * smooth(0, 1.2, fl);
-  if (RAWR && sdCity(x, z) < 12) for (const b of W3D.boxes) {
+  if (OHNO && sdCity(x, z) < 12) for (const b of W3D.boxes) {
     if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || eyeY < b[5] + 0.31) continue;
     g = Math.max(g, b[5] + 1.55);
   }
@@ -301,8 +315,8 @@ function updatePlayer(dt) {
   const wl = V3.len(wish);
   const surf = seaHeight(P.pos[0], P.pos[2], simTime);
   // on dry land (boss version) the diver walks, runs, jumps and climbs instead of swimming
-  const grd = RAWR ? groundEye(P.pos[0], P.pos[1], P.pos[2]) : -1e9;
-  const landMode = RAWR && P.blackout <= 0 && grd > surf + 0.9;      // any point over dry ground: walk, fall, jump, climb
+  const grd = OHNO ? groundEye(P.pos[0], P.pos[1], P.pos[2]) : -1e9;
+  const landMode = OHNO && P.blackout <= 0 && grd > surf + 0.9;      // any point over dry ground: walk, fall, jump, climb
   const atSurface = P.pos[1] > surf - 0.35;
   if (landMode) {
     updateDash(dt, wish, f);
@@ -369,7 +383,7 @@ function updatePlayer(dt) {
       const vn = V3.dot(P.vel, n); if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
     }
   }
-  if (RAWR && sdCity(P.pos[0], P.pos[2]) < 12) for (let pass = 0; pass < 2; pass++) for (const b of W3D.boxes) {     // two passes so corners settle         // buildings, cranes and the ship are solid
+  if (OHNO && sdCity(P.pos[0], P.pos[2]) < 12) for (let pass = 0; pass < 2; pass++) for (const b of W3D.boxes) {     // two passes so corners settle         // buildings, cranes and the ship are solid
     if (P.pos[0] < b[0] - 0.55 || P.pos[0] > b[2] + 0.55 || P.pos[2] < b[1] - 0.55 || P.pos[2] > b[3] + 0.55 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
     const dl = P.pos[0] - (b[0] - 0.55), dr = (b[2] + 0.55) - P.pos[0], dn = P.pos[2] - (b[1] - 0.55), df = (b[3] + 0.55) - P.pos[2], mn = Math.min(dl, dr, dn, df);
     if (landMode && (wl > 0 || bindDown('up'))) P.climbT = 0.2;
@@ -617,10 +631,10 @@ async function main() {
   let tiles = [];
   let terrView = VIEW_DIST;                  // how far the seabed is drawn: further when the camera is high above the water
   const trimTiles = (eye) => {
-    if (tiles.length <= 4000 + SETTINGS.view * 12) return;
+    if (tiles.length <= (OHNO ? 4000 + SETTINGS.view * 12 : 700)) return;
     tiles = tiles.filter((name) => {
       const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
-      if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < 140 + terrView) return true;
+      if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < (OHNO ? 140 + terrView : 120)) return true;
       gpuMesh[name].vb.destroy(); gpuMesh[name].ib.destroy(); delete gpuMesh[name];
       return false;
     });
@@ -668,7 +682,7 @@ async function main() {
   const partBuf = buf(partData.byteLength, U.VERTEX);
 
   // ---- polar ocean grid and caustic grid
-  const NEAR_RINGS = 100, RINGS = NEAR_RINGS + 90, SEGS = 192;       // the last 90 rings run on to 3.5 km so the sea reaches the horizon
+  const NEAR_RINGS = 100, RINGS = NEAR_RINGS + (OHNO ? 90 : 0), SEGS = 192;       // the last 90 rings run on to 3.5 km so the sea reaches the horizon
   const ocean = (() => {
     const v = new Float32Array((RINGS + 1) * (SEGS + 1) * 3), idx = new Uint32Array(RINGS * SEGS * 6);
     let k = 0;
@@ -903,7 +917,7 @@ async function main() {
     const camSurf = seaHeight(eye[0], eye[2], simTime);
     if (Math.abs(eye[1] - camSurf) < 0.09) eye[1] = camSurf + (eye[1] > camSurf ? 0.09 : -0.09);
     const under = eye[1] < camSurf;
-    const proj = M4.persp(70 * Math.PI / 180, Wd / H, 0.08, 4500);
+    const proj = M4.persp(70 * Math.PI / 180, Wd / H, 0.08, OHNO ? 4500 : 600);
     const vp = M4.mul(proj, M4.lookAt(eye, V3.add(eye, f), [0, 1, 0]));
     const planes = frustumPlanes(vp);
 
@@ -963,7 +977,7 @@ async function main() {
     if (np) device.queue.writeBuffer(partBuf, 0, partData, 0, np * 8);
 
     const vs = SETTINGS.view / 520;                       // the View distance setting: how far the seabed and sea floor are drawn
-    terrView = Math.min(SETTINGS.view, Math.max(VIEW_DIST, (60 + 3 * Math.max(0, eye[1] - camSurf)) * vs));
+    terrView = OHNO ? Math.min(SETTINGS.view, Math.max(VIEW_DIST, (60 + 3 * Math.max(0, eye[1] - camSurf)) * vs)) : VIEW_DIST;
     tileBudget = 150;                                     // new seabed tiles built per frame, so a long view never freezes the game
     trimTiles(eye);
     // visible static batches

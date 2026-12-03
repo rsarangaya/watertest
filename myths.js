@@ -508,13 +508,13 @@ function updateStorm(dt) {
 }
 // ---------------------------------------------------------------- tsunami (boss version): warning, drawdown, three crests rolling south over the city
 function startTsunami() {
-  if (!RAWR || TSU.state !== 'idle') return false;
+  if (!OHNO || TSU.state !== 'idle') return false;
   const a = -0.12 + (Math.random() - 0.5) * 0.2, l = Math.hypot(a, 1);
   TSU.dx = a / l; TSU.dz = -1 / l; TSU.state = 'warning'; TSU.t = 0; TSU.hit = false;
   return true;
 }
 function updateTsunami(dt) {
-  if (!RAWR) return;
+  if (!OHNO) return;
   const mode = SETTINGS.tsunami;                                   // 0 auto (once the hurricane is up), 1 off, 2 frequent
   if (TSU.state === 'idle') {
     TSU.amp = 0;
@@ -534,6 +534,31 @@ function updateTsunami(dt) {
   const start = 520 * TSU.dz;                                       // the front begins beyond the northern edge of the world
   TSU.front = start + TSU.speed * TSU.t;
   if (!TSU.hit && TSU.front > -205 * TSU.dz) { TSU.hit = true; roar(35, 5, 0.4); CT.shake = Math.max(CT.shake, 1.2); toast('<b class="warn">IT HITS</b>', 3); }
+  // the breaking crest throws spray; where it meets the quay wall it explodes upward
+  {
+    const tx = -TSU.dz, tz = TSU.dx, lat = P.pos[0] * tx + P.pos[2] * tz, along = P.pos[0] * TSU.dx + P.pos[2] * TSU.dz;
+    const crestF = TSU.front - 0.8 * TSU.w, gap = crestF - along, prox = Math.min(Math.max(1 - Math.abs(gap) / 450, 0), 1);
+    if (prox > 0) {
+      CT.shake = Math.max(CT.shake, prox * prox * 0.8);                     // the ground trembles as it nears
+      if (Math.floor(TSU.t * 0.35) !== Math.floor((TSU.t - dt) * 0.35)) roar(22 + Math.random() * 8, 3.2, 0.1 + prox * 0.25);
+      const n = Math.round(16 * Math.min(dt * 60, 3) * prox);
+      for (let i = 0; i < n && particles.length < MAXP; i++) {
+        const lo = lat + (Math.random() - 0.5) * 320, x0 = lo * tx + crestF * TSU.dx, z0 = lo * tz + crestF * TSU.dz;
+        const pr = tsuProfile(-0.8 * TSU.w, seaDepth(x0, z0));
+        const cf = crestF + pr[1], x = lo * tx + cf * TSU.dx, z = lo * tz + cf * TSU.dz;
+        const sp = 10 + Math.random() * 20;
+        particles.push({ p: [x, pr[0] * (0.55 + Math.random() * 0.45), z], v: [TSU.dx * sp + (Math.random() - 0.5) * 6, 6 + Math.random() * 18, TSU.dz * sp + (Math.random() - 0.5) * 6], s: 0.2 + Math.random() * 0.45, life: 1.6, age: 0, kind: 1 });
+      }
+    }
+    const wallF = (CITY.z1 + 2) * TSU.dz, hit = Math.abs(crestF - wallF);       // the crest reaches the quay wall
+    if (hit < 45) {
+      const n = Math.round(40 * Math.min(dt * 60, 3));
+      for (let i = 0; i < n && particles.length < MAXP; i++) {
+        const sp = 8 + Math.random() * 22, x = Math.min(Math.max(P.pos[0] + (Math.random() - 0.5) * 420, CITY.x0), CITY.x1), z = CITY.z1 + 2 + (Math.random() - 0.5) * 6;
+        particles.push({ p: [x, CITY.h * (0.2 + Math.random() * 0.8), z], v: [TSU.dx * sp + (Math.random() - 0.5) * 10, 18 + Math.random() * 40, TSU.dz * sp + (Math.random() - 0.5) * 8], s: 0.3 + Math.random() * 0.6, life: 2.2, age: 0, kind: 1 });
+      }
+    }
+  }
   // the flood carries the diver and the boat along
   const push = (x, z) => Math.min(Math.max(tsunamiAt(x, z), 0), 30) * 0.7;
   const pb = push(B.x, B.z);
@@ -559,7 +584,7 @@ function collapseBuilding(b) {
   if (Math.hypot(P.pos[0] - b.cx, P.pos[2] - b.cz) < 380) roar(26 + Math.random() * 16, 2.2, 0.05 + Math.min(b.h / 500, 0.2));
 }
 function updateBuildings(dt) {
-  if (!RAWR || !W3D) return;
+  if (!OHNO || !W3D) return;
   const running = TSU.state === 'running';
   for (const b of W3D.buildings) {
     if (b.state === 'ok') {
@@ -575,7 +600,7 @@ function updateBuildings(dt) {
   }
 }
 function cityInstances(inst, push) {
-  if (!RAWR || !W3D) return;
+  if (!OHNO || !W3D) return;
   for (const b of W3D.buildings) {
     if (b.state === 'ok') { if (b.beacon) push('orb', inst(b.beacon, 0.9, 0, 0, 0, 0, [1, 0.12, 0.08], 0, MAT.RELIC, 2.2)); continue; }
     let rubble = 1;

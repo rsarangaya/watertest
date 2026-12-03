@@ -85,7 +85,7 @@ function updateBoat(dt) {
   B.x += Math.sin(B.heading) * B.speed * dt;
   B.z += Math.cos(B.heading) * B.speed * dt;
   const bowX = B.x + Math.sin(B.heading) * 2.5, bowZ = B.z + Math.cos(B.heading) * 2.5;
-  if ((floorY(bowX, bowZ) > -1.1 && (Math.hypot(B.x - ISLAND.x, B.z - ISLAND.z) < 75 || (RAWR && sdCity(B.x, B.z) < 60))) || (RAWR && solidBoxAt(bowX, bowZ, 0, 3)) || (RAWR && solidBoxAt(B.x, B.z, 0, 3))) {   // beached or against the quay: back off
+  if ((floorY(bowX, bowZ) > -1.1 && (Math.hypot(B.x - ISLAND.x, B.z - ISLAND.z) < 75 || (OHNO && sdCity(B.x, B.z) < 60))) || (OHNO && solidBoxAt(bowX, bowZ, 0, 3)) || (OHNO && solidBoxAt(B.x, B.z, 0, 3))) {   // beached or against the quay: back off
     B.x = ox; B.z = oz; B.speed *= -0.25;
   }
   const r = Math.hypot(B.x, B.z), limit = PLAY_R - 4;
