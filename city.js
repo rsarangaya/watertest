@@ -33,13 +33,32 @@ function buildCity(inst, meshes, statics) {
   const beacon = (x, y, z) => { if (cur) { cur.beacon = [x, y, z]; return; } beacons.box([x, y, z], [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], [1, 0.12, 0.08]); };
 
   // ---- street level: a paved slab per tile, streets come from the shader
-  const sx0 = -132, sx1 = 132, sz0 = -392, sz1 = -206;
-  for (let ti = -3; ti <= 2; ti++) for (let tj = 0; tj <= 3; tj++) {
+  const sx0 = -141, sx1 = 141, sz0 = -416, sz1 = -204;
+  for (let ti = -3; ti <= 2; ti++) for (let tj = -4; tj <= 0; tj++) {
     const x0 = Math.max(24 + BLOCK * ti, sx0), x1 = Math.min(24 + BLOCK * (ti + 1), sx1);
     const z0 = Math.max(-254 + BLOCK * tj, sz0), z1 = Math.min(-254 + BLOCK * (tj + 1), sz1);
     if (x1 > x0 && z1 > z0) box(x0, z0, x1, z1, H - 0.4, H + 0.06, [1, 1, 1], false);
   }
 
+  // concrete quay wall around the whole plateau (the terrain behind it is a bare cliff); gaps where the piers leave the quay.
+  // cut into 28 m pieces so each one lives inside the culling sphere of the tile it is baked into
+  {
+    const wy0 = -10, wc = [0.58, 0.58, 0.6], a = 1.5, b = 3.2;
+    const wall = (x0, z0, x1, z1) => {
+      const alongX = x1 - x0 >= z1 - z0, len = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.ceil(len / 28));
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n;
+        if (alongX) box(x0 + (x1 - x0) * t0, z0, x0 + (x1 - x0) * t1, z1, wy0, H, wc, false);
+        else box(x0, z0 + (z1 - z0) * t0, x1, z0 + (z1 - z0) * t1, wy0, H, wc, false);
+      }
+    };
+    wall(CITY.x0 - b, CITY.z0 - b, CITY.x1 + b, CITY.z0 - a);                                    // south
+    wall(CITY.x0 - b, CITY.z0 - a, CITY.x0 - a, CITY.z1 + a);                                    // west
+    wall(CITY.x1 + a, CITY.z0 - a, CITY.x1 + b, CITY.z1 + a);                                    // east
+    const gaps = CITY.piers.map((p) => [p - CITY.pierW / 2 - 1, p + CITY.pierW / 2 + 1]);
+    let x = CITY.x0 - b;
+    for (const [g0, g1] of [...gaps, [CITY.x1 + b, CITY.x1 + b]]) { if (g0 > x) wall(x, CITY.z1 + a, g0, CITY.z1 + b); x = g1; }    // north, between the piers
+  }
   const GLASS = [[0.22, 0.34, 0.46], [0.18, 0.27, 0.38], [0.26, 0.4, 0.44], [0.14, 0.2, 0.28]];
   const STONE = [[0.7, 0.67, 0.6], [0.62, 0.62, 0.64], [0.78, 0.72, 0.62], [0.55, 0.5, 0.46], [0.8, 0.78, 0.72]];
   const PASTEL = [[0.85, 0.75, 0.6], [0.8, 0.6, 0.55], [0.7, 0.78, 0.65], [0.85, 0.85, 0.78], [0.65, 0.7, 0.8]];

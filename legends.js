@@ -2,8 +2,8 @@
 // Shares globals with world.js / boat.js / boss.js / kraken.js / myths.js / main.js at run time.
 'use strict';
 
-const SIRENS = { x: -226, z: 226 };
-const LEV_AT = { x: 226, z: -226 };
+const SIRENS = { x: -226 * MAPK, z: 226 * MAPK };
+const LEV_AT = { x: 226 * MAPK, z: -226 * MAPK };
 
 // ---------------------------------------------------------------- models (serpents and Cetus reuse existing ones)
 function legendMeshes() {
@@ -422,7 +422,7 @@ const CET = legend({
 });
 
 // ---------------------------------------------------------------- Tiamat: mother of monsters, rises when her children fall
-const TIA_HOME = { x: 320, z: 0 };               // deep water past the drop-off
+const TIA_HOME = { x: 320 * MAPK, z: 0 };               // deep water past the drop-off
 const TIA = legend({
   name: 'Tiamat', title: 'TIAMAT', line: 'You have slain her children. Take her five heads, then her heart.', win: 'Tiamat falls. The sea is yours',
   home: TIA_HOME, range: 85, max: 130, mark: ['tiamat', -14], necks: [], rise: 0, attack: 3, ringT: 6, r: 0, bolt: null, boltT: 5, omen: 0, struck: false,

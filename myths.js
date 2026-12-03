@@ -3,8 +3,8 @@
 // Shares globals with world.js / boat.js / boss.js / kraken.js / wildlife.js / main.js at run time.
 'use strict';
 
-const STRAIT = { x: -320, z: 0 };
-const ISLE = { x: 226, z: 226 };
+const STRAIT = { x: -320 * MAPK, z: 0 };
+const ISLE = { x: 226 * MAPK, z: 226 * MAPK };
 const WRATH_LIMIT = 15;
 
 // ---------------------------------------------------------------- models
@@ -526,7 +526,7 @@ function updateTsunami(dt) {
     const left = 25 - TSU.t;
     if (Math.floor(TSU.t * 0.4) !== Math.floor((TSU.t - dt) * 0.4)) {
       Sound.tone(520, 0.9, 0.35); Sound.tone(780, 0.9, 0.35, 0.9);
-      toast('<b class="warn">TSUNAMI WARNING</b><br><span>The wave reaches the coast in ' + Math.max(1, Math.ceil(left)) + ' s. Take the boat out to sea!</span>', 4);
+      toast('<b class="warn">TSUNAMI WARNING</b><br><span>The wave reaches the coast in about ' + Math.max(1, Math.ceil(left + 20)) + ' s. Take the boat out to sea!</span>', 4);
     }
     if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 36; }
     return;

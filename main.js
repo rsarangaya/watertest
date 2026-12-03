@@ -28,7 +28,7 @@ const WAVES = (() => {
   return list;
 })();
 // coarse seabed depth map (shared with the water shader) so hurricane troughs never dig through the bottom
-const DM_N = 384, DM_MAX = 63.75, DEPTH_MAP = new Uint8Array(DM_N * DM_N);
+const DM_N = RAWR ? 512 : 384, DM_MAX = 63.75, DEPTH_MAP = new Uint8Array(DM_N * DM_N);
 for (let j = 0; j < DM_N; j++) for (let i = 0; i < DM_N; i++) {
   const d = -floorY(-WORLD + (i + 0.5) * 2 * WORLD / DM_N, -WORLD + (j + 0.5) * 2 * WORLD / DM_N);
   DEPTH_MAP[j * DM_N + i] = Math.round(Math.min(Math.max(d, 0), DM_MAX) / DM_MAX * 255);

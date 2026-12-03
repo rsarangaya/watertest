@@ -2,7 +2,7 @@
 // Shares globals with world.js / boat.js / boss.js / main.js at run time.
 'use strict';
 
-const TRENCH = { x: -226, z: -226, depth: 46 };
+const TRENCH = { x: -226 * MAPK, z: -226 * MAPK, depth: 46 };
 
 // ---------------------------------------------------------------- models
 function krakenMeshes() {

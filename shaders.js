@@ -1,6 +1,8 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
+const MAPK = RAWR ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
+const WORLD = 480 * MAPK;            // the seabed spans [-WORLD, WORLD]
 const CITY_TOP = 9;                    // height of the city plateau above the sea (world.js CITY.h)
 const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather
 const SIM_N = 256, SIM_SIZE = 32;     // interactive ripple window (texels, metres)
@@ -343,7 +345,7 @@ fn displace(base: vec2f, spacing: f32) -> vec3f {
     p.x -= A.x * c; p.z -= A.y * c;
     p.y += A.w * sin(ph) * fade;
   }
-  let dm = textureSampleLevel(depthMap, linSamp, (base + vec2f(480.0)) / 960.0, 0.0).x * 63.75;
+  let dm = textureSampleLevel(depthMap, linSamp, (base + vec2f(${WORLD}.0)) / ${WORLD * 2}.0, 0.0).x * 63.75;
   p.y = troughFloor(p.y + tsunamiH(base, dm), dm);
   let suv = (base - F.simOrigin) / SIM_SIZE;
   if (all(suv > vec2f(0.0)) && all(suv < vec2f(1.0))) { p.y += textureSampleLevel(simTex, linSamp, suv, 0.0).x; }

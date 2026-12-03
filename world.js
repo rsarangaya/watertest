@@ -8,8 +8,7 @@ const sdCity = (x, z) => {                 // signed distance to the city rectan
   const dx = Math.max(CITY.x0 - x, x - CITY.x1), dz = Math.max(CITY.z0 - z, z - CITY.z1);
   return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
 };
-const WORLD = 480;            // seabed spans [-WORLD, WORLD]
-const PLAY_R = 460;           // diver boundary radius
+const PLAY_R = 460 * MAPK;           // diver boundary radius
 const CHUNK = 16;
 let DETAIL = 0.7, FAR = false;   // mesh tessellation; far copies are built with FAR set
 const MAT = { SAND: 0, ROCK: 1, PLANT: 2, CREATURE: 3, WRECK: 4, RELIC: 5, PAINT: 6, CITY: 7 };
@@ -92,7 +91,7 @@ function floorY(x, z) {
 function cityTerrain(x, z, base) {
   const sd = sdCity(x, z);
   if (sd > 60) return base;
-  let y = lerp(base, CITY.h, 1 - smooth(-2, 4, sd));
+  let y = lerp(base, CITY.h, 1 - smooth(1.5, 3, sd));          // a near-vertical quay wall; city.js faces it with concrete
   if (z > CITY.z1 - 6 && z < CITY.z1 + CITY.pierLen + 4) for (const px of CITY.piers) {
     const dd = Math.max(Math.abs(x - px) - CITY.pierW / 2, z - (CITY.z1 + CITY.pierLen));
     if (dd < 2) y = lerp(y, lerp(CITY.h, 3, smooth(CITY.z1 + 2, CITY.z1 + 22, z)), 1 - smooth(0, 1.2, dd));   // each pier ramps down from the quay to a low landing
@@ -650,9 +649,9 @@ function buildWorld() {
   // outer reaches: more reef, rock and meadow
   const outside = () => { const a = R() * 6.28, r = 95 + Math.sqrt(R()) * (PLAY_R - 101); return [Math.cos(a) * r, Math.sin(a) * r]; };
   const inCity = (x, z) => Math.hypot(x - ABYSS.x, z - ABYSS.z) < 34;
-  for (let k = 0; k < 340; k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
-  for (let k = 0; k < 6500; k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
-  for (let k = 0; k < 11000; k++) {
+  for (let k = 0; k < (RAWR ? 800 : 340); k++) { const [x, z] = outside(); if (!inCity(x, z) && floorY(x, z) > -30) bommie(x, z, 0.8 + R() * 2); }
+  for (let k = 0; k < (RAWR ? 14000 : 6500); k++) { const [x, z] = outside(); if (!inCity(x, z)) rock(x, z, 0.15 + R() * R() * 2.6, 0.25); }
+  for (let k = 0; k < (RAWR ? 24000 : 11000); k++) {
     const [x, z] = outside(), y = floorY(x, z);
     if (y > -22 && fbm(x * 0.045 + 11, z * 0.045) > 0.5) place('grass', inst([x, y, z], 0.8 + R(), R() * 6.28, 0, 0, ANIM.SWAY, [1, 1, 1], R() * 9, MAT.PLANT));
   }

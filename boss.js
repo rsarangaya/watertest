@@ -2,7 +2,7 @@
 // Shares globals with world.js / main.js at run time.
 'use strict';
 
-const ABYSS = { x: 0, z: 320, depth: 72 };
+const ABYSS = { x: 0, z: 320 * MAPK, depth: 72 };
 const VENTS = [[-14, -10], [14, -10], [-18, 10], [18, 10]].map(([x, z]) => [ABYSS.x + x, ABYSS.z + z]);
 
 // ---------------------------------------------------------------- models
