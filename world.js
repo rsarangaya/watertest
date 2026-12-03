@@ -2,11 +2,17 @@
 'use strict';
 
 const ISLAND = { x: -140, z: -50 };      // the green island with the farm animals
+// the coastal city (boss version only): a flat plateau south of the home reef, with a port on its north coast
+const CITY = { x0: -140, x1: 140, z0: -415, z1: -205, h: 3.2, piers: [-96, -32, 32, 96], pierLen: 46, pierW: 10 };
+const sdCity = (x, z) => {                 // signed distance to the city rectangle, negative inside
+  const dx = Math.max(CITY.x0 - x, x - CITY.x1), dz = Math.max(CITY.z0 - z, z - CITY.z1);
+  return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
+};
 const WORLD = 480;            // seabed spans [-WORLD, WORLD]
 const PLAY_R = 460;           // diver boundary radius
 const CHUNK = 16;
 let DETAIL = 0.7, FAR = false;   // mesh tessellation; far copies are built with FAR set
-const MAT = { SAND: 0, ROCK: 1, PLANT: 2, CREATURE: 3, WRECK: 4, RELIC: 5, PAINT: 6 };
+const MAT = { SAND: 0, ROCK: 1, PLANT: 2, CREATURE: 3, WRECK: 4, RELIC: 5, PAINT: 6, CITY: 7 };
 const ANIM = { NONE: 0, SWAY: 1, FISH: 2, WING: 3, JELLY: 5 };
 
 const V3 = {
@@ -74,12 +80,24 @@ function floorY(x, z) {
   // the trench the Kraken prowls
   const kd = Math.hypot(x - TRENCH.x, z - TRENCH.z) + (fbm(x * 0.07 + 4, z * 0.07, 3) - 0.5) * 18;
   d = lerp(d, TRENCH.depth + (fbm(x * 0.15, z * 0.15, 2) - 0.4) * 3, 1 - smooth(24, 72, kd));
-  const base = -Math.max(d, 3.0);
+  let base = -Math.max(d, 3.0);
+  if (RAWR) base = cityTerrain(x, z, base);
   if (Math.abs(x - ISLAND.x) > 70 || Math.abs(z - ISLAND.z) > 70) return base;
   const id = Math.hypot(x - ISLAND.x, z - ISLAND.z) + (fbm(x * 0.07 + 3, z * 0.07 + 8, 3) - 0.5) * 14;
   const ik = 1 - smooth(22, 60, id);
   if (ik <= 0) return base;
   return lerp(base, Math.max(2.2, 3 + (fbm(x * 0.05 + 5, z * 0.05, 3) - 0.3) * 7), ik);
+}
+// city plateau with a steep quay wall, plus the piers that reach out from the north coast
+function cityTerrain(x, z, base) {
+  const sd = sdCity(x, z);
+  if (sd > 60) return base;
+  let y = lerp(base, CITY.h, 1 - smooth(-2, 4, sd));
+  if (z > CITY.z1 - 6 && z < CITY.z1 + CITY.pierLen + 4) for (const px of CITY.piers) {
+    const dd = Math.max(Math.abs(x - px) - CITY.pierW / 2, z - (CITY.z1 + CITY.pierLen));
+    if (dd < 2) y = lerp(y, CITY.h, 1 - smooth(0, 1.2, dd));
+  }
+  return y;
 }
 function floorNormal(x, z) {
   const e = 0.5;
@@ -179,7 +197,11 @@ function terrainMesh(cx, cz, N) {
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
     const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
-    m.vert([x, y, z], floorNormal(x, z), [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)]);
+    let col = [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)];
+    const cc = RAWR ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
+    const sdc = RAWR ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
+    if (cp > 0) col = col.map((c, i) => lerp(c, [0.62, 0.62, 0.64][i] * k, cp));
+    m.vert([x, y, z], floorNormal(x, z), col);
   }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const a = j * (N + 1) + i;
@@ -543,7 +565,7 @@ function buildWorld() {
   const chunkKey = (x, z) => `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
   let onIsland = false;           // the sea's scatter keeps off the island; its own dressing is let through
   const nearIsland = (x, z) => Math.hypot(x - ISLAND.x, z - ISLAND.z) < 70;
-  const place = (mesh, data) => { if (!onIsland && nearIsland(data[0], data[2])) return; statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data }); };
+  const place = (mesh, data) => { if (!onIsland && nearIsland(data[0], data[2])) return; if (RAWR && sdCity(data[0], data[2]) < 52) return; statics.push({ mesh, chunk: chunkKey(data[0], data[2]), data }); };
 
   for (let cx = -WORLD; cx < WORLD; cx += CHUNK) for (let cz = -WORLD; cz < WORLD; cz += CHUNK) {
     const name = `terrain${cx},${cz}`;
@@ -566,6 +588,7 @@ function buildWorld() {
   const rock = (x, z, s, sink = 0.25, solid = true) => {
     const y = floorY(x, z) + s * (0.45 - sink);
     if (!onIsland && nearIsland(x, z)) return y;
+    if (RAWR && sdCity(x, z) < 52) return y;
     place(pick(['rock0', 'rock1', 'rock2']), inst([x, y, z], s, R() * 6.28, (R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0, [1, 1, 1], 0, MAT.ROCK));
     if (solid && s > 0.45) colliders.push({ p: [x, y, z], r: s * 0.78 });
     return y;
@@ -687,5 +710,6 @@ function buildWorld() {
     { name: 'The deep', p: on(86, 34) },
     { name: 'Far meadow', p: on(-20, 70) },
   ];
-  return { meshes, statics, colliders, relics, inst, wreckPos: wp };
+  const city = RAWR ? buildCity(inst, meshes, statics) : null;
+  return { meshes, statics, colliders, relics, inst, wreckPos: wp, boxes: city ? city.boxes : [], bigChunks: city ? city.bigChunks : {} };
 }

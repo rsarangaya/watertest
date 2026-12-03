@@ -218,7 +218,7 @@ const farm = [], restingSeals = [], otters = [], octopi = [], seahorses = [];
 function initLife() {
   const R = mulberry(2024);
   const path = (mesh, cx, cz, rx, rz, y, speed, scale, anim, ph, tint = [1, 1, 1]) => animals.push({ mesh, cx, cz, rx, rz, y, speed, scale, anim, tint, ph });
-  const clearOf = (cx, cz, r) => Math.hypot(cx - ISLAND.x, cz - ISLAND.z) > r + 70 && (!RAWR || [ABYSS, TRENCH, STRAIT, ISLE, SIRENS, LEV_AT, TIA_HOME].every((c) => Math.hypot(cx - c.x, cz - c.z) > r + 90));
+  const clearOf = (cx, cz, r) => Math.hypot(cx - ISLAND.x, cz - ISLAND.z) > r + 70 && (!RAWR || sdCity(cx, cz) > r + 40) && (!RAWR || [ABYSS, TRENCH, STRAIT, ISLE, SIRENS, LEV_AT, TIA_HOME].every((c) => Math.hypot(cx - c.x, cz - c.z) > r + 90));
   // the centre of a ring that runs over deep water, away from the island (and from every lair in the boss game)
   const deepSpot = (rx, rz) => {
     let best = null, bd = 1e9;

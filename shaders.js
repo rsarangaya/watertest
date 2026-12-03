@@ -183,7 +183,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
   let mat = in.mat;
   if (mat > 1.5 && mat < 2.5 && dot(n, V) < 0.0) { n = -n; }
   var alb = in.col;
-  var spec = 0.03; var gloss = 12.0; var trans = 0.0;
+  var spec = 0.03; var gloss = 12.0; var trans = 0.0; var wem = vec3f(0.0);
   let lod = max(log2(dist * 0.12), 0.0);
   if (mat < 1.5) {
     let fg = mat < 0.5 && n.y > 0.97;
@@ -227,8 +227,43 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
     n = normalize(n + (b.rgb - 0.5) * 0.8);
   } else if (mat < 5.5) {
     spec = 1.4; gloss = 90.0;
-  } else {
+  } else if (mat < 6.5) {
     spec = 0.25; gloss = 40.0;
+  } else {
+    // the city: asphalt streets and plazas, concrete roofs, windowed facades
+    let gn = noiseP(wp * 1.3, lod, true).g;
+    if (n.y > 0.9) {
+      if (wp.y < 3.45) {
+        let fx = abs(fract((wp.x - 24.0) / 48.0 + 0.5) - 0.5) * 48.0;      // distance to the nearest north-south street centre line
+        let fz = abs(fract((wp.z + 254.0) / 48.0 + 0.5) - 0.5) * 48.0;     // and east-west
+        let rd = min(fx, fz);
+        if (rd < 6.0) {
+          alb = vec3f(0.055, 0.055, 0.06) * (0.8 + 0.4 * gn);
+          let dash = select(step(0.5, fract(wp.x / 7.0)) * step(fz, 0.22) * step(6.0, fx), step(0.5, fract(wp.z / 7.0)) * step(fx, 0.22) * step(6.0, fz), fx < fz);
+          alb = mix(alb, vec3f(0.75, 0.7, 0.35), dash);
+          spec = 0.12;
+        } else if (rd < 9.0) {
+          alb = vec3f(0.46, 0.45, 0.43) * (0.9 + 0.2 * gn);
+        } else {
+          let tl = min(fract(wp.x / 3.0), fract(wp.z / 3.0));
+          alb = vec3f(0.36, 0.36, 0.37) * (0.85 + 0.15 * smoothstep(0.0, 0.04, tl)) * (0.9 + 0.2 * gn);
+        }
+      } else {
+        alb = in.col * 0.8 * (0.75 + 0.5 * gn);
+      }
+    } else {
+      let hw = abs(n.x) * wp.z + abs(n.z) * wp.x;                          // position along the wall
+      let fl = wp.y / 3.4;
+      let cell = floor(vec2f(hw / 3.0, fl));
+      let fw = vec2f(fract(hw / 3.0), fract(fl));
+      let win = step(0.14, fw.x) * step(fw.x, 0.86) * step(0.2, fw.y) * step(fw.y, 0.84) * step(5.0, wp.y);
+      let rnd = fract(sin(dot(cell, vec2f(12.9898, 78.233))) * 43758.5453);
+      let glass = mix(vec3f(0.04, 0.09, 0.13), vec3f(0.30, 0.42, 0.52), rnd * 0.55);
+      alb = mix(in.col * (0.8 + 0.4 * gn), glass, win);
+      let lit = step(0.9, rnd) * win;
+      wem = vec3f(1.0, 0.8, 0.45) * lit * 0.35;
+      spec = mix(0.08, 1.4, win); gloss = mix(20.0, 90.0, win);
+    }
   }
 
   let depth = max(-wp.y, 0.0);
@@ -247,7 +282,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
   var col = alb * (sunC * diff * sh + amb + torchLight(wp, n));
   col += sunC * pow(max(dot(n, h), 0.0), gloss) * spec * sh * max(ndl, 0.0);
   col += (amb * 0.5) * spec * pow(1.0 - max(dot(n, V), 0.0), 3.0);
-  col += in.col * in.emi * (0.6 + 0.4 * sin(F.time * 3.0 + wp.x));
+  col += in.col * in.emi * (0.6 + 0.4 * sin(F.time * 3.0 + wp.x)) + wem;
   // eerie rim light picks creatures and ruins out of the dark
   let deep = smoothstep(35.0, 55.0, depth);
   if (mat > 0.5) { col += vec3f(0.03, 0.26, 0.17) * pow(1.0 - abs(dot(n, V)), 2.5) * deep * select(0.35, 1.0, mat > 1.5); }

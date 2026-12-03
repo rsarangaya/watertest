@@ -214,6 +214,12 @@ const P = {
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
   dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0,
 };
+if (RAWR) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -14; B.z = -194; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
+// is a point inside a building, the ship or a crane leg (y range y0..y1)?
+function solidBoxAt(x, z, y0, y1) {
+  for (const b of W3D.boxes) if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && y1 > b[4] && y0 < b[5]) return true;
+  return false;
+}
 let W3D, relics, simTime = 0;
 const particles = [], drops = [];
 function bubble(p, size, vel) { if (particles.length < MAXP) particles.push({ p: [...p], v: vel || [0, 0.2, 0], s: size, life: 14, age: Math.random() * 10, kind: 0 }); }
@@ -311,6 +317,12 @@ function updatePlayer(dt) {
       P.pos = V3.add(P.pos, V3.scl(n, r - d));
       const vn = V3.dot(P.vel, n); if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
     }
+  }
+  if (RAWR && sdCity(P.pos[0], P.pos[2]) < 12) for (const b of W3D.boxes) {         // buildings, cranes and the ship are solid
+    if (P.pos[0] < b[0] - 0.4 || P.pos[0] > b[2] + 0.4 || P.pos[2] < b[1] - 0.4 || P.pos[2] > b[3] + 0.4 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
+    const dl = P.pos[0] - (b[0] - 0.4), dr = (b[2] + 0.4) - P.pos[0], dn = P.pos[2] - (b[1] - 0.4), df = (b[3] + 0.4) - P.pos[2], mn = Math.min(dl, dr, dn, df);
+    if (mn === dl) { P.pos[0] = b[0] - 0.4; P.vel[0] = Math.min(P.vel[0], 0); } else if (mn === dr) { P.pos[0] = b[2] + 0.4; P.vel[0] = Math.max(P.vel[0], 0); }
+    else if (mn === dn) { P.pos[2] = b[1] - 0.4; P.vel[2] = Math.min(P.vel[2], 0); } else { P.pos[2] = b[3] + 0.4; P.vel[2] = Math.max(P.vel[2], 0); }
   }
   if (RAWR && anyBoss()) { pushFromBosses(); pushFromBosses(); }     // twice: overlapping parts settle
   const rr = Math.hypot(P.pos[0], P.pos[2]);
@@ -581,9 +593,9 @@ async function main() {
     const first = off;
     if (!chunks.has(g.chunk)) {
       const [i, j] = g.chunk.split(',').map(Number);
-      const wreck = g.chunk === 'wreck';
+      const wreck = g.chunk === 'wreck', big = W3D.bigChunks[g.chunk];
       const cx = wreck ? W3D.wreckPos[0] : (i + 0.5) * CHUNK, cz = wreck ? W3D.wreckPos[2] : (j + 0.5) * CHUNK;
-      chunks.set(g.chunk, { c: [cx, floorY(cx, cz) + 4, cz], half: wreck ? 14 : CHUNK / 2, r: wreck ? 18 : 20, batches: [] });
+      chunks.set(g.chunk, big ? { ...big, view: 900, batches: [] } : { c: [cx, floorY(cx, cz) + 4, cz], half: wreck ? 14 : CHUNK / 2, r: wreck ? 18 : 20, batches: [] });
     }
     for (const d of g.items) { staticData.set(d, off * 16); off++; }
     chunks.get(g.chunk).batches.push({ mesh: g.mesh, first, count: g.items.length, small: SMALL.includes(g.mesh) || g.mesh === 'grass', casts: g.mesh !== 'grass' && !g.mesh.startsWith('terrain'),
@@ -639,7 +651,7 @@ async function main() {
   const frameBuf = buf(FRAME_FLOATS * 4, U.UNIFORM);
   let lastSeaAmp = 1;
   WAVES.forEach((w, i) => {
-    frameData.set([w.x, w.z, w.k, w.amp], 68 + i * 4);
+    frameData.set([w.x, w.z, w.k, waveAmp(w)], 68 + i * 4);
     frameData.set([w.om, w.ph, w.q, 0], 68 + NWAVES * 4 + i * 4);
   });
   const SIM_SLOT = 1024, SIM_BYTES = 16 + 48 * 16;
@@ -896,12 +908,12 @@ async function main() {
     const seen = [];                           // only tiles in range are sorted and looked at
     for (const ch of chunks.values()) {
       const d = Math.hypot(Math.max(0, Math.abs(eye[0] - ch.c[0]) - ch.half), Math.max(0, Math.abs(eye[2] - ch.c[2]) - ch.half));
-      if (d <= VIEW_DIST) seen.push([d, ch]);
+      if (d <= (ch.view || VIEW_DIST)) seen.push([d, ch]);
     }
     seen.sort((a, b) => a[0] - b[0]);          // front to back, so hidden pixels are rejected early
     for (const [d, ch] of seen) {
       if (doShadow && d < SHADOW_R + 6) for (const b of ch.batches) if (b.casts) casters.push({ mesh: b.far, first: b.first, count: b.count });
-      if (d > VIEW_DIST || !sphereVisible(planes, ch.c, ch.r)) continue;
+      if (d > (ch.view || VIEW_DIST) || !sphereVisible(planes, ch.c, ch.r)) continue;
       for (const b of ch.batches) {
         if (b.small && d > SMALL_DIST) continue;
         (b.ground ? ground : visible).push({ mesh: d < NEAR_LOD || (b.ground && d < 22) ? b.mesh : b.far, first: b.first, count: b.count });
