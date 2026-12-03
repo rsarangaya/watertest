@@ -38,6 +38,16 @@ function seaDepth(x, z) {
   const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, o = j * DM_N + i;
   return (DEPTH_MAP[o] * (1 - fu) * (1 - fv) + DEPTH_MAP[o + 1] * fu * (1 - fv) + DEPTH_MAP[o + DM_N] * (1 - fu) * fv + DEPTH_MAP[o + DM_N + 1] * fu * fv) / 255 * DM_MAX;
 }
+// the tsunami (boss version): state lives in myths.js; this is the same profile the water shader draws
+const TSU = { amp: 0, dx: 0, dz: -1, front: 0, w: 90, speed: 36, state: 'idle', t: 0, next: 40 };
+function tsunamiAt(x, z) {
+  if (TSU.amp <= 0) return 0;
+  const s = x * TSU.dx + z * TSU.dz - TSU.front, w = TSU.w, d = seaDepth(x, z), g = (v) => Math.exp(-v * v);
+  let h = -0.2 * g((s - 1.3 * w) / (0.9 * w));
+  for (let k = 0; k < 3; k++) h += (1 - 0.3 * k) * g((s + 0.8 * w + k * 2.6 * w) / (0.6 * w));
+  const t = Math.min(Math.max((d - 2) / 38, 0), 1), sm = t * t * (3 - 2 * t);
+  return TSU.amp * h * (1.5 + (0.55 - 1.5) * sm);
+}
 function troughFloor(h, depth) {
   const L = Math.max(depth * 0.75, 0.8), s = 0.4 * L;
   return h < -s ? -s - (L - s) * Math.tanh((-s - h) / (L - s)) : h;
@@ -54,7 +64,8 @@ function seaHeight(x, z, t) {
     }
     bx = x - dx; bz = z - dz;
   }
-  return troughFloor(h, seaDepth(x, z));
+  const d = seaDepth(x, z);
+  return troughFloor(h + (TSU.amp > 0 ? tsunamiAt(x, z) : 0), d);
 }
 
 // ---------------------------------------------------------------- matrices
@@ -646,7 +657,7 @@ async function main() {
   const linSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const repSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat' });
   const shSamp = device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' });
-  const FRAME_FLOATS = 68 + NWAVES * 8;
+  const FRAME_FLOATS = 68 + NWAVES * 8 + 8;
   const frameData = new Float32Array(FRAME_FLOATS);
   const frameBuf = buf(FRAME_FLOATS * 4, U.UNIFORM);
   let lastSeaAmp = 1;
@@ -881,6 +892,7 @@ async function main() {
 
     // frame uniforms
     const depthNow = Math.max(0, camSurf - eye[1]);
+    frameData.set([TSU.dx, TSU.dz, TSU.front, TSU.amp, TSU.w, 0, 0, 0], 68 + NWAVES * 8);
     if (seaAmp !== lastSeaAmp) { lastSeaAmp = seaAmp; WAVES.forEach((w, i) => { frameData[68 + i * 4 + 3] = waveAmp(w); }); }
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);

@@ -505,6 +505,47 @@ function updateStorm(dt) {
     }
   }
 }
+// ---------------------------------------------------------------- tsunami (boss version): warning, drawdown, three crests rolling south over the city
+function startTsunami() {
+  if (!RAWR || TSU.state !== 'idle') return false;
+  const a = -0.12 + (Math.random() - 0.5) * 0.2, l = Math.hypot(a, 1);
+  TSU.dx = a / l; TSU.dz = -1 / l; TSU.state = 'warning'; TSU.t = 0; TSU.hit = false;
+  return true;
+}
+function updateTsunami(dt) {
+  if (!RAWR) return;
+  const mode = SETTINGS.tsunami;                                   // 0 auto (once the hurricane is up), 1 off, 2 frequent
+  if (TSU.state === 'idle') {
+    TSU.amp = 0;
+    if (started && !paused && mode !== 1 && (mode === 2 || hurr > 0.7) && (TSU.next -= dt) <= 0) startTsunami();
+    return;
+  }
+  TSU.t += dt;
+  if (TSU.state === 'warning') {
+    const left = 25 - TSU.t;
+    if (Math.floor(TSU.t * 0.4) !== Math.floor((TSU.t - dt) * 0.4)) {
+      Sound.tone(520, 0.9, 0.35); Sound.tone(780, 0.9, 0.35, 0.9);
+      toast('<b class="warn">TSUNAMI WARNING</b><br><span>The wave reaches the coast in ' + Math.max(1, Math.ceil(left)) + ' s. Take the boat out to sea!</span>', 4);
+    }
+    if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 22; }
+    return;
+  }
+  const start = 520 * TSU.dz;                                       // the front begins beyond the northern edge of the world
+  TSU.front = start + TSU.speed * TSU.t;
+  if (!TSU.hit && TSU.front > -205 * TSU.dz) { TSU.hit = true; roar(35, 5, 0.4); CT.shake = Math.max(CT.shake, 1.2); toast('<b class="warn">IT HITS</b>', 3); }
+  // the flood carries the diver and the boat along
+  const push = (x, z) => Math.min(Math.max(tsunamiAt(x, z), 0), 20) * 0.65;
+  const pb = push(B.x, B.z);
+  if (pb > 1.5) { const nx = B.x + TSU.dx * pb * dt, nz = B.z + TSU.dz * pb * dt; if (!solidBoxAt(nx, nz, 0, 3)) { B.x = nx; B.z = nz; } }
+  if (!P.aboard) {
+    const pp = push(P.pos[0], P.pos[2]);
+    if (pp > 1.5 && P.pos[1] < seaHeight(P.pos[0], P.pos[2], simTime)) { P.pos[0] += TSU.dx * pp * dt; P.pos[2] += TSU.dz * pp * dt; }
+  }
+  if (TSU.front > -415 * TSU.dz + 6.5 * TSU.w) {          // the last crest has passed the far side of the city
+    TSU.state = 'idle'; TSU.amp = 0; TSU.next = SETTINGS.tsunami === 2 ? 90 : 170;
+    toast('<span>The sea settles.</span>', 4);
+  }
+}
 const stormLight = () => (1 - 0.55 * Math.max(stormNow, hurr * 1.1)) * (1 + flashNow * 2.2);
 
 // ---------------------------------------------------------------- hunting wildlife (boss version only)
@@ -642,6 +683,7 @@ function updateMyths(dt) {
   updateScylla(dt);
   updateBakunawa(dt);
   updateStorm(dt);
+  updateTsunami(dt);
   updateLegends(dt);
   // got away with the boat sunk: the crew sends another
   noBoat = B.wrecked && !anyBoss() && P.blackout <= 0 ? noBoat + dt : 0;

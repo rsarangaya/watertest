@@ -26,6 +26,7 @@ function menuReady() {
 function cancelListen() { if (listening) { listening = null; renderSettings(); } }
 function renderSettings() {
   $m('sWeather').textContent = WEATHERS[SETTINGS.weather];
+  $m('sTsunami').textContent = TSUNAMI_MODES[SETTINGS.tsunami];
   for (const [id, key] of [['sOneShot', 'oneShot'], ['sGod', 'god']]) {
     $m(id).textContent = SETTINGS[key] ? 'On' : 'Off'; $m(id).className = SETTINGS[key] ? 'on' : '';
   }
@@ -53,6 +54,8 @@ $m('mSettings').onclick = () => openSettings('main');
 $m('pSettings').onclick = () => openSettings('pause');
 $m('sBack').onclick = () => { cancelListen(); showPanel(settingsFrom); };
 $m('sWeather').onclick = () => { SETTINGS.weather = (SETTINGS.weather + 1) % WEATHERS.length; saveSettings(); renderSettings(); };
+$m('sTsunami').onclick = () => { SETTINGS.tsunami = (SETTINGS.tsunami + 1) % TSUNAMI_MODES.length; saveSettings(); renderSettings(); };
+$m('sTsunamiNow').onclick = () => { $m('sTsunamiNow').textContent = !started ? 'Start a game first' : startTsunami() ? 'Incoming!' : 'Already coming'; setTimeout(() => { $m('sTsunamiNow').textContent = 'Go'; }, 1600); };
 $m('sOneShot').onclick = () => { SETTINGS.oneShot = !SETTINGS.oneShot; saveSettings(); renderSettings(); };
 $m('sGod').onclick = () => { SETTINGS.god = !SETTINGS.god; saveSettings(); renderSettings(); };
 $m('sReset').onclick = () => { Object.assign(SETTINGS.binds, DEFAULT_BINDS); saveSettings(); listening = null; renderSettings(); };

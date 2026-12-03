@@ -17,6 +17,8 @@ struct Frame {
   simOrigin: vec2f, camSurf: f32, pad1: f32,
   waveA: array<vec4f, ${NWAVES}>,   // dir.x, dir.z, k, amplitude
   waveB: array<vec4f, ${NWAVES}>,   // omega, phase, steepness, -
+  tsuA: vec4f,                      // tsunami: direction.xy, front position along it, amplitude (0 = none)
+  tsuB: vec4f,                      // width, -, -, -
 };
 const PI: f32 = 3.14159265;
 const IOR: f32 = 1.333;
@@ -318,6 +320,18 @@ fn troughFloor(h: f32, depth: f32) -> f32 {
   let L = max(depth * 0.75, 0.8); let s = 0.4 * L;
   return select(h, -s - (L - s) * tanh((-s - h) / (L - s)), h < -s);
 }
+// the tsunami: a long drawdown ahead of the front, then a train of three crests (matches tsunamiAt in main.js)
+fn tsunamiH(base: vec2f, depth: f32) -> f32 {
+  let amp = F.tsuA.w;
+  if (amp <= 0.0) { return 0.0; }
+  let s = dot(base, F.tsuA.xy) - F.tsuA.z;
+  let w = F.tsuB.x;
+  var h = -0.2 * exp(-pow((s - 1.3 * w) / (0.9 * w), 2.0));
+  for (var k = 0; k < 3; k++) {
+    h += (1.0 - 0.3 * f32(k)) * exp(-pow((s + 0.8 * w + f32(k) * 2.6 * w) / (0.6 * w), 2.0));
+  }
+  return amp * h * mix(1.5, 0.55, smoothstep(2.0, 40.0, depth));       // the wave heaps up as the water shoals
+}
 fn displace(base: vec2f, spacing: f32) -> vec3f {
   var p = vec3f(base.x, 0.0, base.y);
   for (var i = 0; i < ${NWAVES}; i++) {
@@ -328,7 +342,8 @@ fn displace(base: vec2f, spacing: f32) -> vec3f {
     p.x -= A.x * c; p.z -= A.y * c;
     p.y += A.w * sin(ph) * fade;
   }
-  p.y = troughFloor(p.y, textureSampleLevel(depthMap, linSamp, (base + vec2f(480.0)) / 960.0, 0.0).x * 63.75);
+  let dm = textureSampleLevel(depthMap, linSamp, (base + vec2f(480.0)) / 960.0, 0.0).x * 63.75;
+  p.y = troughFloor(p.y + tsunamiH(base, dm), dm);
   let suv = (base - F.simOrigin) / SIM_SIZE;
   if (all(suv > vec2f(0.0)) && all(suv < vec2f(1.0))) { p.y += textureSampleLevel(simTex, linSamp, suv, 0.0).x; }
   return p;
@@ -349,6 +364,10 @@ fn surfaceNormal(base: vec2f, dist: f32) -> vec3f {
     let fade = clamp(6.2832 / A.z / (dist * 0.006) - 0.5, 0.0, 1.0);
     let ph = dot(A.xy, base) * A.z - B.x * F.time + B.y;
     g += A.xy * (A.w * A.z * cos(ph) * fade);
+  }
+  if (F.tsuA.w > 0.0) {
+    let dd = F.tsuA.xy;
+    g += dd * ((tsunamiH(base + dd * 1.5, 10.0) - tsunamiH(base - dd * 1.5, 10.0)) / 3.0);
   }
   // fine capillary ripples from two drifting noise layers
   let lod = max(log2(dist * 0.25), 0.0);
