@@ -13,19 +13,24 @@ function buildCity(inst, meshes, statics) {
   };
   const pick = (a) => a[Math.floor(R() * a.length)];
   const rr = (a, b) => a + R() * (b - a);
+  // Every building is its own mesh (so the tsunami can knock it down); the paving, plaza and port kit are baked per tile.
+  const blds = [];
+  let cur = null;
+  const begin = (cx, cz, w, d, h) => { cur = { k: blds.length, cx, cz, w, d, h, m: new Mesh(), boxes: [], state: 'ok', t: 0, thr: (6 + 0.18 * h) * rr(0.8, 1.4) }; blds.push(cur); };
+  const end = () => { cur = null; };
   // axis aligned box from corner to corner; solid ones also block the diver and the boat
   const box = (x0, z0, x1, z1, y0, y1, col, solid = true) => {
-    const t = tile((x0 + x1) / 2, (z0 + z1) / 2);
-    t.m.box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, 0, 0], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2], col);
-    t.top = Math.max(t.top, y1);
-    if (solid) boxes.push([x0, z0, x1, z1, y0, y1]);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cy = (y0 + y1) / 2, ax = [(x1 - x0) / 2, 0, 0], ay = [0, (y1 - y0) / 2, 0], az = [0, 0, (z1 - z0) / 2];
+    if (cur) cur.m.box([cx - cur.cx, cy - H, cz - cur.cz], ax, ay, az, col);                     // building meshes are built around their own base centre
+    else { const t = tile(cx, cz); t.m.box([cx, cy, cz], ax, ay, az, col); t.top = Math.max(t.top, y1); }
+    if (solid) { const a = [x0, z0, x1, z1, y0, y1]; boxes.push(a); if (cur) cur.boxes.push(a); }
   };
   // shipping containers go in their own mesh so they get plain painted metal instead of windows
   const cbox = (x0, z0, x1, z1, y0, y1, col, solid = true) => {
     conts.box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, 0, 0], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2], col);
     if (solid) boxes.push([x0, z0, x1, z1, y0, y1]);
   };
-  const beacon = (x, y, z) => beacons.box([x, y, z], [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], [1, 0.12, 0.08]);
+  const beacon = (x, y, z) => { if (cur) { cur.beacon = [x, y, z]; return; } beacons.box([x, y, z], [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], [1, 0.12, 0.08]); };
 
   // ---- street level: a paved slab per tile, streets come from the shader
   const sx0 = -132, sx1 = 132, sz0 = -392, sz1 = -206;
@@ -41,6 +46,7 @@ function buildCity(inst, meshes, statics) {
 
   const skyscraper = (cx, cz, w, h, col) => {
     const pod = Math.min(h * 0.12, 12), podW = w + 8;
+    begin(cx, cz, podW, podW, h + 30);
     box(cx - podW / 2, cz - podW / 2, cx + podW / 2, cz + podW / 2, H, H + pod, pick(STONE));       // podium
     const hh = h * 0.68;
     box(cx - w / 2, cz - w / 2, cx + w / 2, cz + w / 2, H + pod, H + hh, col);                         // main shaft
@@ -52,14 +58,19 @@ function buildCity(inst, meshes, statics) {
       beacon(cx, H + h + sp, cz);
     } else if (h > 60) beacon(cx, H + h + 1, cz);
     box(cx - 3, cz - 3, cx + 3, cz + 3, H + h, H + h + 3, [0.5, 0.5, 0.52], false);                   // plant room
+    end();
   };
   const midrise = (x0, z0, w, d, h, col) => {
+    begin(x0 + w / 2, z0 + d / 2, w, d, h);
     box(x0, z0, x0 + w, z0 + d, H, H + h, col);
     box(x0 + w * 0.3, z0 + d * 0.3, x0 + w * 0.5, z0 + d * 0.5, H + h, H + h + 2.5, [0.5, 0.5, 0.52], false);
+    end();
   };
   const house = (x0, z0, w, d, h, col) => {
+    begin(x0 + w / 2, z0 + d / 2, w, d, h);
     box(x0, z0, x0 + w, z0 + d, H, H + h, col);
     box(x0 - 0.4, z0 - 0.4, x0 + w + 0.4, z0 + d + 0.4, H + h, H + h + 0.5, [0.45, 0.3, 0.26], false);     // roof slab
+    end();
   };
   const tree = (x, z) => {
     box(x - 0.3, z - 0.3, x + 0.3, z + 0.3, H, H + 3, [0.35, 0.25, 0.15], false);
@@ -91,8 +102,10 @@ function buildCity(inst, meshes, statics) {
   const CONT = [[0.75, 0.2, 0.15], [0.15, 0.35, 0.7], [0.85, 0.6, 0.12], [0.2, 0.55, 0.3], [0.8, 0.8, 0.78], [0.45, 0.2, 0.55], [0.1, 0.5, 0.55]];
   for (const i of [-2, 2]) {                                                     // warehouses at the ends of the row
     const cx = i * BLOCK, cz = -230;
+    begin(cx, cz, 34, 28, 11);
     box(cx - 17, cz - 14, cx + 17, cz + 3, H, H + 11, [0.62, 0.64, 0.62]);
     box(cx - 17, cz + 4, cx + 17, cz + 14, H, H + 8, [0.7, 0.62, 0.55]);
+    end();
   }
   for (const i of [-1, 0, 1]) {                                                  // container yard
     const cx = i * BLOCK;
@@ -114,8 +127,10 @@ function buildCity(inst, meshes, statics) {
   // quay bollards, lamp posts and a harbour office
   for (let x = -128; x <= 128; x += 8) if (Math.abs(((x + 4) % 64) - 32) > 14) cbox(x - 0.4, CITY.z1 - 3.6, x + 0.4, CITY.z1 - 2.8, H, H + 0.7, [0.15, 0.15, 0.15], false);
   for (let x = -120; x <= 120; x += 24) { cbox(x - 0.15, -207.5, x + 0.15, -207.2, H, H + 7.5, [0.25, 0.25, 0.27], false); cbox(x - 0.8, -207.9, x + 0.8, -207.2, H + 7.2, H + 7.6, [1, 0.95, 0.8], false); }
+  begin(0, -216, 24, 12, 15);
   box(-12, -222, 12, -210, H, H + 9, [0.85, 0.82, 0.75]);
   box(-4, -216, 4, -212, H + 9, H + 15, [0.7, 0.72, 0.75]);
+  end();
   // a container ship alongside, between the two eastern piers
   {
     const cx = 64, z0 = -196, z1 = -118, y0 = -3, deck = 3.4;
@@ -139,6 +154,22 @@ function buildCity(inst, meshes, statics) {
     bigChunks[chunk] = { c: [cx, cy, cz], half: BLOCK / 2, r: Math.hypot(BLOCK * 0.75, cy) + 6 };
     statics.push({ mesh: name, chunk, data: inst([0, 0, 0], 1, 0, 0, 0, 0, [1, 1, 1], 0, MAT.CITY) });
   }
+  // one static per building, with its own culling sphere; rubble piles for the fallen
+  for (const b of blds) {
+    const name = 'bld' + b.k, chunk = 'big:b' + b.k, half = Math.max(b.w, b.d) / 2;
+    meshes[name] = b.m;
+    bigChunks[chunk] = { c: [b.cx, H + b.h / 2, b.cz], half: half + 2, r: Math.hypot(half + 6, b.h / 2 + 6) };
+    b.inst = inst([b.cx, H, b.cz], 1, 0, 0, 0, 0, [1, 1, 1], 0, MAT.CITY);
+    statics.push({ mesh: name, chunk, data: b.inst });
+  }
+  for (let v = 0; v < 2; v++) {
+    const rm = new Mesh(), Rr = mulberry(31 + v);
+    for (let k = 0; k < 16; k++) {
+      const a = Rr() * 6.28, hx = 0.12 + Rr() * 0.3, hz = 0.12 + Rr() * 0.3, hy = 0.05 + Rr() * 0.17, g = 0.5 + Rr() * 0.25;
+      rm.box([(Rr() - 0.5) * 1.6, hy * 0.6, (Rr() - 0.5) * 1.6], [Math.cos(a) * hx, 0, Math.sin(a) * hx], [0, hy, 0], [-Math.sin(a) * hz, 0, Math.cos(a) * hz], [g, g * 0.97, g * 0.92]);
+    }
+    meshes['rubble' + v] = rm;
+  }
   if (beacons.count) {
     meshes.cityLights = beacons;
     bigChunks['big:lights'] = { c: [0, 100, -300], half: 160, r: 260 };
@@ -149,5 +180,5 @@ function buildCity(inst, meshes, statics) {
     bigChunks['big:conts'] = { c: [0, 20, -230], half: 160, r: 260 };
     statics.push({ mesh: 'cityConts', chunk: 'big:conts', data: inst([0, 0, 0], 1, 0, 0, 0, 0, [1, 1, 1], 0, MAT.PAINT) });
   }
-  return { boxes, bigChunks };
+  return { boxes, bigChunks, buildings: blds };
 }

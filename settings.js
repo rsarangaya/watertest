@@ -7,7 +7,7 @@ const DEFAULT_BINDS = {
   torch: 'KeyF', sonar: 'KeyQ', dash: 'KeyV', fire: 'KeyR', boat: 'KeyE', sail: 'KeyX', view: 'KeyV', monsters: 'Tab', resolution: 'KeyG',
 };
 const BIND_LABELS = {
-  forward: 'Swim / throttle forward', back: 'Swim / throttle back', left: 'Swim / steer left', right: 'Swim / steer right', up: 'Rise', down: 'Sink', sprint: 'Fin harder',
+  forward: 'Swim / throttle forward', back: 'Swim / throttle back', left: 'Swim / steer left', right: 'Swim / steer right', up: 'Rise', down: 'Sink', sprint: 'Run (swimming: fin harder)',
   torch: 'Torch', sonar: 'Sonar ping', dash: 'Dash', fire: 'Speargun (also left click)', boat: 'Board / leave boat', sail: 'Sail', view: 'Boat camera', monsters: 'Monster list (hold)', resolution: 'Resolution',
 };
 const WEATHERS = ['Auto', 'Storm', 'Hurricane', 'Clear'];     // SETTINGS.weather indexes this; Auto means no override
@@ -38,6 +38,7 @@ function saveGame() {
     pos: [...P.pos], yaw: P.yaw, pitch: P.pitch, air: P.air, found: P.found, maxDepth: P.maxDepth, aboard: P.aboard,
     boat: [B.x, B.z, B.heading],
     relics: relics.map((r) => ({ n: r.name, g: !!r.got, l: !!r.locked, s: !!r.sinking, p: [...r.p] })),
+    down: W3D.buildings.filter((b) => b.state !== 'ok').map((b) => b.k),
     beaten: { ct: !!CT.defeated, kr: !!KR.defeated, sc: SC.state === 'dead', asp: dead(ASP), bk: dead(BK), legends: LEGENDS.map(dead) },
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch { return false; }
@@ -58,5 +59,6 @@ function applySave(s) {
   LEGENDS.forEach((L, i) => { if (b.legends[i]) L.state = 'dead'; });
   [B.x, B.z, B.heading] = s.boat; B.speed = 0; B.throttle = 0; B.wrecked = false; P.aboard = false;
   if (s.aboard) { boardBoat(); P.yaw = s.yaw; P.pitch = s.pitch; }
+  for (const k of s.down || []) { const b = W3D.buildings[k]; if (b) { b.state = 'rubble'; for (const a of b.boxes) { a[0] = a[1] = 1e9; a[2] = a[3] = 1e9 + 1; } if (cityHide) cityHide(b); } }
   calmT = 20;
 }

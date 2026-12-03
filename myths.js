@@ -528,14 +528,14 @@ function updateTsunami(dt) {
       Sound.tone(520, 0.9, 0.35); Sound.tone(780, 0.9, 0.35, 0.9);
       toast('<b class="warn">TSUNAMI WARNING</b><br><span>The wave reaches the coast in ' + Math.max(1, Math.ceil(left)) + ' s. Take the boat out to sea!</span>', 4);
     }
-    if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 22; }
+    if (left <= 0) { TSU.state = 'running'; TSU.t = 0; TSU.amp = 36; }
     return;
   }
   const start = 520 * TSU.dz;                                       // the front begins beyond the northern edge of the world
   TSU.front = start + TSU.speed * TSU.t;
   if (!TSU.hit && TSU.front > -205 * TSU.dz) { TSU.hit = true; roar(35, 5, 0.4); CT.shake = Math.max(CT.shake, 1.2); toast('<b class="warn">IT HITS</b>', 3); }
   // the flood carries the diver and the boat along
-  const push = (x, z) => Math.min(Math.max(tsunamiAt(x, z), 0), 20) * 0.65;
+  const push = (x, z) => Math.min(Math.max(tsunamiAt(x, z), 0), 30) * 0.7;
   const pb = push(B.x, B.z);
   if (pb > 1.5) { const nx = B.x + TSU.dx * pb * dt, nz = B.z + TSU.dz * pb * dt; if (!solidBoxAt(nx, nz, 0, 3)) { B.x = nx; B.z = nz; } }
   if (!P.aboard) {
@@ -545,6 +545,45 @@ function updateTsunami(dt) {
   if (TSU.front > -415 * TSU.dz + 6.5 * TSU.w) {          // the last crest has passed the far side of the city
     TSU.state = 'idle'; TSU.amp = 0; TSU.next = SETTINGS.tsunami === 2 ? 90 : 170;
     toast('<span>The sea settles.</span>', 4);
+  }
+}
+// ---------------------------------------------------------------- the city only ever falls to the tsunami
+let cityHide = null;                         // main.js: hides a building's static copy once it starts to fall
+const DUST = [0.62, 0.57, 0.5];
+function collapseBuilding(b) {
+  b.state = 'falling'; b.t = 0; b.dur = 2.5 + b.h * 0.035; b.yaw = Math.atan2(TSU.dx, TSU.dz);
+  for (const a of b.boxes) { a[0] = a[1] = 1e9; a[2] = a[3] = 1e9 + 1; }          // no longer solid
+  if (cityHide) cityHide(b);
+  spark([b.cx, CITY.h + 4, b.cz], DUST, 36);
+  if (Math.hypot(P.pos[0] - b.cx, P.pos[2] - b.cz) < 380) roar(26 + Math.random() * 16, 2.2, 0.05 + Math.min(b.h / 500, 0.2));
+}
+function updateBuildings(dt) {
+  if (!RAWR || !W3D) return;
+  const running = TSU.state === 'running';
+  for (const b of W3D.buildings) {
+    if (b.state === 'ok') {
+      if (!running) continue;
+      const s = b.cx * TSU.dx + b.cz * TSU.dz - TSU.front;
+      if (s > 40 || s < -1600) continue;
+      if (tsunamiAt(b.cx, b.cz) > b.thr) collapseBuilding(b);
+    } else if (b.state === 'falling') {
+      b.t += dt;
+      if (b.t > b.dur) { b.state = 'rubble'; spark([b.cx, CITY.h + 2, b.cz], DUST, 26); }
+      else if (Math.random() < dt * 8) spark([b.cx + (Math.random() - 0.5) * b.w, CITY.h + 2 + Math.random() * 6, b.cz + (Math.random() - 0.5) * b.d], DUST, 3);
+    }
+  }
+}
+function cityInstances(inst, push) {
+  if (!RAWR || !W3D) return;
+  for (const b of W3D.buildings) {
+    if (b.state === 'ok') { if (b.beacon) push('orb', inst(b.beacon, 0.9, 0, 0, 0, 0, [1, 0.12, 0.08], 0, MAT.RELIC, 2.2)); continue; }
+    let rubble = 1;
+    if (b.state === 'falling') {
+      const u = b.t / b.dur, sink = b.h * smooth(0.55, 1, u);
+      push('bld' + b.k, inst([b.cx, CITY.h - sink, b.cz], 1, b.yaw, -1.45 * u * u, 0, 0, [1, 1, 1], 0, MAT.CITY));
+      rubble = smooth(0.55, 1, u);
+    }
+    if (rubble > 0.02) push('rubble' + (b.k % 2), inst([b.cx, CITY.h + 0.02, b.cz], Math.max(b.w, b.d) / 2 * rubble, b.k * 1.7, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK));
   }
 }
 const stormLight = () => (1 - 0.55 * Math.max(stormNow, hurr * 1.1)) * (1 + flashNow * 2.2);
@@ -685,6 +724,7 @@ function updateMyths(dt) {
   updateBakunawa(dt);
   updateStorm(dt);
   updateTsunami(dt);
+  updateBuildings(dt);
   updateLegends(dt);
   // got away with the boat sunk: the crew sends another
   noBoat = B.wrecked && !anyBoss() && P.blackout <= 0 ? noBoat + dt : 0;
@@ -697,6 +737,7 @@ function updateMyths(dt) {
   }
 }
 function mythInstances(inst, push) {
+  cityInstances(inst, push);
   aspDraw(inst, push);
   scDraw(inst, push);
   bkDraw(inst, push);

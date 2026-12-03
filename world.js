@@ -3,7 +3,7 @@
 
 const ISLAND = { x: -140, z: -50 };      // the green island with the farm animals
 // the coastal city (boss version only): a flat plateau south of the home reef, with a port on its north coast
-const CITY = { x0: -140, x1: 140, z0: -415, z1: -205, h: 3.2, piers: [-96, -32, 32, 96], pierLen: 46, pierW: 10 };
+const CITY = { x0: -140, x1: 140, z0: -415, z1: -205, h: CITY_TOP, piers: [-96, -32, 32, 96], pierLen: 46, pierW: 10 };
 const sdCity = (x, z) => {                 // signed distance to the city rectangle, negative inside
   const dx = Math.max(CITY.x0 - x, x - CITY.x1), dz = Math.max(CITY.z0 - z, z - CITY.z1);
   return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
@@ -95,7 +95,7 @@ function cityTerrain(x, z, base) {
   let y = lerp(base, CITY.h, 1 - smooth(-2, 4, sd));
   if (z > CITY.z1 - 6 && z < CITY.z1 + CITY.pierLen + 4) for (const px of CITY.piers) {
     const dd = Math.max(Math.abs(x - px) - CITY.pierW / 2, z - (CITY.z1 + CITY.pierLen));
-    if (dd < 2) y = lerp(y, CITY.h, 1 - smooth(0, 1.2, dd));
+    if (dd < 2) y = lerp(y, lerp(CITY.h, 3, smooth(CITY.z1 + 2, CITY.z1 + 22, z)), 1 - smooth(0, 1.2, dd));   // each pier ramps down from the quay to a low landing
   }
   return y;
 }
@@ -711,5 +711,5 @@ function buildWorld() {
     { name: 'Far meadow', p: on(-20, 70) },
   ];
   const city = RAWR ? buildCity(inst, meshes, statics) : null;
-  return { meshes, statics, colliders, relics, inst, wreckPos: wp, boxes: city ? city.boxes : [], bigChunks: city ? city.bigChunks : {} };
+  return { meshes, statics, colliders, relics, inst, wreckPos: wp, boxes: city ? city.boxes : [], bigChunks: city ? city.bigChunks : {}, buildings: city ? city.buildings : [] };
 }

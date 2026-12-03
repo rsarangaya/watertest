@@ -1,6 +1,7 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
+const CITY_TOP = 9;                    // height of the city plateau above the sea (world.js CITY.h)
 const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather
 const SIM_N = 256, SIM_SIZE = 32;     // interactive ripple window (texels, metres)
 const CTILE = 7;                       // caustic tile size (m)
@@ -235,7 +236,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
     // the city: asphalt streets and plazas, concrete roofs, windowed facades
     let gn = noiseP(wp * 1.3, lod, true).g;
     if (n.y > 0.9) {
-      if (wp.y < 3.45) {
+      if (wp.y < ${CITY_TOP}.25) {
         let fx = abs(fract((wp.x - 24.0) / 48.0 + 0.5) - 0.5) * 48.0;      // distance to the nearest north-south street centre line
         let fz = abs(fract((wp.z + 254.0) / 48.0 + 0.5) - 0.5) * 48.0;     // and east-west
         let rd = min(fx, fz);
@@ -258,7 +259,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
       let fl = wp.y / 3.4;
       let cell = floor(vec2f(hw / 3.0, fl));
       let fw = vec2f(fract(hw / 3.0), fract(fl));
-      let win = step(0.14, fw.x) * step(fw.x, 0.86) * step(0.2, fw.y) * step(fw.y, 0.84) * step(5.0, wp.y);
+      let win = step(0.14, fw.x) * step(fw.x, 0.86) * step(0.2, fw.y) * step(fw.y, 0.84) * step(${CITY_TOP}.0 + 1.8, wp.y);
       let rnd = fract(sin(dot(cell, vec2f(12.9898, 78.233))) * 43758.5453);
       let glass = mix(vec3f(0.04, 0.09, 0.13), vec3f(0.30, 0.42, 0.52), rnd * 0.55);
       alb = mix(in.col * (0.8 + 0.4 * gn), glass, win);

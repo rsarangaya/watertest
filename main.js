@@ -21,7 +21,7 @@ const WAVES = (() => {
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: R() * 6.28, q: 0.65 });
   }
   // hurricane swells: long, tall and wind-driven; amplitude is scaled by the storm level (see waveAmp)
-  [[260, 0.62, 10.5], [170, 0.8, 6.8], [110, 0.5, 3.8]].forEach(([len, dir, amp], i) => {
+  [[260, 0.62, 7], [170, 0.8, 4.5], [110, 0.5, 2.5]].forEach(([len, dir, amp], i) => {
     const k = 2 * Math.PI / len;
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.55, storm: true });
   });
@@ -223,7 +223,7 @@ const Sound = {
 const P = {
   pos: [0, -2.2, 3], vel: [0, 0, 0], yaw: 0.06, pitch: -0.18,
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
-  dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0,
+  dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0, climbT: 0,
 };
 if (RAWR) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -14; B.z = -194; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
 // is a point inside a building, the ship or a crane leg (y range y0..y1)?
@@ -270,6 +270,16 @@ function updateDash(dt, wish, f) {
   for (let i = 0; i < 4; i++) bubble([P.pos[0] + P.dashDir[0] * 1.2 + (Math.random() - 0.5) * 1.4, P.pos[1] + P.dashDir[1] * 1.2 - 0.4 + (Math.random() - 0.5), P.pos[2] + P.dashDir[2] * 1.2 + (Math.random() - 0.5) * 1.4], 0.006 + Math.random() * 0.018);
 }
 
+// the height the diver's eyes rest at: the seabed or the quay, or the top of a building they have climbed onto
+function groundEye(x, eyeY, z) {
+  const fl = floorY(x, z);
+  let g = fl + 0.45 + 1.1 * smooth(0, 1.2, fl);
+  if (RAWR && sdCity(x, z) < 12) for (const b of W3D.boxes) {
+    if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || eyeY < b[5] + 0.31) continue;
+    g = Math.max(g, b[5] + 1.55);
+  }
+  return g;
+}
 function updatePlayer(dt) {
   sonarAndTorch(dt);
   if (P.aboard) {                     // riding: the diver goes where the boat goes and the tank refills
@@ -290,31 +300,61 @@ function updatePlayer(dt) {
   const sprint = bindDown('sprint');
   const wl = V3.len(wish);
   const surf = seaHeight(P.pos[0], P.pos[2], simTime);
+  // on dry land (boss version) the diver walks, runs, jumps and climbs instead of swimming
+  const grd = RAWR ? groundEye(P.pos[0], P.pos[1], P.pos[2]) : -1e9;
+  const landMode = RAWR && P.blackout <= 0 && grd > surf + 0.9;      // any point over dry ground: walk, fall, jump, climb
   const atSurface = P.pos[1] > surf - 0.35;
-  if (wl > 0) {
-    const thrust = (sprint ? 6.0 : 3.1) * (0.82 + 0.18 * Math.sin(P.bob * 2.0));   // fin kicks pulse
-    P.vel = V3.add(P.vel, V3.scl(wish, thrust / Math.max(wl, 1) * dt));
-    P.bob += dt * (sprint ? 7 : 4.5);
-  }
-  // water drag (linear + quadratic) and near-neutral buoyancy that follows the breathing cycle
-  updateDash(dt, wish, f);
-  const sp = V3.len(P.vel);
-  if (P.dashT <= DASH_TIME - DASH_PUSH) P.vel = V3.scl(P.vel, Math.exp(-(0.9 + 0.55 * sp) * dt));
-  P.vel[1] += (atSurface ? 0 : Math.sin(simTime * 1.35) * 0.05 + 0.015) * dt;
-  // gentle swell surge in the shallows
-  const surge = Math.exp(Math.min(P.pos[1], 0) / 5) * 0.25;
-  P.vel[0] += Math.sin(simTime * 0.9) * surge * 0.7 * dt; P.vel[2] += Math.sin(simTime * 0.9) * surge * 0.6 * dt;
-  P.pos = V3.add(P.pos, V3.scl(P.vel, dt));
+  if (landMode) {
+    updateDash(dt, wish, f);
+    const grounded = P.pos[1] <= grd + 0.12;
+    const fh = V3.norm([f[0], 0, f[2]]), rh = V3.norm([right[0], 0, right[2]]);
+    let tx = 0, tz = 0;
+    if (started) {
+      const fb2 = kb('forward', 'ArrowUp') - kb('back', 'ArrowDown'), lr2 = kb('right', 'ArrowRight') - kb('left', 'ArrowLeft');
+      tx = fh[0] * fb2 + rh[0] * lr2; tz = fh[2] * fb2 + rh[2] * lr2;
+    }
+    const tl = Math.hypot(tx, tz), speed = sprint ? 15 : 7.5, moving = tl > 0.01;
+    if (P.dashT <= DASH_TIME - DASH_PUSH) {
+      const kk = 1 - Math.exp(-(grounded ? 11 : 3) * dt);
+      P.vel[0] += ((moving ? tx / tl * speed : 0) - P.vel[0]) * kk; P.vel[2] += ((moving ? tz / tl * speed : 0) - P.vel[2]) * kk;
+    }
+    P.bob += dt * (moving && grounded ? (sprint ? 10 : 6.5) : 0);
+    if (P.climbT > 0) {                                                     // hands on a wall: climb while pressing into it or rising
+      P.climbT -= dt;
+      P.vel[1] += ((started && (wl > 0 || bindDown('up')) ? 6.5 : 0) - P.vel[1]) * (1 - Math.exp(-14 * dt));
+    } else {
+      P.vel[1] -= 26 * dt;
+      if (grounded && started && bindHit('up')) P.vel[1] = 8;
+    }
+    P.vel[1] = Math.max(P.vel[1], -45);
+    P.pos = V3.add(P.pos, V3.scl(P.vel, dt));
+  } else {
+    if (wl > 0) {
+      const thrust = (sprint ? 6.0 : 3.1) * (0.82 + 0.18 * Math.sin(P.bob * 2.0));   // fin kicks pulse
+      P.vel = V3.add(P.vel, V3.scl(wish, thrust / Math.max(wl, 1) * dt));
+      P.bob += dt * (sprint ? 7 : 4.5);
+    }
+    // water drag (linear + quadratic) and near-neutral buoyancy that follows the breathing cycle
+    updateDash(dt, wish, f);
+    const sp0 = V3.len(P.vel);
+    if (P.dashT <= DASH_TIME - DASH_PUSH) P.vel = V3.scl(P.vel, Math.exp(-(0.9 + 0.55 * sp0) * dt));
+    P.vel[1] += (atSurface ? 0 : Math.sin(simTime * 1.35) * 0.05 + 0.015) * dt;
+    // gentle swell surge in the shallows
+    const surge = Math.exp(Math.min(P.pos[1], 0) / 5) * 0.25;
+    P.vel[0] += Math.sin(simTime * 0.9) * surge * 0.7 * dt; P.vel[2] += Math.sin(simTime * 0.9) * surge * 0.6 * dt;
+    P.pos = V3.add(P.pos, V3.scl(P.vel, dt));
 
-  // surface: float with the head just above the waves unless diving
-  const top = surf + 0.22;
-  if (P.pos[1] > surf - 0.2 && !bindDown('down') && P.vel[1] > -0.35) {
-    P.pos[1] = lerp(P.pos[1], top, 1 - Math.exp(-5 * dt)); P.vel[1] *= Math.exp(-6 * dt);
+    // surface: float with the head just above the waves unless diving
+    const top = surf + 0.22;
+    if (P.pos[1] > surf - 0.2 && !bindDown('down') && P.vel[1] > -0.35) {
+      P.pos[1] = lerp(P.pos[1], top, 1 - Math.exp(-5 * dt)); P.vel[1] *= Math.exp(-6 * dt);
+    }
   }
-  P.pos[1] = Math.min(P.pos[1], surf + 0.32);
+  const sp = V3.len(P.vel);
+  if (!landMode)   P.pos[1] = Math.min(P.pos[1], surf + 0.32);
 
   // collisions: seabed, rocks, wreck
-  const fl = floorY(P.pos[0], P.pos[2]), fy = fl + 0.45 + 1.1 * smooth(0, 1.2, fl);   // on land the eyes sit at standing height
+  const fy = groundEye(P.pos[0], P.pos[1], P.pos[2]);   // on land the eyes sit at standing height; roofs and ledges hold the diver too
   if (P.pos[1] < fy) {
     if ((P.vel[1] < -0.25 || sp > 0.7) && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 8); P.siltT = 0.12; }
     P.pos[1] = fy; P.vel[1] = Math.max(0, P.vel[1]);
@@ -332,6 +372,7 @@ function updatePlayer(dt) {
   if (RAWR && sdCity(P.pos[0], P.pos[2]) < 12) for (const b of W3D.boxes) {         // buildings, cranes and the ship are solid
     if (P.pos[0] < b[0] - 0.4 || P.pos[0] > b[2] + 0.4 || P.pos[2] < b[1] - 0.4 || P.pos[2] > b[3] + 0.4 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
     const dl = P.pos[0] - (b[0] - 0.4), dr = (b[2] + 0.4) - P.pos[0], dn = P.pos[2] - (b[1] - 0.4), df = (b[3] + 0.4) - P.pos[2], mn = Math.min(dl, dr, dn, df);
+    if (landMode && (wl > 0 || bindDown('up'))) P.climbT = 0.2;
     if (mn === dl) { P.pos[0] = b[0] - 0.4; P.vel[0] = Math.min(P.vel[0], 0); } else if (mn === dr) { P.pos[0] = b[2] + 0.4; P.vel[0] = Math.max(P.vel[0], 0); }
     else if (mn === dn) { P.pos[2] = b[1] - 0.4; P.vel[2] = Math.min(P.vel[2], 0); } else { P.pos[2] = b[3] + 0.4; P.vel[2] = Math.max(P.vel[2], 0); }
   }
@@ -600,6 +641,7 @@ async function main() {
   const chunks = new Map();
   const SMALL = ['grass', 'anemone', 'star', 'sponge', 'brain', 'fan', 'branch0', 'branch1'];
   let off = 0;
+  const idxOf = new Map();                  // static instance -> slot, so a fallen building can be hidden
   for (const g of groups.values()) {
     const first = off;
     if (!chunks.has(g.chunk)) {
@@ -608,11 +650,13 @@ async function main() {
       const cx = wreck ? W3D.wreckPos[0] : (i + 0.5) * CHUNK, cz = wreck ? W3D.wreckPos[2] : (j + 0.5) * CHUNK;
       chunks.set(g.chunk, big ? { ...big, view: 900, batches: [] } : { c: [cx, floorY(cx, cz) + 4, cz], half: wreck ? 14 : CHUNK / 2, r: wreck ? 18 : 20, batches: [] });
     }
-    for (const d of g.items) { staticData.set(d, off * 16); off++; }
+    for (const d of g.items) { staticData.set(d, off * 16); idxOf.set(d, off); off++; }
     chunks.get(g.chunk).batches.push({ mesh: g.mesh, first, count: g.items.length, small: SMALL.includes(g.mesh) || g.mesh === 'grass', casts: g.mesh !== 'grass' && !g.mesh.startsWith('terrain'),
       far: gpuMesh[g.mesh + '_far'] || g.mesh.startsWith('terrain') ? g.mesh + '_far' : g.mesh, ground: g.mesh.startsWith('terrain') });
   }
   const staticBuf = buf(staticData.byteLength, U.VERTEX, staticData);
+  const hiddenInst = new Float32Array(16);
+  cityHide = (b) => device.queue.writeBuffer(staticBuf, idxOf.get(b.inst) * 64, hiddenInst);
   const MAXDYN = 2800;
   const dynData = new Float32Array(MAXDYN * 16);
   const dynBuf = buf(dynData.byteLength, U.VERTEX);
