@@ -13,23 +13,29 @@ function fail(msg) { $('err').style.display = 'block'; $('err').textContent = ms
 // ---------------------------------------------------------------- ocean waves (shared CPU/GPU)
 const WAVES = (() => {
   const R = mulberry(7), list = [];
-  for (let i = 0; i < NWAVES; i++) {
+  for (let i = 0; i < NWAVES - NSTORM; i++) {
     const len = 24 * Math.pow(0.74, i) + 0.25;
     const dir = 0.7 + (R() - 0.5) * (0.7 + i * 0.16);
     const k = 2 * Math.PI / len;
     const amp = len * 0.0042 * (0.75 + R() * 0.5) * (i < 2 ? 0.7 : 1);
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: R() * 6.28, q: 0.65 });
   }
+  // hurricane swells: long, tall and wind-driven; amplitude is scaled by the storm level (see waveAmp)
+  [[120, 0.62, 3.6], [80, 0.8, 2.8], [52, 0.5, 1.9]].forEach(([len, dir, amp], i) => {
+    const k = 2 * Math.PI / len;
+    list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.7, storm: true });
+  });
   return list;
 })();
+const waveAmp = (w) => w.amp * (w.storm ? hurr : seaAmp);
 function seaHeight(x, z, t) {
   let bx = x, bz = z, h = 0;
   for (let it = 0; it < 3; it++) {            // invert the Gerstner horizontal displacement
     let dx = 0, dz = 0; h = 0;
     for (const w of WAVES) {
       const ph = (w.x * bx + w.z * bz) * w.k - w.om * t + w.ph;
-      const c = Math.cos(ph) * w.q * w.amp;
-      dx -= w.x * c * seaAmp; dz -= w.z * c * seaAmp; h += w.amp * seaAmp * Math.sin(ph);
+      const ws = w.storm ? hurr : seaAmp, c = Math.cos(ph) * w.q * w.amp;
+      dx -= w.x * c * ws; dz -= w.z * c * ws; h += w.amp * ws * Math.sin(ph);
     }
     bx = x - dx; bz = z - dz;
   }
@@ -845,7 +851,7 @@ async function main() {
 
     // frame uniforms
     const depthNow = Math.max(0, camSurf - eye[1]);
-    if (seaAmp !== lastSeaAmp) { lastSeaAmp = seaAmp; WAVES.forEach((w, i) => { frameData[68 + i * 4 + 3] = w.amp * seaAmp; }); }
+    if (seaAmp !== lastSeaAmp) { lastSeaAmp = seaAmp; WAVES.forEach((w, i) => { frameData[68 + i * 4 + 3] = waveAmp(w); }); }
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);
     frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight(), P.torch ? 1 : 0], 56);

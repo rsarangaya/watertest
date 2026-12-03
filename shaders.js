@@ -1,7 +1,7 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
-const NWAVES = 12;
+const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather
 const SIM_N = 256, SIM_SIZE = 32;     // interactive ripple window (texels, metres)
 const CTILE = 7;                       // caustic tile size (m)
 
