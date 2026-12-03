@@ -371,9 +371,9 @@ function updatePlayer(dt) {
   // collisions: seabed, rocks, wreck
   const fy = groundEye(P.pos[0], Math.max(P.pos[1], P.pos[1] - P.vel[1] * dt), P.pos[2]);   // on land the eyes sit at standing height; roofs and ledges hold the diver too
   if (P.pos[1] < fy) {
-    if ((P.vel[1] < -0.25 || sp > 0.7) && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 8); P.siltT = 0.12; }
+    if (!landMode && (P.vel[1] < -0.25 || sp > 0.7) && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 8); P.siltT = 0.12; }
     P.pos[1] = fy; P.vel[1] = Math.max(0, P.vel[1]);
-  } else if (P.pos[1] < fy + 0.5 && sp > 1.1 && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 3); P.siltT = 0.1; }
+  } else if (!landMode && P.pos[1] < fy + 0.5 && sp > 1.1 && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 3); P.siltT = 0.1; }
   P.siltT -= dt;
   for (const c of W3D.colliders) {
     const dx = P.pos[0] - c.p[0], dy = P.pos[1] - c.p[1], dz = P.pos[2] - c.p[2], r = c.r + 0.28;
