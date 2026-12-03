@@ -551,7 +551,8 @@ function updateTsunami(dt) {
 let cityHide = null;                         // main.js: hides a building's static copy once it starts to fall
 const DUST = [0.62, 0.57, 0.5];
 function collapseBuilding(b) {
-  b.state = 'falling'; b.t = 0; b.dur = 2.5 + b.h * 0.035; b.yaw = Math.atan2(TSU.dx, TSU.dz);
+  b.state = 'falling'; b.t = 0; b.kind = b.h < 16 ? 'washed' : 'crumble';
+  b.dur = b.kind === 'washed' ? 1.8 : 3.5 + b.h * 0.05;
   for (const a of b.boxes) { a[0] = a[1] = 1e9; a[2] = a[3] = 1e9 + 1; }          // no longer solid
   if (cityHide) cityHide(b);
   spark([b.cx, CITY.h + 4, b.cz], DUST, 36);
@@ -565,7 +566,7 @@ function updateBuildings(dt) {
       if (!running) continue;
       const s = b.cx * TSU.dx + b.cz * TSU.dz - TSU.front;
       if (s > 40 || s < -1600) continue;
-      if (tsunamiAt(b.cx, b.cz) > b.thr) collapseBuilding(b);
+      if (tsunamiAt(b.cx, b.cz) - CITY.h > b.thr) collapseBuilding(b);        // thresholds are flood depth over the plateau
     } else if (b.state === 'falling') {
       b.t += dt;
       if (b.t > b.dur) { b.state = 'rubble'; spark([b.cx, CITY.h + 2, b.cz], DUST, 26); }
@@ -579,9 +580,16 @@ function cityInstances(inst, push) {
     if (b.state === 'ok') { if (b.beacon) push('orb', inst(b.beacon, 0.9, 0, 0, 0, 0, [1, 0.12, 0.08], 0, MAT.RELIC, 2.2)); continue; }
     let rubble = 1;
     if (b.state === 'falling') {
-      const u = b.t / b.dur, sink = b.h * smooth(0.55, 1, u);
-      push('bld' + b.k, inst([b.cx, CITY.h - sink, b.cz], 1, b.yaw, -1.45 * u * u, 0, 0, [1, 1, 1], 0, MAT.CITY));
-      rubble = smooth(0.55, 1, u);
+      const u = b.t / b.dur;
+      if (b.kind === 'washed') {                                          // light buildings break up and are swept along with the flood
+        const drift = 18 * u * u, sink = b.h * 0.5 * smooth(0.25, 1, u), wob = Math.sin(b.t * 11 + b.k) * 0.07 * u;
+        push('bld' + b.k, inst([b.cx + TSU.dx * drift, CITY.h - sink, b.cz + TSU.dz * drift], 1, 0, wob, -wob, 0, [1, 1, 1], 0, MAT.CITY));
+        rubble = smooth(0.4, 1, u);
+      } else {                                                            // heavier ones lose their floors and pancake in place, shaking and shedding dust
+        const sink = b.h * smooth(0.1, 1, u), sh = (1 - u) * 0.5;
+        push('bld' + b.k, inst([b.cx + Math.sin(b.t * 23 + b.k) * sh, CITY.h - sink, b.cz + Math.cos(b.t * 19 + b.k) * sh], 1, 0, 0, 0, 0, [1, 1, 1], 0, MAT.CITY));
+        rubble = smooth(0.5, 1, u);
+      }
     }
     if (rubble > 0.02) push('rubble' + (b.k % 2), inst([b.cx, CITY.h + 0.02, b.cz], Math.max(b.w, b.d) / 2 * rubble, b.k * 1.7, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK));
   }

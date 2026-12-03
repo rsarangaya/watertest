@@ -57,6 +57,7 @@
   .row button:hover { background: rgba(143,216,255,.22); }
   .row button.on { background: #2b7fa8; }
   .row button.listen { background: #b8832a; }
+  .row input[type=range] { width: 150px; accent-color: #8fd8ff; }
   details { margin-top: 14px; font-size: 12px; opacity: .8; } details summary { cursor: pointer; }
   #gpuNote { font-size: 11px; opacity: .65; line-height: 1.5; }
   #err { display: none; position: fixed; inset: 0; margin: auto; width: min(560px, 90vw); height: fit-content; padding: 20px; background: #300; border-radius: 10px; font-family: monospace; white-space: pre-wrap; z-index: 9; }
@@ -152,6 +153,7 @@
       <div class="row rawr"><span>Send a tsunami now</span><button id="sTsunamiNow">Go</button></div>
       <div class="row rawr"><span>One-shot kills</span><button id="sOneShot"></button></div>
       <div class="row"><span>Invincible</span><button id="sGod"></button></div>
+      <div class="row rawr"><span>Field of view <b id="fovVal"></b></span><input id="sFov" type="range" min="50" max="120" step="1"></div>
       <h2>KEYBINDS</h2>
       <div id="binds"></div>
       <button class="menuBtn" id="sReset" style="margin-top:14px;width:200px">Reset keybinds</button>

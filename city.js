@@ -16,7 +16,9 @@ function buildCity(inst, meshes, statics) {
   // Every building is its own mesh (so the tsunami can knock it down); the paving, plaza and port kit are baked per tile.
   const blds = [];
   let cur = null;
-  const begin = (cx, cz, w, d, h) => { cur = { k: blds.length, cx, cz, w, d, h, m: new Mesh(), boxes: [], state: 'ok', t: 0, thr: (6 + 0.18 * h) * rr(0.8, 1.4) }; blds.push(cur); };
+  const begin = (cx, cz, w, d, h) => { cur = { k: blds.length, cx, cz, w, d, h, m: new Mesh(), boxes: [], state: 'ok', t: 0,
+    // flood depth over the plateau that destroys it: houses and sheds go early, concrete mid-rise later, and most towers simply stand
+    thr: h < 16 ? rr(2.5, 6) : h < 70 ? (14 + h * 0.25) * rr(0.8, 1.3) : R() < 0.12 ? rr(28, 34) : 999 }; blds.push(cur); };
   const end = () => { cur = null; };
   // axis aligned box from corner to corner; solid ones also block the diver and the boat
   const box = (x0, z0, x1, z1, y0, y1, col, solid = true) => {
@@ -33,7 +35,7 @@ function buildCity(inst, meshes, statics) {
   const beacon = (x, y, z) => { if (cur) { cur.beacon = [x, y, z]; return; } beacons.box([x, y, z], [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], [1, 0.12, 0.08]); };
 
   // ---- street level: a paved slab per tile, streets come from the shader
-  const sx0 = -141, sx1 = 141, sz0 = -416, sz1 = -204;
+  const sx0 = -141.5, sx1 = 141.5, sz0 = -416.5, sz1 = -203.5;
   for (let ti = -3; ti <= 2; ti++) for (let tj = -4; tj <= 0; tj++) {
     const x0 = Math.max(24 + BLOCK * ti, sx0), x1 = Math.min(24 + BLOCK * (ti + 1), sx1);
     const z0 = Math.max(-254 + BLOCK * tj, sz0), z1 = Math.min(-254 + BLOCK * (tj + 1), sz1);

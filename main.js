@@ -225,7 +225,7 @@ const P = {
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
   dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0, climbT: 0,
 };
-if (RAWR) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -14; B.z = -194; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
+if (RAWR) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -22; B.z = -112; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
 // is a point inside a building, the ship or a crane leg (y range y0..y1)?
 function solidBoxAt(x, z, y0, y1) {
   for (const b of W3D.boxes) if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && y1 > b[4] && y0 < b[5]) return true;
@@ -354,7 +354,7 @@ function updatePlayer(dt) {
   if (!landMode)   P.pos[1] = Math.min(P.pos[1], surf + 0.32);
 
   // collisions: seabed, rocks, wreck
-  const fy = groundEye(P.pos[0], P.pos[1], P.pos[2]);   // on land the eyes sit at standing height; roofs and ledges hold the diver too
+  const fy = groundEye(P.pos[0], Math.max(P.pos[1], P.pos[1] - P.vel[1] * dt), P.pos[2]);   // on land the eyes sit at standing height; roofs and ledges hold the diver too
   if (P.pos[1] < fy) {
     if ((P.vel[1] < -0.25 || sp > 0.7) && P.siltT <= 0) { silt([P.pos[0], fy - 0.4, P.pos[2]], 8); P.siltT = 0.12; }
     P.pos[1] = fy; P.vel[1] = Math.max(0, P.vel[1]);
@@ -369,12 +369,12 @@ function updatePlayer(dt) {
       const vn = V3.dot(P.vel, n); if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
     }
   }
-  if (RAWR && sdCity(P.pos[0], P.pos[2]) < 12) for (const b of W3D.boxes) {         // buildings, cranes and the ship are solid
-    if (P.pos[0] < b[0] - 0.4 || P.pos[0] > b[2] + 0.4 || P.pos[2] < b[1] - 0.4 || P.pos[2] > b[3] + 0.4 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
-    const dl = P.pos[0] - (b[0] - 0.4), dr = (b[2] + 0.4) - P.pos[0], dn = P.pos[2] - (b[1] - 0.4), df = (b[3] + 0.4) - P.pos[2], mn = Math.min(dl, dr, dn, df);
+  if (RAWR && sdCity(P.pos[0], P.pos[2]) < 12) for (let pass = 0; pass < 2; pass++) for (const b of W3D.boxes) {     // two passes so corners settle         // buildings, cranes and the ship are solid
+    if (P.pos[0] < b[0] - 0.55 || P.pos[0] > b[2] + 0.55 || P.pos[2] < b[1] - 0.55 || P.pos[2] > b[3] + 0.55 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
+    const dl = P.pos[0] - (b[0] - 0.55), dr = (b[2] + 0.55) - P.pos[0], dn = P.pos[2] - (b[1] - 0.55), df = (b[3] + 0.55) - P.pos[2], mn = Math.min(dl, dr, dn, df);
     if (landMode && (wl > 0 || bindDown('up'))) P.climbT = 0.2;
-    if (mn === dl) { P.pos[0] = b[0] - 0.4; P.vel[0] = Math.min(P.vel[0], 0); } else if (mn === dr) { P.pos[0] = b[2] + 0.4; P.vel[0] = Math.max(P.vel[0], 0); }
-    else if (mn === dn) { P.pos[2] = b[1] - 0.4; P.vel[2] = Math.min(P.vel[2], 0); } else { P.pos[2] = b[3] + 0.4; P.vel[2] = Math.max(P.vel[2], 0); }
+    if (mn === dl) { P.pos[0] = b[0] - 0.55; P.vel[0] = Math.min(P.vel[0], 0); } else if (mn === dr) { P.pos[0] = b[2] + 0.55; P.vel[0] = Math.max(P.vel[0], 0); }
+    else if (mn === dn) { P.pos[2] = b[1] - 0.55; P.vel[2] = Math.min(P.vel[2], 0); } else { P.pos[2] = b[3] + 0.55; P.vel[2] = Math.max(P.vel[2], 0); }
   }
   if (RAWR && anyBoss()) { pushFromBosses(); pushFromBosses(); }     // twice: overlapping parts settle
   const rr = Math.hypot(P.pos[0], P.pos[2]);
@@ -615,11 +615,12 @@ async function main() {
   for (const [name, m] of Object.entries(W3D.meshes)) upload(name, m);
   // seabed tiles are built the first time they come into view, and dropped again once far behind
   let tiles = [];
+  let terrView = VIEW_DIST;                  // how far the seabed is drawn: further when the camera is high above the water
   const trimTiles = (eye) => {
-    if (tiles.length <= 700) return;
+    if (tiles.length <= 4000) return;
     tiles = tiles.filter((name) => {
       const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
-      if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < 120) return true;
+      if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < 140 + terrView) return true;
       gpuMesh[name].vb.destroy(); gpuMesh[name].ib.destroy(); delete gpuMesh[name];
       return false;
     });
@@ -648,7 +649,7 @@ async function main() {
       const [i, j] = g.chunk.split(',').map(Number);
       const wreck = g.chunk === 'wreck', big = W3D.bigChunks[g.chunk];
       const cx = wreck ? W3D.wreckPos[0] : (i + 0.5) * CHUNK, cz = wreck ? W3D.wreckPos[2] : (j + 0.5) * CHUNK;
-      chunks.set(g.chunk, big ? { ...big, view: 900, batches: [] } : { c: [cx, floorY(cx, cz) + 4, cz], half: wreck ? 14 : CHUNK / 2, r: wreck ? 18 : 20, batches: [] });
+      chunks.set(g.chunk, big ? { ...big, view: 2500, batches: [] } : { c: [cx, floorY(cx, cz) + 4, cz], half: wreck ? 14 : CHUNK / 2, r: wreck ? 18 : 20, batches: [] });
     }
     for (const d of g.items) { staticData.set(d, off * 16); idxOf.set(d, off); off++; }
     chunks.get(g.chunk).batches.push({ mesh: g.mesh, first, count: g.items.length, small: SMALL.includes(g.mesh) || g.mesh === 'grass', casts: g.mesh !== 'grass' && !g.mesh.startsWith('terrain'),
@@ -665,12 +666,12 @@ async function main() {
   const partBuf = buf(partData.byteLength, U.VERTEX);
 
   // ---- polar ocean grid and caustic grid
-  const RINGS = 100, SEGS = 192;
+  const NEAR_RINGS = 100, RINGS = NEAR_RINGS + 90, SEGS = 192;       // the last 90 rings run on to 3.5 km so the sea reaches the horizon
   const ocean = (() => {
     const v = new Float32Array((RINGS + 1) * (SEGS + 1) * 3), idx = new Uint32Array(RINGS * SEGS * 6);
     let k = 0;
     for (let j = 0; j <= RINGS; j++) {
-      const t = j / RINGS, r = 6 * t * t + 2 * t + 392 * Math.pow(t, 3.4);
+      const t = Math.min(j, NEAR_RINGS) / NEAR_RINGS, n = Math.max(0, j - NEAR_RINGS), r = 6 * t * t + 2 * t + 392 * Math.pow(t, 3.4) + 13.5 * n + 0.23 * n * n;
       for (let i = 0; i <= SEGS; i++) { const a = i / SEGS * Math.PI * 2; v.set([Math.cos(a), Math.sin(a), r], k); k += 3; }
     }
     k = 0;
@@ -899,7 +900,7 @@ async function main() {
     const camSurf = seaHeight(eye[0], eye[2], simTime);
     if (Math.abs(eye[1] - camSurf) < 0.09) eye[1] = camSurf + (eye[1] > camSurf ? 0.09 : -0.09);
     const under = eye[1] < camSurf;
-    const proj = M4.persp(70 * Math.PI / 180, Wd / H, 0.08, 600);
+    const proj = M4.persp(SETTINGS.fov * Math.PI / 180, Wd / H, 0.08, 4500);
     const vp = M4.mul(proj, M4.lookAt(eye, V3.add(eye, f), [0, 1, 0]));
     const planes = frustumPlanes(vp);
 
@@ -941,7 +942,7 @@ async function main() {
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);
     frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight(), P.torch ? 1 : 0], 56);
-    frameData.set([f[0], f[1], f[2], 1 - 0.55 * smooth(35, 55, depthNow), simCell[0] * TEXEL, simCell[1] * TEXEL, camSurf, 0], 60);
+    frameData.set([f[0], f[1], f[2], 1 - 0.55 * smooth(35, 55, depthNow), simCell[0] * TEXEL, simCell[1] * TEXEL, camSurf, terrView], 60);
     device.queue.writeBuffer(frameBuf, 0, frameData);
 
     buildDynamic(planes);
@@ -958,20 +959,22 @@ async function main() {
     }
     if (np) device.queue.writeBuffer(partBuf, 0, partData, 0, np * 8);
 
+    terrView = Math.min(520, Math.max(VIEW_DIST, 60 + 3 * Math.max(0, eye[1] - camSurf)));
     trimTiles(eye);
     // visible static batches
     const visible = [], ground = [], casters = [];
     const seen = [];                           // only tiles in range are sorted and looked at
     for (const ch of chunks.values()) {
       const d = Math.hypot(Math.max(0, Math.abs(eye[0] - ch.c[0]) - ch.half), Math.max(0, Math.abs(eye[2] - ch.c[2]) - ch.half));
-      if (d <= (ch.view || VIEW_DIST)) seen.push([d, ch]);
+      if (d <= (ch.view || terrView)) seen.push([d, ch]);
     }
     seen.sort((a, b) => a[0] - b[0]);          // front to back, so hidden pixels are rejected early
     for (const [d, ch] of seen) {
       if (doShadow && d < SHADOW_R + 6) for (const b of ch.batches) if (b.casts) casters.push({ mesh: b.far, first: b.first, count: b.count });
-      if (d > (ch.view || VIEW_DIST) || !sphereVisible(planes, ch.c, ch.r)) continue;
+      if (d > (ch.view || terrView) || !sphereVisible(planes, ch.c, ch.r)) continue;
       for (const b of ch.batches) {
         if (b.small && d > SMALL_DIST) continue;
+        if (!b.ground && !ch.view && d > VIEW_DIST) continue;          // only the seabed itself is drawn out that far
         (b.ground ? ground : visible).push({ mesh: d < NEAR_LOD || (b.ground && d < 22) ? b.mesh : b.far, first: b.first, count: b.count });
       }
     }
