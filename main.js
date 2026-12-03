@@ -39,7 +39,7 @@ function seaHeight(x, z, t) {
     }
     bx = x - dx; bz = z - dz;
   }
-  return h;
+  return h < -2 ? -2 - 6 * Math.tanh((-2 - h) / 6) : h;      // troughs level off at -8 m (matches troughFloor in the water shader)
 }
 
 // ---------------------------------------------------------------- matrices
