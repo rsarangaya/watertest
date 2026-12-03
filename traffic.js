@@ -1,5 +1,5 @@
 // Cars and pedestrians for the city (Oh No only). Cars follow the street grid, people walk the pavements:
-// neither can leave them, so nobody walks or drives into the sea. When the tsunami warning sounds they flee, people shelter in the towers,
+// neither can leave them, so nobody walks or drives into the sea. When the tsunami warning sounds they run and drive for it, staying on the streets,
 // and anything the flood reaches is carried away.
 'use strict';
 
@@ -83,7 +83,6 @@ function updateTraffic(dt) {
     if (p.gone) continue;
     if (p.kind === 'loop' && !p.init) { const q = loopPos(p); p.x = q[0]; p.z = q[1]; p.init = true; }
     if (p.state === 'swept' || flood(p.x, p.z) > 0.7) { swept(p, p.x, p.z, dt, 2.5); if (p.swept > 3) p.gone = true; continue; }
-    if (warn && trng() < dt * 0.1) { p.gone = true; continue; }                  // most make it into the towers
     const run = warn ? 2.6 : 1;
     if (p.wait > 0) { p.wait -= dt; continue; }
     if (p.kind === 'loop') {
