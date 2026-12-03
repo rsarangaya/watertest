@@ -13,13 +13,13 @@ const BIND_LABELS = {
 const WEATHERS = ['Auto', 'Storm', 'Hurricane', 'Clear'];     // SETTINGS.weather indexes this; Auto means no override
 
 const TSUNAMI_MODES = ['Auto (after 3 kills)', 'Off', 'Frequent'];
-const SETTINGS = { binds: { ...DEFAULT_BINDS }, weather: 0, oneShot: false, god: false, tsunami: 0, fov: 70 };
+const SETTINGS = { binds: { ...DEFAULT_BINDS }, weather: 0, oneShot: false, god: false, tsunami: 0, view: 520 };
 if (RAWR) try {       // the calm game always uses the default keys and no debug options
   const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
   Object.assign(SETTINGS.binds, s.binds || {});
   if (Number.isInteger(s.weather) && s.weather >= 0 && s.weather < WEATHERS.length) SETTINGS.weather = s.weather;
   SETTINGS.oneShot = !!s.oneShot; SETTINGS.god = !!s.god;
-  if (Number.isFinite(s.fov)) SETTINGS.fov = Math.min(120, Math.max(50, s.fov));
+  if (Number.isFinite(s.view)) SETTINGS.view = Math.min(1500, Math.max(150, s.view));
   if (Number.isInteger(s.tsunami) && s.tsunami >= 0 && s.tsunami < TSUNAMI_MODES.length) SETTINGS.tsunami = s.tsunami;
 } catch { /* defaults */ }
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch { /* private mode */ } };

@@ -321,7 +321,7 @@ function updatePlayer(dt) {
     P.bob += dt * (moving && grounded ? (sprint ? 10 : 6.5) : 0);
     if (P.climbT > 0) {                                                     // hands on a wall: climb while pressing into it or rising
       P.climbT -= dt;
-      P.vel[1] += ((started && (wl > 0 || bindDown('up')) ? 6.5 : 0) - P.vel[1]) * (1 - Math.exp(-14 * dt));
+      P.vel[1] += ((started && (wl > 0 || bindDown('up')) ? (sprint ? 22 : 14) : 0) - P.vel[1]) * (1 - Math.exp(-14 * dt));
     } else {
       P.vel[1] -= 26 * dt;
       if (grounded && started && bindHit('up')) P.vel[1] = 8;
@@ -617,7 +617,7 @@ async function main() {
   let tiles = [];
   let terrView = VIEW_DIST;                  // how far the seabed is drawn: further when the camera is high above the water
   const trimTiles = (eye) => {
-    if (tiles.length <= 4000) return;
+    if (tiles.length <= 4000 + SETTINGS.view * 12) return;
     tiles = tiles.filter((name) => {
       const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
       if (Math.hypot(cx + CHUNK / 2 - eye[0], cz + CHUNK / 2 - eye[2]) < 140 + terrView) return true;
@@ -625,8 +625,10 @@ async function main() {
       return false;
     });
   };
+  let tileBudget = 0;
   const meshFor = (name) => {
     if (gpuMesh[name]) return gpuMesh[name];
+    if (tileBudget-- <= 0) return null;                  // not built yet: skipped this frame, drawn once it is
     const [cx, cz] = name.slice(7).replace('_far', '').split(',').map(Number);
     tiles.push(name);
     return upload(name, terrainMesh(cx, cz, name.endsWith('_far') ? 6 : 20));
@@ -856,6 +858,7 @@ async function main() {
     pass.setVertexBuffer(1, instBuf);
     for (const b of list) {
       const m = meshFor(b.mesh);
+      if (!m) continue;
       pass.setVertexBuffer(0, m.vb); pass.setIndexBuffer(m.ib, 'uint32');
       pass.drawIndexed(m.n, b.count, 0, 0, b.first);
     }
@@ -900,7 +903,7 @@ async function main() {
     const camSurf = seaHeight(eye[0], eye[2], simTime);
     if (Math.abs(eye[1] - camSurf) < 0.09) eye[1] = camSurf + (eye[1] > camSurf ? 0.09 : -0.09);
     const under = eye[1] < camSurf;
-    const proj = M4.persp(SETTINGS.fov * Math.PI / 180, Wd / H, 0.08, 4500);
+    const proj = M4.persp(70 * Math.PI / 180, Wd / H, 0.08, 4500);
     const vp = M4.mul(proj, M4.lookAt(eye, V3.add(eye, f), [0, 1, 0]));
     const planes = frustumPlanes(vp);
 
@@ -959,7 +962,9 @@ async function main() {
     }
     if (np) device.queue.writeBuffer(partBuf, 0, partData, 0, np * 8);
 
-    terrView = Math.min(520, Math.max(VIEW_DIST, 60 + 3 * Math.max(0, eye[1] - camSurf)));
+    const vs = SETTINGS.view / 520;                       // the View distance setting: how far the seabed and sea floor are drawn
+    terrView = Math.min(SETTINGS.view, Math.max(VIEW_DIST, (60 + 3 * Math.max(0, eye[1] - camSurf)) * vs));
+    tileBudget = 150;                                     // new seabed tiles built per frame, so a long view never freezes the game
     trimTiles(eye);
     // visible static batches
     const visible = [], ground = [], casters = [];
