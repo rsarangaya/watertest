@@ -52,14 +52,14 @@ function troughFloor(h, depth) {
   const L = Math.max(depth * 0.75, 0.8), s = 0.4 * L;
   return h < -s ? -s - (L - s) * Math.tanh((-s - h) / (L - s)) : h;
 }
-const waveAmp = (w) => w.amp * (w.storm ? hurr : seaAmp);
+const waveAmp = (w) => w.amp * (w.storm ? swell : seaAmp);
 function seaHeight(x, z, t) {
   let bx = x, bz = z, h = 0;
   for (let it = 0; it < 3; it++) {            // invert the Gerstner horizontal displacement
     let dx = 0, dz = 0; h = 0;
     for (const w of WAVES) {
       const ph = (w.x * bx + w.z * bz) * w.k - w.om * t + w.ph;
-      const ws = w.storm ? hurr : seaAmp, c = Math.cos(ph) * w.q * w.amp;
+      const ws = w.storm ? swell : seaAmp, c = Math.cos(ph) * w.q * w.amp;
       dx -= w.x * c * ws; dz -= w.z * c * ws; h += w.amp * ws * Math.sin(ph);
     }
     bx = x - dx; bz = z - dz;

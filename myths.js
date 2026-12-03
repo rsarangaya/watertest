@@ -77,7 +77,7 @@ function mythMeshes() {
 }
 
 // ---------------------------------------------------------------- shared helpers
-let hurr = 0, seaAmp = 1, wrath = 0, stormNow = 0, flashNow = 0, wrathWait = 0, noBoat = 0;
+let hurr = 0, swell = 0, seaAmp = 1, wrath = 0, stormNow = 0, flashNow = 0, wrathWait = 0, noBoat = 0;
 const corpses = [];
 
 function wreckBoat() {
@@ -494,7 +494,8 @@ function updateStorm(dt) {
   stormNow += ((wx ? wx[0] : target) - stormNow) * (1 - Math.exp(-0.8 * dt));
   // after 3 boss kills the sea turns into a category 5 hurricane
   hurr += ((wx ? wx[1] : RAWR && victories() >= 3 ? 1 : 0) - hurr) * (1 - Math.exp(-0.35 * dt));
-  seaAmp = 1 + hurr * 0.4;       // the small waves choppier; the big swells are their own waves (main.js)
+  swell = Math.max(hurr, stormNow * 0.7);                        // the big swells: full in a hurricane, most of that in a plain storm
+  seaAmp = 1 + hurr * 0.4 + stormNow * 2.2;       // the small waves choppier; the big swells are their own waves (main.js)
   flashNow = Math.max(0, flashNow - dt * 4);
   if (stormNow > 0.6 || hurr > 0.3) {
     if (Math.random() < dt * (0.25 + hurr * 1.6)) { flashNow = 0.7 + hurr * 0.3; Sound.play(0.35 + hurr * 0.3, 250, 2); }
