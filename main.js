@@ -21,12 +21,27 @@ const WAVES = (() => {
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: R() * 6.28, q: 0.65 });
   }
   // hurricane swells: long, tall and wind-driven; amplitude is scaled by the storm level (see waveAmp)
-  [[260, 0.62, 14], [170, 0.8, 9], [110, 0.5, 5]].forEach(([len, dir, amp], i) => {
+  [[260, 0.62, 10.5], [170, 0.8, 6.8], [110, 0.5, 3.8]].forEach(([len, dir, amp], i) => {
     const k = 2 * Math.PI / len;
     list.push({ x: Math.cos(dir), z: Math.sin(dir), k, amp, om: Math.sqrt(9.81 * k), ph: i * 2.1 + 0.7, q: 0.55, storm: true });
   });
   return list;
 })();
+// coarse seabed depth map (shared with the water shader) so hurricane troughs never dig through the bottom
+const DM_N = 384, DM_MAX = 63.75, DEPTH_MAP = new Uint8Array(DM_N * DM_N);
+for (let j = 0; j < DM_N; j++) for (let i = 0; i < DM_N; i++) {
+  const d = -floorY(-WORLD + (i + 0.5) * 2 * WORLD / DM_N, -WORLD + (j + 0.5) * 2 * WORLD / DM_N);
+  DEPTH_MAP[j * DM_N + i] = Math.round(Math.min(Math.max(d, 0), DM_MAX) / DM_MAX * 255);
+}
+function seaDepth(x, z) {
+  const u = Math.min(Math.max((x + WORLD) / (2 * WORLD) * DM_N - 0.5, 0), DM_N - 1.001), v = Math.min(Math.max((z + WORLD) / (2 * WORLD) * DM_N - 0.5, 0), DM_N - 1.001);
+  const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, o = j * DM_N + i;
+  return (DEPTH_MAP[o] * (1 - fu) * (1 - fv) + DEPTH_MAP[o + 1] * fu * (1 - fv) + DEPTH_MAP[o + DM_N] * (1 - fu) * fv + DEPTH_MAP[o + DM_N + 1] * fu * fv) / 255 * DM_MAX;
+}
+function troughFloor(h, depth) {
+  const L = Math.max(depth * 0.75, 0.8), s = 0.4 * L;
+  return h < -s ? -s - (L - s) * Math.tanh((-s - h) / (L - s)) : h;
+}
 const waveAmp = (w) => w.amp * (w.storm ? hurr : seaAmp);
 function seaHeight(x, z, t) {
   let bx = x, bz = z, h = 0;
@@ -39,7 +54,7 @@ function seaHeight(x, z, t) {
     }
     bx = x - dx; bz = z - dz;
   }
-  return h < -2 ? -2 - 6 * Math.tanh((-2 - h) / 6) : h;      // troughs level off at -8 m (matches troughFloor in the water shader)
+  return troughFloor(h, seaDepth(x, z));
 }
 
 // ---------------------------------------------------------------- matrices
@@ -614,6 +629,8 @@ async function main() {
   const caustTex = tex([CAUST_N, CAUST_N], 'r16float', T.RENDER_ATTACHMENT | T.TEXTURE_BINDING);
   const shadowTex = tex([SHADOW_N, SHADOW_N], 'depth32float', T.RENDER_ATTACHMENT | T.TEXTURE_BINDING);
   const noiseTex = noiseTexture(device);
+  const seabedTex = tex([DM_N, DM_N], 'r8unorm', T.TEXTURE_BINDING | T.COPY_DST);
+  device.queue.writeTexture({ texture: seabedTex }, DEPTH_MAP, { bytesPerRow: DM_N }, [DM_N, DM_N]);
   const linSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const repSamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat' });
   const shSamp = device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' });
@@ -639,6 +656,7 @@ async function main() {
     { binding: 5, visibility: VF, texture: {} },
     { binding: 6, visibility: VF, texture: {} },
     { binding: 7, visibility: VF, sampler: {} },
+    { binding: 8, visibility: VF, texture: {} },
   ]);
   const frameLayout = L([{ binding: 0, visibility: VF, buffer: {} }]);
   const waterG1 = L([{ binding: 0, visibility: VF, texture: {} }, { binding: 1, visibility: VF, texture: { sampleType: 'depth' } }]);
@@ -691,7 +709,7 @@ async function main() {
   const BG = (layout, res) => device.createBindGroup({ layout, entries: res.map((r, i) => ({ binding: i, resource: r })) });
   const simViews = simTex.map((t) => t.createView());
   const caustView = caustTex.createView(), shadowView = shadowTex.createView(), noiseView = noiseTex.createView();
-  const g0 = simViews.map((sv) => BG(g0Layout, [{ buffer: frameBuf }, caustView, shadowView, linSamp, shSamp, sv, noiseView, repSamp]));
+  const g0 = simViews.map((sv) => BG(g0Layout, [{ buffer: frameBuf }, caustView, shadowView, linSamp, shSamp, sv, noiseView, repSamp, seabedTex.createView()]));
   const frameBG = BG(frameLayout, [{ buffer: frameBuf }]);
   const simBG = [0, 1].map((i) => BG(simLayout, [simViews[i], simViews[1 - i], { buffer: simUBO, size: SIM_BYTES }]));
 

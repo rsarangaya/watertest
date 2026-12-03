@@ -62,6 +62,7 @@ const WGSL_G0 = /* wgsl */`
 @group(0) @binding(5) var simTex: texture_2d<f32>;
 @group(0) @binding(6) var noiseTex: texture_2d<f32>;
 @group(0) @binding(7) var repSamp: sampler;
+@group(0) @binding(8) var depthMap: texture_2d<f32>;   // seabed depth, 0..63.75 m over the 960 m world (r8unorm)
 
 fn shadowAt(p: vec3f) -> f32 {
   let s = F.shadowMat * vec4f(p, 1.0);
@@ -277,8 +278,11 @@ const WGSL_WATER = WGSL_COMMON + WGSL_G0 + /* wgsl */`
 @group(1) @binding(1) var depthTex: texture_depth_2d;
 struct WOut { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) base: vec2f };
 
-// hurricane troughs level off about 8 m down so the sea never drops through the reef; identical above -2 m, so calm weather is unchanged
-fn troughFloor(h: f32) -> f32 { return select(h, -2.0 - 6.0 * tanh((-2.0 - h) / 6.0), h < -2.0); }
+// hurricane troughs level off before they reach the seabed (never lower than 75% of the local depth); identical above -0.4 L, so calm weather is unchanged
+fn troughFloor(h: f32, depth: f32) -> f32 {
+  let L = max(depth * 0.75, 0.8); let s = 0.4 * L;
+  return select(h, -s - (L - s) * tanh((-s - h) / (L - s)), h < -s);
+}
 fn displace(base: vec2f, spacing: f32) -> vec3f {
   var p = vec3f(base.x, 0.0, base.y);
   for (var i = 0; i < ${NWAVES}; i++) {
@@ -289,7 +293,7 @@ fn displace(base: vec2f, spacing: f32) -> vec3f {
     p.x -= A.x * c; p.z -= A.y * c;
     p.y += A.w * sin(ph) * fade;
   }
-  p.y = troughFloor(p.y);
+  p.y = troughFloor(p.y, textureSampleLevel(depthMap, linSamp, (base + vec2f(480.0)) / 960.0, 0.0).x * 63.75);
   let suv = (base - F.simOrigin) / SIM_SIZE;
   if (all(suv > vec2f(0.0)) && all(suv < vec2f(1.0))) { p.y += textureSampleLevel(simTex, linSamp, suv, 0.0).x; }
   return p;
