@@ -117,6 +117,7 @@
       <button class="menuBtn" id="mNew" disabled>Loading…</button>
       <button class="menuBtn" id="mLoad" disabled>Load Game</button>
       <button class="menuBtn" id="mSettings">Settings</button>
+      <button class="menuBtn ohno" id="mChange" style="display:none">Choose another beast</button>
       <button class="menuBtn ohno" id="mSwitch" style="display:none">Switch to Sea</button>
       <button class="menuBtn" id="mExit">Exit</button>
       <details><summary>How to play</summary>
@@ -144,6 +145,16 @@
       <button class="menuBtn" id="mSea">Sea<small>the harbour, the tsunami and the deep</small></button>
       <button class="menuBtn" id="mLand">Land<small>a monster comes ashore</small></button>
       <button class="menuBtn" id="mModeBack">Back</button>
+    </div>
+    <div id="beastMenu" class="ohno" style="display:none">
+      <div style="letter-spacing:.3em;opacity:.7;margin-bottom:8px">CHOOSE YOUR BEAST</div>
+      <button class="menuBtn beast" data-beast="fenrir">Fenrir<small>the wolf that charges</small></button>
+      <button class="menuBtn beast" data-beast="cerberus">Cerberus<small>three heads</small></button>
+      <button class="menuBtn beast" data-beast="surtr">Surtr<small>the fire giant</small></button>
+      <button class="menuBtn beast" data-beast="balor">Balor<small>the evil eye</small></button>
+      <button class="menuBtn beast" data-beast="behemoth">Behemoth<small>smasher of rocks</small></button>
+      <button class="menuBtn beast" data-beast="gashadokuro">Gashadokuro<small>the skeleton of the dead</small></button>
+      <button class="menuBtn" id="mBeastBack">Back</button>
     </div>
     <div id="pauseMenu" class="rawr" style="display:none">
       <div style="letter-spacing:.3em;opacity:.7;margin-bottom:8px">PAUSED</div>
@@ -174,10 +185,11 @@
 // the calm game is the default; rawr/ sets RAWR_MODE to bring in the monsters
 const OHNO = !!window.OHNO_MODE;                 // rawr/ohno: the boss version plus the coastal city and the tsunami
 const RAWR = !!window.RAWR_MODE || OHNO;
-const LANDMAP = OHNO && !!window.LAND_MODE;                // rawr/ohno/?land: no sea at all, a flat land arena for the land boss fight (the loader page sets LAND_MODE)
+const LANDBOSS = (OHNO && window.LAND_BOSS) || '';
+const LANDMAP = OHNO && !!window.LAND_BOSS;                // rawr/ohno/?land: no sea at all, a flat land arena for the land boss fight (the loader page sets LAND_MODE)
 if (RAWR) document.title = 'Haj Vacay On Roids — WebGPU underwater exploration';
 document.body.classList.add(RAWR ? 'rawr' : 'calm');
-if (OHNO) { document.body.classList.add('ohno'); document.title = LANDMAP ? 'Haj Vacay: Oh No — Land' : 'Haj Vacay: Oh No — WebGPU tsunami'; }
+if (OHNO) { document.body.classList.add('ohno'); document.title = LANDMAP ? 'Haj Vacay: Oh No — ' + LANDBOSS.charAt(0).toUpperCase() + LANDBOSS.slice(1) : 'Haj Vacay: Oh No — WebGPU tsunami'; }
 </script>
 <script src="shaders.js"></script>
 <script src="settings.js"></script>
@@ -192,7 +204,7 @@ if (OHNO) { document.body.classList.add('ohno'); document.title = LANDMAP ? 'Haj
 <script src="myths.js"></script>
 <script src="legends.js"></script>
 <script src="menu.js"></script>
-<script src="kaiju.js"></script>
+<script src="landbosses.js"></script>
 <script src="twists.js"></script>
 <script src="traffic.js"></script>
 <script src="main.js"></script>

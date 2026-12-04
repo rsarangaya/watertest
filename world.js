@@ -198,7 +198,7 @@ function terrainMesh(cx, cz, N) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
     const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
     let col = [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)];
-    if (LANDMAP) { const gr = smooth(0.35, 0.65, fbm(x * 0.02, z * 0.02, 3)); col = [lerp(0.72, 0.32, gr), lerp(0.56, 0.78, gr), lerp(0.36, 0.22, gr)]; }          // patches of dry earth and grass
+    if (LANDMAP) col = LAND_BOSSES[LANDBOSS].ground(smooth(0.35, 0.65, fbm(x * 0.02, z * 0.02, 3)));          // the arena's ground colour comes from the creature
     const cc = OHNO ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
     const sdc = OHNO ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
     if (cp > 0) col = col.map((c, i) => lerp(c, [0.62, 0.62, 0.64][i] * k, cp));
@@ -584,15 +584,10 @@ function buildWorld() {
   DETAIL = 0.4; FAR = true;
   for (const [name, m] of Object.entries(props())) if (!name.startsWith('w_') && !['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'cthGlow', 'krBody', 'krSeg', 'plank', 'dolphin', 'whale', 'gull', 'crab', 'angler', 'isle', 'aspHead', 'aspFlipper', 'bakHead', 'bakSeg', 'scHead', 'scSeg', 'siren', 'cetCrown', 'tiaBody', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
   DETAIL = 0.7; FAR = false;
-  if (LANDMAP) {                                              // a bare arena: just ground and some boulders to take cover behind or climb
-    const Rl = mulberry(909), boxes = [];
-    if (typeof kaijuMeshes === 'function') kaijuMeshes(meshes);
-    for (let k = 0; k < 34; k++) {
-      const a = Rl() * 6.283, d = 45 + Math.sqrt(Rl()) * 330, x = Math.cos(a) * d, z = Math.sin(a) * d, r = 5 + Rl() * 9, y = floorY(x, z);
-      statics.push({ mesh: 'rock' + Math.floor(Rl() * 3), chunk: chunkKey(x, z), data: inst([x, y + r * 0.2, z], r * 1.15, Rl() * 6.28, 0, 0, 0, [0.9, 0.88, 0.84], 0, MAT.ROCK) });
-      const s = r * 0.8; boxes.push([x - s, z - s, x + s, z + s, y - 1, y + r * 0.8]);
-    }
-    return { meshes, statics, colliders, relics: [], inst, wreckPos: [0, 0, 0], boxes, bigChunks: {}, buildings: [] };
+  if (LANDMAP) {                                              // the land arena: ground, plus whatever the chosen creature's fight needs (boulders, standing stones, pillars)
+    landBossMeshes(meshes);
+    const arena = landArena(inst, statics, chunkKey);
+    return { meshes, statics, colliders, relics: [], inst, wreckPos: [0, 0, 0], boxes: arena.boxes, boulders: arena.boulders, bigChunks: {}, buildings: [] };
   }
 
   const pick = (a) => a[Math.floor(R() * a.length)];

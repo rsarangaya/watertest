@@ -44,7 +44,7 @@ function loopPos(p) {
 
 function updateTraffic(dt) {
   if (!OHNO || LANDMAP || !W3D || !started) return;
-  const warn = TSU.state === 'warning' || TSU.state === 'running' || KAIJU.state === 'fight';
+  const warn = TSU.state === 'warning' || TSU.state === 'running' || LANDFIGHT;
   const flood = (x, z) => (TSU.state === 'running' ? tsunamiAt(x, z) - CITY.h : 0);
   const swept = (o, x, z, dt2, spin) => {                                       // carried along by the flood, then gone
     o.state = 'swept'; o.swept += dt2;

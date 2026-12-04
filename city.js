@@ -214,6 +214,5 @@ function buildCity(inst, meshes, statics) {
     pm.box([0, 1.68, 0], [0.12, 0, 0], [0, 0.13, 0], [0, 0, 0.12], [0.95, 0.75, 0.6]);
     meshes.person = pm;
   }
-  if (typeof kaijuMeshes === 'function') kaijuMeshes(meshes);
   return { boxes, bigChunks, buildings: blds };
 }
