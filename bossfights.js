@@ -25,13 +25,15 @@ function fighterMeshes() {
 const ffBeastList = () => LEGENDS.filter((L) => L.land && L.state === 'fight' && !(L.emerge > 0));
 let ffSparks = 0;
 Object.assign(MT_HOOKS, {
-  ground: (x, z) => floorY(x, z),
+  ground: (x, z) => { let g = floorY(x, z); for (const f of FF_LAIRS) { if (x < f.x0 || z < f.z0 || x >= f.x0 + f.n * f.c || z >= f.z0 + f.m * f.c || f.L.lairGone) continue; const h = f.h[((z - f.z0) / f.c | 0) * f.n + ((x - f.x0) / f.c | 0)]; if (h > g) g = h; } return g; },
   solid: (x, z, y0, y1, rad) => {
-    for (const bd of (W3D.boulders || [])) {                                    // a boulder is round and a standing stone is square; the lairs' stepped boxes are not solid at all
-      if (!bd.alive) continue; const b = bd.box, tall = (b[5] - b[4]) > (b[2] - b[0]) * 3;
-      if (y1 <= b[4] || y0 >= b[5]) continue;
-      if (tall ? (x + rad > b[0] && x - rad < b[2] && z + rad > b[1] && z - rad < b[3]) : Math.hypot(x - bd.x, z - bd.z) < (b[2] - b[0]) * 0.46 + rad) return true;
+    for (const bd of (W3D.boulders || [])) {                                    // a boulder is the ellipsoid you see; a standing stone is a square pillar
+      if (!bd.alive) continue; const b = bd.box;
+      if ((b[5] - b[4]) > (b[2] - b[0]) * 3) { if (y1 > b[4] && y0 < b[5] && x + rad > b[0] && x - rad < b[2] && z + rad > b[1] && z - rad < b[3]) return true; continue; }
+      const sc = bd.data[3], cy = bd.data[1], ys = Math.min(Math.max(cy, y0), y1), q = (ys - cy) / (0.75 * sc);
+      if (Math.abs(q) < 1 && Math.hypot(x - bd.x, z - bd.z) < sc * 0.95 * Math.sqrt(1 - q * q) + rad) return true;
     }
+    for (const g of FF_GRAVES) if (y1 > g.y0 && y0 < g.y1 && x + rad > g.x - g.hw && x - rad < g.x + g.hw && z + rad > g.z - g.hw && z - rad < g.z + g.hw) return true;      // grave markers and other stones with no box of their own
     return false;
   },
   sfx: (vol, freq, dur) => { if (Sound.ctx) Sound.tone(Math.min(4000, Math.max(60, freq)), Math.min(0.5, vol * 0.4), Math.min(1.5, dur)); },
@@ -60,8 +62,64 @@ Object.assign(MT_HOOKS, {
   },
 });
 
+// ---------------------------------------------------------------- the lairs: a height map of each lair's own mesh, so you stand on the mound you see
+const FF_LAIRS = [], FF_GRAVES = [];
+function ffBuildTerrain() {
+  FF_LAIRS.length = 0; FF_GRAVES.length = 0;
+  const C = 1.5;
+  for (const id in LAND_BOSSES) {
+    const cfg = LAND_BOSSES[id], L = LEGENDS.find((l) => l.land && l.id === id), hm = cfg.home; if (!L || !cfg.lairMeshes) continue;
+    const y0 = floorY(hm.x, hm.z), yaw = Math.atan2(-hm.x, -hm.z), sy = Math.sin(yaw), cy = Math.cos(yaw), tris = [];
+    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (const [name] of cfg.lairMeshes) {
+      const m = W3D.meshes[name]; if (!m) continue; const P_ = m.p, V = [];
+      for (let i = 0; i < P_.length; i += 3) { const x = P_[i], y = P_[i + 1], z = P_[i + 2], w = [hm.x + cy * x + sy * z, y0 + y, hm.z - sy * x + cy * z]; V.push(w); minX = Math.min(minX, w[0]); maxX = Math.max(maxX, w[0]); minZ = Math.min(minZ, w[2]); maxZ = Math.max(maxZ, w[2]); }
+      for (let i = 0; i < m.i.length; i += 3) tris.push([V[m.i[i]], V[m.i[i + 1]], V[m.i[i + 2]]]);
+    }
+    if (!tris.length) continue;
+    const n = Math.ceil((maxX - minX) / C) + 1, mm = Math.ceil((maxZ - minZ) / C) + 1, h = new Float32Array(n * mm).fill(-1e9);
+    for (const [A, B, D] of tris) {                                                // the highest point of the mesh over each cell
+      const bx0 = Math.max(0, Math.floor((Math.min(A[0], B[0], D[0]) - minX) / C)), bx1 = Math.min(n - 1, Math.floor((Math.max(A[0], B[0], D[0]) - minX) / C));
+      const bz0 = Math.max(0, Math.floor((Math.min(A[2], B[2], D[2]) - minZ) / C)), bz1 = Math.min(mm - 1, Math.floor((Math.max(A[2], B[2], D[2]) - minZ) / C));
+      const den = (B[2] - D[2]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[2] - D[2]); if (Math.abs(den) < 1e-9) { for (const p of [A, B, D]) { const ix = Math.floor((p[0] - minX) / C), iz = Math.floor((p[2] - minZ) / C); if (ix >= 0 && iz >= 0 && ix < n && iz < mm) h[iz * n + ix] = Math.max(h[iz * n + ix], p[1]); } continue; }
+      for (let iz = bz0; iz <= bz1; iz++) for (let ix = bx0; ix <= bx1; ix++) {
+        const px = minX + (ix + 0.5) * C, pz = minZ + (iz + 0.5) * C;
+        const l1 = ((B[2] - D[2]) * (px - D[0]) + (D[0] - B[0]) * (pz - D[2])) / den, l2 = ((D[2] - A[2]) * (px - D[0]) + (A[0] - D[0]) * (pz - D[2])) / den, l3 = 1 - l1 - l2, e = -0.02;
+        if (l1 < e || l2 < e || l3 < e) continue;
+        const y = l1 * A[1] + l2 * B[1] + l3 * D[1]; if (y > h[iz * n + ix]) h[iz * n + ix] = y;
+      }
+    }
+    FF_LAIRS.push({ L, x0: minX, z0: minZ, c: C, n, m: mm, h });
+  }
+  const own = new Set((W3D.boulders || []).map((b) => b.data));
+  for (const st of W3D.statics) if (st.mesh === 'monolith' && !own.has(st.data)) { const d = st.data; FF_GRAVES.push({ x: d[0], z: d[2], y0: d[1] - 1, y1: d[1] + d[3] * 0.95, hw: d[3] * 0.13 }); }
+}
+
+// ---------------------------------------------------------------- the beasts are solid: spheres in their own local coordinates (scaled by k), on the parts that hit() already describes
+const FF_BODIES = {
+  cerberus: [[0, 19, 2, 11], [0, 8, 2, 9], [0, 19, -9, 9], [0, 17, 12, 8]],
+  surtr: [[7, 12, 2, 7], [-7, 12, 2, 7], [0, 30, 2, 9], [0, 47, 7, 10]],
+  balor: [[7, 12, 2, 7], [-7, 12, 2, 7], [0, 30, 2, 9], [0, 44, 5, 10]],
+  gashadokuro: [[7, 12, 2, 7], [-7, 12, 2, 7], [0, 30, 2, 9], [0, 46, 6, 12]],
+  garuda: [[0, 22, 2, 12], [0, 8, 0, 8], [0, 33, 18, 7]],
+  medusa: [[0, 16, 0, 12], [0, 36, 3, 10], [0, 47, 6, 7]],
+  tarasque: [[0, 12, 2, 13], [0, 10, -14, 10], [0, 24, 31, 8]],
+};
+function ffBodyPush() {
+  for (const L of ffBeastList()) for (const [lx, ly, lz, r] of (FF_BODIES[L.id] || [])) {
+    const k = L.k || 1, c = L.at(lx, ly, lz), R = r * k + 0.7, px = MT.P.x, py = MT.P.y + 1, pz = MT.P.z;
+    const dx = px - c[0], dy = py - c[1], dz = pz - c[2], d = Math.hypot(dx, dy, dz);
+    if (d >= R) continue;
+    const n = d > 1e-4 ? [dx / d, dy / d, dz / d] : [0, 1, 0], push = R - d;
+    MT.P.x += n[0] * push; MT.P.y += n[1] * push; MT.P.z += n[2] * push;
+    const vn = MT.P.vx * n[0] + MT.P.vy * n[1] + MT.P.vz * n[2];
+    if (vn < 0) { MT.P.vx -= n[0] * vn; MT.P.vy -= n[1] * vn; MT.P.vz -= n[2] * vn; }
+  }
+}
+
 // ---------------------------------------------------------------- starting and running a fight
 function startFighter() {
+  if (!FF_LAIRS.length) ffBuildTerrain();
   FFON = true; F.kind = FF_PICK.kind; F.lastPos = null; F.held.clear(); F.popupText = '';
   MT.init(F.kind, [P.pos[0], P.pos[1] - 1.55, P.pos[2]], P.yaw);
   ffHudBuild();
@@ -88,6 +146,7 @@ function updateFighter(dt) {
   }
   P.yaw = MT.advance(dt, { yaw: P.yaw, pitch: P.pitch, held, pressed: pressedNow, released });
   ffIn.m0p = ffIn.m1p = ffIn.m0r = ffIn.m1r = false;
+  ffBodyPush(); ffBodyPush();                                                   // twice: two parts can overlap
   P.pos = [MT.P.x, MT.P.y + 1.55, MT.P.z]; P.vel = [0, 0, 0]; F.lastPos = [...P.pos];
   F.view = MT.camera(dt, simTime);
   const pop = MT.popup;                                                         // "PARRY!", "HORIZON CUT" ...
