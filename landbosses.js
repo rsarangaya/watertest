@@ -1,17 +1,15 @@
-// The land fights (Oh No, "Land" game): six creatures from myth, each with its own arena and its own way to be beaten.
-//   Fenrir      a wolf that charges: lure the charge into the boulders and it is stunned
-//   Cerberus    three heads, each killed on its own; they bite, breathe fire, spit and howl
-//   Surtr       a fire giant: sword slams, meteors and lava eruptions; the heart opens when the sword sticks
-//   Balor       a giant with one deadly eye: shoot it while it is open, hide behind the standing stones from its gaze
-//   Behemoth    a colossal beast that smashes the boulders you hide behind and throws them
-//   Gashadokuro a giant skeleton that collapses into bones and rises again
-// All six live on one open land map (rawr/ohno/?land), each asleep at its own lair: walk up to one and it wakes. They run on the same boss engine as the sea legends (legend() in legends.js).
+// The land fights (Oh No, "Land" game): creatures from myth, each asleep at its own lair on one open map, each with its own way to be beaten.
+//   Cerberus    three heads with their own health: bite, fire, venom, howl
+//   Surtr       a fire giant: sword slams, meteors, lava; his sword sticks in the ground and exposes his heart
+//   Balor       a giant with a deadly eye that opens: hide behind the stones, shoot the eye
+//   Gashadokuro a skeleton that collapses and rises again twice; curse orbs and fist smashes
+//   (Garuda, Medusa and Tarasque live in landbeasts.js)
 'use strict';
 
 let LANDFIGHT = false, landT = 0, LAND_WON = false;                  // true in a Land game; landT counts the quiet before the creature arrives
 const landSpawn = () => [0, groundEye(0, 99, 0), 0];
-const LAND_HOMES = (() => { const o = {}; ['fenrir', 'cerberus', 'surtr', 'behemoth', 'gashadokuro', 'balor'].forEach((id, i) => { const a = i * Math.PI / 3; o[id] = { x: Math.round(Math.sin(a) * 540), z: Math.round(Math.cos(a) * 540) }; }); return o; })();   // six lairs round the edge of the map, 60 degrees apart
-const LAND_NAMES = { fenrir: 'FENRIR', cerberus: 'CERBERUS', surtr: 'SURTR', balor: 'BALOR', behemoth: 'BEHEMOTH', gashadokuro: 'GASHADOKURO' };
+const LAND_HOMES = (() => { const o = {}; ['cerberus', 'surtr', 'garuda', 'gashadokuro', 'medusa', 'balor', 'tarasque'].forEach((id, i) => { const a = i * Math.PI * 2 / 7; o[id] = { x: Math.round(Math.sin(a) * 540), z: Math.round(Math.cos(a) * 540) }; }); return o; })();   // seven lairs round the edge of the map, evenly spaced
+const LAND_NAMES = { cerberus: 'CERBERUS', surtr: 'SURTR', balor: 'BALOR', gashadokuro: 'GASHADOKURO', garuda: 'GARUDA', medusa: 'MEDUSA', tarasque: 'TARASQUE' };
 
 // the land arena has no sea: every sea monster is already "beaten" so none of them wakes
 function landDisableSea() {
@@ -22,12 +20,12 @@ function startLandFight() {
   LANDFIGHT = true; landT = 0;
   P.pos = landSpawn(); P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = 0.05; P.air = 100;
   const lbl = document.getElementById('airLbl'); if (lbl) lbl.textContent = 'HEALTH';
-  toast('<b class="warn">LAND</b><br><span>Six beasts sleep at the edges of this land. Walk up to one to wake it. Tab lists them, Q marks them.</span>', 8);
+  toast('<b class="warn">LAND</b><br><span>Seven beasts sleep at the edges of this land. Walk up to one to wake it. Tab lists them, Q marks them.</span>', 8);
 }
 function updateLandFight(dt) {
   if (!OHNO || !LANDFIGHT || !started) return;
   landT += dt;
-  if (!LAND_WON && LEGENDS.filter((L) => L.land).every((L) => L.state === 'dead' || L.state === 'dying')) { LAND_WON = true; toast('<b class="gold">All six beasts are dead</b><br><span>The land is yours</span>', 9); }
+  if (!LAND_WON && LEGENDS.filter((L) => L.land).every((L) => L.state === 'dead' || L.state === 'dying')) { LAND_WON = true; toast('<b class="gold">All seven beasts are dead</b><br><span>The land is yours</span>', 9); }
 }
 
 // ---------------------------------------------------------------- toolkit shared by every fight
@@ -73,7 +71,13 @@ const LB = {
       if (z.t > z.delay + Math.max(0.4, z.stay)) L.zones.splice(i, 1);
     }
   },
+  halo(L, inst, push) {                            // a ring of glowing blades behind the head, slowly turning: it makes the silhouette unmistakable
+    const hl = (LAND_BOSSES[L.id] || {}).halo; if (!hl || (L.state !== 'fight' && L.state !== 'dying') || (L.balled && L.balled())) return;
+    const k = L.k || 1, c = L.at(hl.p[0], hl.p[1], hl.p[2]), f = [Math.sin(L.yaw), 0, Math.cos(L.yaw)], u = [f[2], 0, -f[0]], up = L.state === 'dying' ? 0.3 : 1;
+    for (let i = 0; i < hl.n; i++) { const a = i / hl.n * 6.2832 + simTime * 0.35, d = V3.norm([u[0] * Math.cos(a), Math.sin(a) * up, u[2] * Math.cos(a)]), len = hl.len * k * (0.75 + 0.25 * Math.sin(simTime * 3 + i * 1.7)); fxAt(inst, push, 'w_spike', V3.add(V3.add(c, V3.scl(f, -hl.back * k)), V3.scl(d, hl.r * k)), len, V3.norm(V3.add(d, V3.scl(f, -0.15))), hl.col, 2.4); }
+  },
   drawFx(L, inst, push) {
+    LB.halo(L, inst, push);
     for (const q of L.rings) for (let i = 0; i < 28; i++) {
       const a = i / 28 * Math.PI * 2, x = q.x + Math.cos(a) * q.r, z = q.z + Math.sin(a) * q.r;
       push('orb', inst([x, floorY(x, z) + 0.8, z], 1.5, 0, 0, 0, 0, q.col, 0, MAT.RELIC, 1.3));
@@ -97,16 +101,16 @@ const LB = {
 
 LB.ambient = function (L, dt) {                      // each beast leaks its own menace: frost, embers, fire, wisps, dust
   const r = Math.random, p = (a, b, c, col, n = 1) => spark([a, b, c], col, n);
-  if (L.id === 'fenrir') { if (r() < dt * 9) { const m = L.hpt(0, -1, 12); p(m[0], m[1], m[2], [0.85, 0.93, 1.0]); } }
-  else if (L.id === 'cerberus') { if (r() < dt * 12) { const b = L.at((r() - 0.5) * 14, 26, (r() - 0.5) * 20); p(b[0], b[1], b[2], [1.0, 0.4, 0.08]); } }
+  if (L.ambientFx) L.ambientFx(dt, r, p);
+  if (L.id === 'cerberus') { if (r() < dt * 12) { const b = L.at((r() - 0.5) * 14, 26, (r() - 0.5) * 20); p(b[0], b[1], b[2], [1.0, 0.4, 0.08]); } }
   else if (L.id === 'surtr') { if (r() < dt * 22) { const b = L.at((r() - 0.5) * 24, 20 + r() * 40, (r() - 0.3) * 14); p(b[0], b[1], b[2], [1.0, 0.45, 0.1]); } }
   else if (L.id === 'balor') { if (r() < dt * 8) { const e = L.eyePos(); p(e[0] + (r() - 0.5) * 6, e[1] + r() * 5, e[2] + (r() - 0.5) * 6, [0.7, 0.3, 1.0]); } }
-  else if (L.id === 'behemoth') { if (L.mode === 'charge' || L.mode === 'walk') for (const s of [-1, 1]) if (r() < dt * 7) { const f = L.at(s * 6.5, 0, 9); p(f[0], f[1] + 1, f[2], [0.7, 0.62, 0.45]); } }
   else if (L.id === 'gashadokuro') { if (r() < dt * 10) { const e = L.at((r() - 0.5) * 8, 64, 21); p(e[0], e[1], e[2], [0.55, 0.9, 0.5]); } }
 };
 function lairDraw(L, inst, push) {                  // the parts of a lair that move or glow: the portal, the chains, the ruin it leaves
   const h = L.home, y = floorY(h.x, h.z), yaw = Math.atan2(-h.x, -h.z), cfg = LAND_BOSSES[L.id];
   if (L.lairGone && cfg.ruin) push(L.id + 'Ruin', inst([h.x, y, h.z], 1, yaw, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK));
+  if (cfg.lairFx) cfg.lairFx(L, inst, push, h, y, yaw);
   if (L.id === 'cerberus') {
     const open = L.state === 'waiting' ? 0.25 : L.emerge > 0 ? Math.min(1, L.emergeT / 1.5) : Math.max(0, 1 - (L.t - 0) / 6);
     if (open > 0.02) push('cerberusPortal', inst([h.x, y + 50, h.z], 0.6 + 0.4 * open + Math.sin(simTime * 3) * 0.02, yaw, 0, 0, 0, [1, 0.5 + 0.4 * open, 0.1], simTime, MAT.RELIC, 0.5 + 1.8 * open));
@@ -206,158 +210,6 @@ function quadDraw(L, pre, inst, push, o) {
 
 const LAND_BOSSES = {};                            // per creature: intro line, arena colours, props, mesh builder
 
-// ================================================================ FENRIR
-LAND_BOSSES.fenrir = {
-  intro: 'A wolf the size of a hill. Dodge the charge so it hits a boulder: stunned, its head is open.',
-  ground: (gr) => [lerp(1.35, 1.7, gr), lerp(1.7, 2.0, gr), lerp(2.6, 3.0, gr)], boulder: [0.8, 0.9, 1.05],
-  meshes(m) {
-    const fur = [0.2, 0.21, 0.24], pale = [0.45, 0.47, 0.5], dark = [0.06, 0.06, 0.08], ivory = [0.9, 0.88, 0.8];
-    const body = new Mesh();
-    body.tube([[0, 17, -12], [0, 19, -4], [0, 21, 5], [0, 21.5, 11], [0, 24.5, 15]], [6, 7.6, 7.6, 6.4, 4.4], 12, fur);
-    body.ellipsoid([0, 18, 6], [7.4, 7, 6.2], fur, 12, 9); body.ellipsoid([0, 17.5, -9], [6.6, 6.4, 6.6], fur, 12, 9);
-    for (let i = 0; i < 9; i++) body.fin([[0, 21 + (i < 4 ? i * 0.3 : 0), 11 - i * 2.8], [0, 27.5 - i * 0.4, 8.6 - i * 2.8], [0, 21, 6.6 - i * 2.8]], pale);
-    const tail = new Mesh(); tail.tube([[0, 0, 0], [0, 2, -8], [0, 0, -16], [0, -3, -22]], [2.8, 2.6, 1.6, 0.2], 8, fur);
-    const head = new Mesh();
-    head.ellipsoid([0, 0, 3.5], [3.9, 3.5, 5], fur, 12, 9); head.ellipsoid([0, -0.9, 8.5], [2.3, 2, 5], fur, 10, 8); head.ellipsoid([0, -2.4, 8], [2, 0.9, 5], dark, 10, 6);
-    for (const s of [-1, 1]) {
-      head.tube([[s * 2, 3, 2], [s * 2.6, 6.8, 0.6]], [1.5, 0.05], 5, fur);
-      for (let k = 0; k < 4; k++) { head.tube([[s * 1.2, -1.1, 12 - k * 1.5], [s * 1.2, -3.6, 12.2 - k * 1.5]], [0.5, 0.03], 4, ivory); head.tube([[s * 1.3, -1.8, 11.5 - k * 1.5], [s * 1.3, 0.2, 11.6 - k * 1.5]], [0.4, 0.03], 4, ivory); }
-    }
-    Object.assign(m, { fBody: body, fTail: tail, fHead: head }); quadLegs(m, 'f', 18.5, 3.4, fur, dark);
-  },
-};
-const FENRIR = landBoss({
-  id: 'fenrir', name: 'Fenrir', title: 'FENRIR', line: 'The wolf that swallows the sun. Dodge its charge into a boulder, then shoot its head.', win: 'Fenrir falls', sub: 'The chain holds no more', max: 150, status: 'slow',
-  lockDir: 0, leapFrom: null, leapTo: null,
-  start() { this.reset(); this.mode = 'stalk'; this.wait = 3; this.orbit = Math.random() * 6; },
-  hpt(lx, ly, lz) { const cp = Math.cos(this.headPitch), sp = Math.sin(this.headPitch); return this.at(lx, 24.5 + cp * ly + sp * lz, 15 - sp * ly + cp * lz); },
-  update(dt) {
-    const [dx, dz, dist] = this.toPlayer(), want = Math.atan2(dx, dz), hard = this.hp < 60;
-    this.mt += dt; this.stun = Math.max(0, this.stun - dt);
-    let speed = 0;
-    if (this.mode === 'stalk') {                      // circle at a distance, always facing you
-      this.orbit += dt * 0.5; const gx = P.pos[0] + Math.cos(this.orbit) * 80, gz = P.pos[2] + Math.sin(this.orbit) * 80;
-      const gl = Math.atan2(gx - this.x, gz - this.z); LB.turn(this, dist < 55 ? want : gl, 2.5, dt); speed = dist < 55 ? 6 : 17; LB.move(this, speed, dt);
-      if ((this.wait -= dt) <= 0) { const r = Math.random(); this.mode = r < 0.5 ? 'windup' : r < 0.75 && dist < 170 ? 'pounce' : 'howl'; this.mt = 0; this.lockDir = want; roar(this.mode === 'howl' ? 30 : 70, 1.4, 0.3); if (this.mode === 'pounce') { this.leapFrom = [this.x, this.z]; this.leapTo = [P.pos[0], P.pos[2]]; } }
-    } else if (this.mode === 'windup') {              // crouches and fixes its eyes on you, then runs in a straight line
-      this.crouch = Math.min(1, this.mt / 0.8); LB.turn(this, this.lockDir, 5, dt);
-      if (this.mt > (hard ? 0.8 : 1.15)) { this.mode = 'charge'; this.mt = 0; this.crouch = 0; this.lockDir = this.yaw; Sound.play(0.5, 200, 1); }
-    } else if (this.mode === 'charge') {
-      speed = hard ? 50 : 42; LB.move(this, speed, dt, this.lockDir);
-      const bd = LB.boulderHit(this.x, this.z, 7);
-      if (bd) { LB.crush(bd); this.mode = 'crash'; this.mt = 0; this.stun = 3.6; CT.shake = 1.6; roar(25, 2, 0.5); toast('<span class="gold">It smashed into the rocks: shoot its head!</span>', 2.5); }
-      else if (dist < 9 && !LB.airborne() && damagePlayer(26, this.at(0, 4, 8), 'stun')) P.vel = V3.add(P.vel, V3.scl(V3.norm([Math.sin(this.lockDir), 0.3, Math.cos(this.lockDir)]), 14));
-      else if (this.mt > 2.4 || Math.hypot(this.x, this.z) > 440) { this.mode = 'recover'; this.mt = 0; }
-    } else if (this.mode === 'crash') {
-      this.crouch = 0.5; if (this.mt > 3.6) { this.mode = 'stalk'; this.mt = 0; this.wait = 2.5; this.crouch = 0; }
-    } else if (this.mode === 'recover') {
-      LB.turn(this, want, 3, dt); speed = 8; LB.move(this, speed, dt); if (this.mt > 1.4) { this.mode = 'stalk'; this.mt = 0; this.wait = hard ? 1.5 : 2.5; }
-    } else if (this.mode === 'howl') {                // a howl that sends a frost wave across the ground
-      this.headPitch = 0.7; LB.turn(this, want, 3, dt);
-      if (this.mt > 1.1 && !this.howled) { this.howled = true; LB.ring(this, this.x, this.z, 42, 100, 12, 'slow', [0.7, 0.9, 1.0]); CT.shake = 1; roar(35, 1.8, 0.4); }
-      if (this.mt > 1.9) { this.mode = 'stalk'; this.mt = 0; this.wait = 2.5; this.howled = false; this.headPitch = 0; }
-    } else if (this.mode === 'pounce') {              // leaps over you and lands with a shockwave
-      this.crouch = this.mt < 0.6 ? this.mt / 0.6 : 0;
-      if (this.mt > 0.6) {
-        const u = Math.min(1, (this.mt - 0.6) / 1.4); this.x = lerp(this.leapFrom[0], this.leapTo[0], u); this.z = lerp(this.leapFrom[1], this.leapTo[1], u);
-        this.y = Math.max(floorY(this.x, this.z), -3) + Math.sin(u * Math.PI) * 24; this.yaw = Math.atan2(this.leapTo[0] - this.leapFrom[0], this.leapTo[1] - this.leapFrom[1]);
-        if (u >= 1) { LB.ring(this, this.x, this.z, 38, 70, 20, 'stun'); CT.shake = 1.6; roar(28, 1.5, 0.4); spark([this.x, this.y + 2, this.z], [0.8, 0.8, 0.9], 40); this.mode = 'stalk'; this.mt = 0; this.wait = 2.5; }
-      }
-    }
-    if (this.mode !== 'pounce') LB.groundTo(this, dt);
-    this.phase += speed * dt / 7;
-    LB.tick(this, dt);
-    CT.shake = Math.max(CT.shake, Math.min(0.45, 8 / Math.max(dist, 10)) * (speed > 10 ? 1 : 0.15));
-  },
-  hit(p) {
-    const m = this.stun > 0 ? 3 : 1;
-    if (near3(p, this.hpt(0, 1, 5.5), 7)) { legendHurt(this, 3 * m, p); return true; }
-    if (near3(p, this.at(0, 23, 11), 6)) { legendHurt(this, 0.8, p); return true; }
-    return lbHit(this, p, this.at(0, 19, 0), 11, 0.3 * m, true);
-  },
-  tip() { return this.stun > 0 ? 'STUNNED: shoot its head now!' : this.mode === 'windup' ? 'It is lining up a charge: step aside, near a boulder' : this.mode === 'charge' ? 'DODGE' : this.mode === 'howl' ? 'Frost wave: jump it' : 'Make it charge into a boulder to stun it'; },
-  draw(inst, push) {
-    quadDraw(this, 'f', inst, push, { legX: 5, fy: 18, fz: 8, hy: 17, hz: -9, tailY: 19, tailZ: -14 });
-    push('fHead', inst(this.hpt(0, 0, 0), this.k, this.yaw, this.headPitch - this.tilt, this.roll, 0, this.flashTint(), 0, MAT.CREATURE, 0.05));
-    for (const s of [-1, 1]) push('orb', inst(this.hpt(s * 2.1, 1.3, 6), 0.9, 0, 0, 0, 0, this.mode === 'windup' || this.mode === 'charge' ? [1.0, 0.85, 0.2] : [0.9, 0.2, 0.1], 0, MAT.RELIC, 2.6));
-    LB.drawFx(this, inst, push);
-  },
-  dying(dt) { this.roll = Math.min(1.5, Math.pow(this.t / 3.5, 2) * 1.5); this.mode = 'crash'; this.rings = []; if (Math.random() < dt * 14) spark(this.at(0, 15, 0), [0.7, 0.8, 1], 6); },
-});
-
-// ================================================================ BEHEMOTH
-LAND_BOSSES.behemoth = {
-  intro: 'The beast of the earth. It smashes the rocks you hide behind. When it rears, shoot its belly.',
-  ground: (gr) => [lerp(0.95, 0.6, gr), lerp(0.8, 0.95, gr), lerp(0.45, 0.3, gr)], boulder: [0.85, 0.75, 0.6], rocks: 44,
-  meshes(m) {
-    const hide = [0.34, 0.29, 0.25], dark = [0.12, 0.1, 0.09], ivory = [0.88, 0.84, 0.7], belly = [0.5, 0.42, 0.34];
-    const body = new Mesh();
-    body.tube([[0, 20, -15], [0, 23, -5], [0, 25, 7], [0, 24, 16]], [9, 11.5, 11.5, 9], 14, hide);
-    body.ellipsoid([0, 17, 2], [9.5, 8, 13], belly, 14, 9); body.ellipsoid([0, 31, 1], [6.5, 5, 8], hide, 12, 8);
-    const tail = new Mesh(); tail.tube([[0, 0, 0], [0, -1, -6], [0, -4, -11]], [3, 2, 0.6], 8, hide);
-    const head = new Mesh();
-    head.ellipsoid([0, 0, 6], [6.2, 5.6, 8], hide, 14, 10); head.ellipsoid([0, -2.6, 13], [5.4, 3.8, 5.8], hide, 12, 9); head.ellipsoid([0, -4.6, 11], [4.6, 1.4, 6.5], dark, 10, 7);
-    for (const s of [-1, 1]) {
-      head.tube([[s * 4.2, -3.6, 15], [s * 5.6, -8, 16.5], [s * 4.8, -9.8, 20]], [1.4, 1, 0.1], 6, ivory);               // tusks
-      head.tube([[s * 3.4, 4.2, 3], [s * 7.2, 9, 0.5], [s * 6.4, 13, 3.4]], [1.9, 1.3, 0.1], 7, ivory);                   // horns
-      head.ellipsoid([s * 2.2, -2, 17.4], [0.9, 0.7, 0.6], dark, 6, 5);                                                     // nostrils
-    }
-    Object.assign(m, { bhBody: body, bhTail: tail, bhHead: head }); quadLegs(m, 'bh', 20, 5.6, hide, dark);
-  },
-};
-const BEHEMOTH = landBoss({
-  id: 'behemoth', name: 'Behemoth', title: 'BEHEMOTH', line: 'It breaks the rocks you hide behind. Dodge the charge; when it rears up, shoot its belly.', win: 'Behemoth falls', sub: 'The ground is still', max: 230, status: 'stun',
-  lockDir: 0, exposed: false, tired: 0,
-  start() { this.reset(); this.wait = 3; this.exposed = false; },
-  hpt(lx, ly, lz) { const cp = Math.cos(this.headPitch), sp = Math.sin(this.headPitch); return this.at(lx, 24 + cp * ly + sp * lz, 17 - sp * ly + cp * lz); },
-  update(dt) {
-    const [dx, dz, dist] = this.toPlayer(), want = Math.atan2(dx, dz), hard = this.hp < 90;
-    this.mt += dt; this.tired = Math.max(0, this.tired - dt);
-    let speed = 0;
-    if (this.mode === 'walk') {
-      LB.turn(this, want, 0.9, dt); speed = dist > 30 ? 9 : 3; LB.move(this, speed, dt);
-      if ((this.wait -= dt) <= 0) { const r = Math.random(); this.mode = r < 0.38 ? 'windup' : r < 0.7 ? 'rear' : 'throw'; this.mt = 0; this.lockDir = want; this.wait = (hard ? 3 : 4.5) + Math.random() * 1.5; this.thrown = false; roar(this.mode === 'rear' ? 35 : 60, 1.6, 0.3); }
-    } else if (this.mode === 'windup') {               // scrapes the ground, then charges flat out through whatever is in the way
-      this.crouch = Math.min(0.7, this.mt / 1); LB.turn(this, this.lockDir, 3, dt);
-      if (this.mt > 1.5) { this.mode = 'charge'; this.mt = 0; this.crouch = 0; this.lockDir = this.yaw; Sound.play(0.5, 150, 1); }
-    } else if (this.mode === 'charge') {
-      speed = hard ? 38 : 31; LB.move(this, speed, dt, this.lockDir);
-      for (let i = 0; i < 2; i++) { const bd = LB.boulderHit(this.x, this.z, 11); if (bd) { LB.crush(bd); CT.shake = 1.2; } }
-      if (dist < 13 && !LB.airborne() && damagePlayer(24, this.at(0, 5, 12), 'stun')) P.vel = V3.add(P.vel, V3.scl(V3.norm([Math.sin(this.lockDir), 0.3, Math.cos(this.lockDir)]), 13));
-      if (this.mt > 2.8 || Math.hypot(this.x, this.z) > 430) { this.mode = 'tired'; this.mt = 0; this.tired = 2.4; toast('<span class="gold">It is winded: shoot its head!</span>', 2); }
-    } else if (this.mode === 'tired') {
-      this.headPitch = -0.35; if (this.mt > 2.4) { this.mode = 'walk'; this.mt = 0; this.headPitch = 0; }
-    } else if (this.mode === 'rear') {                  // rears up: the belly is bare, then it comes down hard
-      LB.turn(this, want, 1.2, dt);
-      this.tilt = this.mt < 1.5 ? -0.55 * Math.min(1, this.mt / 0.8) : this.mt < 1.75 ? -0.55 + (this.mt - 1.5) * 2.2 : 0; this.exposed = this.mt > 0.5 && this.mt < 1.6;
-      if (this.mt >= 1.75 && !this.slammed) { this.slammed = true; this.tilt = 0; this.exposed = false; LB.ring(this, this.x, this.z, 36, 80, 22, 'stun'); CT.shake = 1.8; roar(25, 1.8, 0.45); spark([this.x, this.y + 2, this.z], [0.7, 0.6, 0.5], 40); }
-      if (this.mt > 2.4) { this.mode = 'walk'; this.mt = 0; this.slammed = false; this.tilt = 0; }
-    } else if (this.mode === 'throw') {                 // rips up the nearest boulder and hurls it
-      LB.turn(this, want, 1.6, dt); this.headPitch = this.mt < 1.2 ? -0.6 : 0.3;
-      if (this.mt > 1.2 && !this.thrown) {
-        this.thrown = true; const bd = LB.nearestBoulder(this.x, this.z, 40);
-        if (bd) { LB.crush(bd); const from = this.hpt(0, -3, 14); shoot(this, V3.add(from, [0, 6, 0]), V3.add(P.pos, V3.scl(P.vel, 0.5)), 34, 26, [0.7, 0.62, 0.5]); roar(55, 1, 0.3); }
-      }
-      if (this.mt > 2.1) { this.mode = 'walk'; this.mt = 0; this.headPitch = 0; }
-    }
-    LB.groundTo(this, dt); this.phase += speed * dt / 8; LB.tick(this, dt);
-    CT.shake = Math.max(CT.shake, Math.min(0.5, 8 / Math.max(dist, 10)) * (speed > 8 ? 1 : 0.15));
-  },
-  hit(p) {
-    if (near3(p, this.hpt(0, -1, 9), 8)) { legendHurt(this, this.tired > 0 ? 4 : 1.1, p); return true; }
-    if (this.exposed && near3(p, this.at(0, 15, 5), 11)) { legendHurt(this, 3.4, p); return true; }
-    return lbHit(this, p, this.at(0, 22, 0), 13, 0, true);
-  },
-  tip() { return this.exposed ? 'REARED UP: shoot the belly' : this.tired > 0 ? 'Winded: shoot its head' : this.mode === 'windup' ? 'It is going to charge: it will smash anything in the way' : this.mode === 'throw' ? 'It is throwing a boulder' : 'Its hide is thick. Wait for it to rear up or tire'; },
-  draw(inst, push) {
-    quadDraw(this, 'bh', inst, push, { legX: 6.5, fy: 19, fz: 9, hy: 18, hz: -10, tailY: 20, tailZ: -15 });
-    push('bhHead', inst(this.hpt(0, 0, 0), this.k, this.yaw, this.headPitch - this.tilt, this.roll, 0, this.flashTint(), 0, MAT.CREATURE, 0.05));
-    for (const s of [-1, 1]) push('orb', inst(this.hpt(s * 3.6, 2.4, 11.5), 0.8, 0, 0, 0, 0, [1.0, 0.45, 0.1], 0, MAT.RELIC, 2.4));
-    LB.drawFx(this, inst, push);
-  },
-  dying(dt) { this.roll = Math.min(1.5, Math.pow(this.t / 3.8, 2) * 1.5); this.mode = 'tired'; this.rings = []; if (Math.random() < dt * 12) spark(this.at(0, 15, 0), [0.7, 0.55, 0.4], 6); },
-});
-
 // ================================================================ CERBERUS
 LAND_BOSSES.cerberus = {
   intro: 'Three heads, one guard dog of hell. Kill each head: they bite, spit fire, breathe fire and howl.',
@@ -444,7 +296,7 @@ const CERBERUS = landBoss({
       const sh = V3.add(this.at([-5, 0, 5][i], 22, 9), [0, 0, 0]);
       for (let s = 0; s <= 14; s++) { const t = s / 14, q = V3.add(V3.add(sh, V3.scl(V3.sub(b, sh), t)), V3.add(V3.scl(V3.sub(hp, b), t * t), [0, Math.sin(t * Math.PI) * 2.2, 0])); push('cSeg', inst(q, 3.4 - t * 0.9, 0, 0, 0, 0, this.flashTint(), 0, MAT.CREATURE, 0.05)); }
       push('cHead', inst(hp, 1.15, yaw, pitch, 0, 0, h.dead ? [0.4, 0.4, 0.4] : this.flashTint(), 0, MAT.CREATURE, 0.05));
-      if (!h.dead) for (const s of [-1, 1]) push('orb', inst(V3.add(hp, V3.add(V3.scl([Math.cos(yaw), 0, -Math.sin(yaw)], s * 2.4), [0, 2.2, 0])), 0.8, 0, 0, 0, 0, h.mode === 'idle' ? [1.0, 0.25, 0.05] : [1.0, 0.8, 0.2], 0, MAT.RELIC, 2.6));
+      if (!h.dead) for (const s of [-1, 1]) push('orb', inst(V3.add(hp, V3.add(V3.scl([Math.cos(yaw), 0, -Math.sin(yaw)], s * 2.4), [0, 2.2, 0])), 1.5, 0, 0, 0, 0, h.mode === 'idle' ? [1.0, 0.25, 0.05] : [1.0, 0.8, 0.2], 0, MAT.RELIC, 2.6));
       if (!h.dead && h.mode === 'fire' && h.t > 0.9) for (let k = 1; k <= 22; k++) push('orb', inst(V3.add(hp, V3.scl(h.aim, k * 3.3)), 0.9 + k * 0.1, 0, 0, 0, 0, [1.0, 0.7 - k * 0.015, 0.1], 0, MAT.RELIC, 2.6));
       if (!h.dead && h.mode === 'fire' && h.t <= 0.9) push('orb', inst(hp, 1 + h.t * 2, 0, 0, 0, 0, [1.0, 0.6, 0.1], 0, MAT.RELIC, 2.8));
     });
@@ -527,10 +379,10 @@ const SURTR = landBoss({
   draw(inst, push) {
     giantDraw(this, 's', inst, push, { heldSide: 1, armMesh: 'sArmR' });
     const k = this.k, yaw = this.yaw, pt = -this.tilt, armJ = this.at(10, 50, 3);
-    push('sCracks', inst([this.x, this.y + Math.sin(this.phase * 2) * 0.5 * k, this.z], k, yaw, pt, this.roll, 0, [1.0, 0.4, 0.08], 0, MAT.RELIC, this.stuck > 0 ? 2.6 : 1.5));
+    push('sCracks', inst([this.x, this.y + Math.sin(this.phase * 2) * 0.5 * k, this.z], k, yaw, pt, this.roll, 0, [1.0, 0.4, 0.08], 0, MAT.RELIC, this.stuck > 0 ? 3.2 : 2.3));
     push('sBlade', inst(armJ, k, yaw, this.armHeld + pt, this.roll, 0, [1.0, 0.5, 0.15], 0, MAT.RELIC, this.stuck > 0 ? 3 : 2));
-    push('sFlame', inst(this.at(0, 59, 11), k, yaw, this.headPitch + pt, this.roll, 0, [1.0, 0.3, 0.05], 0, MAT.RELIC, 1.3));
-    for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.8, 62.6, 20), 1.1 * k, 0, 0, 0, 0, [1.0, 0.8, 0.2], 0, MAT.RELIC, 2.8));
+    push('sFlame', inst(this.at(0, 59, 11), k, yaw, this.headPitch + pt, this.roll, 0, [1.0, 0.3, 0.05], 0, MAT.RELIC, 2.3));
+    for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.8, 62.6, 20), 1.8 * k, 0, 0, 0, 0, [1.0, 0.8, 0.2], 0, MAT.RELIC, 3.6));
     push('orb', inst(this.at(0, 47, 9), (this.stuck > 0 ? 3.2 : 1.7) * k, 0, 0, 0, 0, [1.0, 0.25, 0.1], 0, MAT.RELIC, this.stuck > 0 ? 3 : 1.4));
     for (const w of this.waves) for (let i = -8; i <= 8; i++) push('orb', inst([w.x + w.dx * w.d - w.dz * i * 1.1, floorY(w.x, w.z) + 2 + Math.sin(i + simTime * 12) * 1.2, w.z + w.dz * w.d + w.dx * i * 1.1], 3.2, 0, 0, 0, 0, [1.0, 0.5, 0.1], 0, MAT.RELIC, 2.6));
     LB.drawFx(this, inst, push);
@@ -698,7 +550,7 @@ const GASHA = landBoss({
   tip() { return this.mode === 'bones' ? 'It has collapsed: take cover from the falling bone' : this.mode === 'smash' ? 'A FIST is coming down on the circle: move' : this.mode === 'curse' ? 'Black orbs home in on you: shoot them or outrun them' : 'Shoot the skull. It will collapse and rise again twice'; },
   draw(inst, push) {
     giantDraw(this, 'g', inst, push, {});
-    for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.2, 64, 21), 1 * this.k, 0, 0, 0, 0, [0.7, 0.3, 1.0], 0, MAT.RELIC, 2.8));
+    for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.2, 64, 21), 1.9 * this.k, 0, 0, 0, 0, [0.7, 0.3, 1.0], 0, MAT.RELIC, 3.6));
     for (const c of this.curses) for (let i = 0; i < 4; i++) push('orb', inst(V3.add(c.p, [Math.sin(simTime * 9 + i * 1.6) * 0.8, Math.cos(simTime * 7 + i) * 0.8, Math.sin(simTime * 8 + i * 2) * 0.8]), 1.4 - i * 0.2, 0, 0, 0, 0, [0.3, 0.05, 0.5], 0, MAT.RELIC, 2.2));
     LB.drawFx(this, inst, push);
   },
@@ -713,17 +565,8 @@ Object.assign(SURTR, { restSink: -105, emergeTime: 9,
     if (u > 0.2 && Math.random() < dt * 30) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 60, this.home.z, [1.0, 0.45, 0.1], 3, 70);
     this.headPitch = u > 0.85 ? 0.45 : 0;
   } });
-Object.assign(BEHEMOTH, { restSink: -85, emergeTime: 7,
-  onEmerge(u, dt) { if (u > 0.3) LB.hideLair(this); this.headPitch = u > 0.8 ? 0.4 : -0.2; } });
 Object.assign(GASHA, { restSink: -95, emergeTime: 8,
   onEmerge(u, dt) { if (u > 0.2) LB.hideLair(this); if (Math.random() < dt * 25) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 4, this.home.z, [0.85, 0.82, 0.7], 2, 80); } });
-Object.assign(FENRIR, { restSink: 0, emergeTime: 5,
-  restPose() { this.crouch = 0.9; },
-  onEmerge(u, dt) {                                // sealed in ice: it cracks, shatters, and the wolf comes out howling
-    this.crouch = u < 0.55 ? 0.9 : Math.max(0, 0.9 - (u - 0.55) * 4); this.headPitch = u > 0.7 ? 0.7 : 0;
-    if (u > 0.55 && !this.lairGone) { LB.hideLair(this); LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 10, this.home.z, [0.75, 0.9, 1.0], 70, 90); }
-    if (u >= 0.98) { this.crouch = 0; this.headPitch = 0; }
-  } });
 Object.assign(CERBERUS, { restSink: 0, emergeTime: 6,
   restPose() { const f = fwdOf(this); this.x = this.home.x - f[0] * 74; this.z = this.home.z - f[1] * 74; },
   onEmerge(u, dt) { const f = fwdOf(this), t = smooth(0.15, 1, u); this.x = this.home.x + f[0] * (-74 + 120 * t); this.z = this.home.z + f[1] * (-74 + 120 * t); this.phase += dt * 3; if (u > 0.2 && Math.random() < dt * 20) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 20, this.home.z, [1.0, 0.4, 0.08], 3, 50); } });
@@ -773,4 +616,3 @@ function landArena(inst, statics, chunkKey) {
 }
 
 // the beasts are there from the start, asleep at their lairs
-if (LANDMAP) for (const L of LEGENDS) if (L.land) L.start();

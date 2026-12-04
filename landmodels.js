@@ -1,4 +1,4 @@
-// Detailed models for the six land creatures. A small toolkit (splines with muscle-like radius profiles, lumpy skin, colour gradients,
+// Detailed models for the older land creatures (Cerberus, Surtr, Balor, Gashadokuro) and every lair. A small toolkit (splines with muscle-like radius profiles, lumpy skin, colour gradients,
 // fur, spikes, bone) and one builder per creature. Joint positions and mesh names match what landbosses.js animates.
 'use strict';
 
@@ -37,44 +37,6 @@ function lmFinRow(mesh, spine, up, h, step, color, thick = 0.7) {     // a row o
 // ---------------------------------------------------------------- quadruped pieces
 function lmClaw(m, c, s) { lmSpike(m, c, [0, -0.5, 1], 1.8 * s, 0.38 * s, [0.9, 0.88, 0.8], 5); }
 
-LAND_BOSSES.fenrir.meshes = (m) => {
-  const D = DETAIL; DETAIL = 1;
-  const fur = [0.1, 0.1, 0.12], furL = [0.24, 0.25, 0.28], pale = [0.5, 0.52, 0.56], dark = [0.04, 0.04, 0.05], ivory = [0.93, 0.91, 0.84];
-  const body = new Mesh();
-  lmLimb(body, [[0, 18.5, -12.5], [0, 19.5, -6], [0, 21, 2], [0, 22.2, 9], [0, 24, 13.5]], [5.2, 7.4, 8.4, 7.9, 5.2], lmPale(fur, furL), 20);
-  lmBlob(body, [0, 18.8, 6.5], [7.4, 7.6, 6.8], lmPale(fur, furL), 3, 0.1);
-  for (const s of [-1, 1]) {
-    lmBlob(body, [s * 3.3, 17.8, -9.5], [4.8, 6.4, 6.9], fur, 5 + s, 0.12);                    // haunches
-    lmBlob(body, [s * 4.6, 22.6, 7.4], [3.5, 3.9, 4.6], fur, 8 + s, 0.12);                      // shoulder blades
-  }
-  const spine = lmSpline([[0, 22.6, -9], [0, 24, -2], [0, 25.4, 5], [0, 27, 10.5], [0, 27.5, 14.5]], 18);
-  lmFinRow(body, spine, 1, (t) => 2.4 + Math.sin(t * Math.PI) * 2.6, 1, pale);                    // a standing ridge of fur from tail to neck
-  lmLimb(body, [[0, 21.5, 9], [0, 23.6, 12], [0, 25.6, 15.2]], [5.6, 4.8, 4.2], fur, 14);        // neck
-  for (let i = 0; i < 9; i++) { const a = i / 8 * 2 - 1; lmSpike(body, [a * 3.6, 22.2 - Math.abs(a) * 2.2, 12.5], [a * 0.5, -0.6, 0.5], 4.4, 0.8, furL, 5); }   // chest ruff
-  const tail = new Mesh();
-  lmLimb(tail, [[0, 0, 0], [0, 2.5, -7], [0, 2.2, -14], [0, -1, -20], [0, -4.5, -24.5]], [2.6, 3.8, 3.5, 2.2, 0.4], fur, 12);
-  lmFinRow(tail, lmSpline([[0, 2.5, -4], [0, 3.2, -10], [0, 1.6, -17], [0, -2, -22]], 10), 1, () => 1.6, 1, furL, 1.4);
-  const head = new Mesh();
-  lmBlob(head, [0, 0.4, 3.4], [3.9, 3.5, 4.5], fur, 12, 0.08);                                      // skull
-  lmLimb(head, [[0, 0.9, 5.6], [0, 0.2, 9], [0, -0.2, 12.2]], [2.9, 2.2, 1.5], lmPale(furL, pale), 14);   // muzzle
-  lmBlob(head, [0, 0.3, 12.7], [1.2, 0.95, 0.9], dark, 3, 0.05, 2, 12, 9);                          // nose
-  lmLimb(head, [[0, -1.5, 4.6], [0, -2.5, 8.4], [0, -2.3, 11.6]], [2.1, 1.5, 0.9], pale, 12);       // lower jaw
-  for (const s of [-1, 1]) {
-    head.fin([[s * 1.7, 3, 1.4], [s * 2.7, 8, -0.3], [s * 3.5, 3.4, -1.2]], fur); head.fin([[s * 1.9, 3, 1.1], [s * 2.6, 6.8, -0.1], [s * 3.1, 3.5, -0.8]], dark);   // ears
-    head.fin([[s * 3.4, -0.2, 2.4], [s * 6.2, -2.4, 0.6], [s * 3.8, -2.6, 3.4]], furL);                                                                              // cheek fur
-    lmBlob(head, [s * 2.4, 2.6, 6.3], [1.5, 0.9, 2], fur, 20 + s, 0.05, 2, 12, 8);                                                                                  // brow
-    lmSpike(head, [s * 1.35, -0.6, 10.2], [0, -1, 0.15], 4, 0.6, ivory); lmSpike(head, [s * 1.45, -2.4, 10.4], [0, 1, 0.1], 3.2, 0.5, ivory);                              // fangs
-    for (let k = 0; k < 3; k++) lmSpike(head, [s * (0.6 + k * 0.4), -0.5, 11.6 - k * 1.2], [0, -1, 0], 1.6, 0.34, ivory, 4);
-  }
-  Object.assign(m, { fBody: body, fTail: tail, fHead: head });
-  const leg = new Mesh();
-  lmLimb(leg, [[0, 3.5, 0.2], [0, -4.5, 1.4], [0, -10.5, -2.2], [0, -15.5, 1.4], [0, -18.6, 2.3]], [4.3, 3.8, 2.4, 1.7, 1.7], lmPale(fur, furL, 0.5), 14);      // thigh, a hock that bends back, a long pastern
-  lmBlob(leg, [0, -19.4, 3.8], [2.3, 1.2, 3.5], dark, 31, 0.06, 2, 14, 9);
-  for (const x of [-1.1, 0, 1.1]) { lmBlob(leg, [x, -19.4, 6.4], [0.8, 0.7, 0.9], dark, 4, 0.04, 2, 8, 6); lmClaw(leg, [x, -19.6, 7.2], 1.2); }
-  m.fLeg = leg;
-  DETAIL = D;
-};
-
 LAND_BOSSES.cerberus.meshes = (m) => {
   const D = DETAIL; DETAIL = 1;
   const fur = [0.09, 0.07, 0.07], furL = [0.2, 0.15, 0.14], dark = [0.03, 0.025, 0.025], ivory = [0.92, 0.88, 0.76], ember = [0.5, 0.1, 0.03];
@@ -105,37 +67,6 @@ LAND_BOSSES.cerberus.meshes = (m) => {
   lmBlob(leg, [0, -17.2, 3.4], [2.5, 1.2, 3.6], dark, 31, 0.06, 2, 14, 9);
   for (const x of [-1.2, 0, 1.2]) lmClaw(leg, [x, -17.2, 6.6], 1.4);
   m.cLeg = leg;
-  DETAIL = D;
-};
-
-LAND_BOSSES.behemoth.meshes = (m) => {
-  const D = DETAIL; DETAIL = 1;
-  const hide = [0.25, 0.21, 0.18], hideD = [0.16, 0.13, 0.11], belly = [0.42, 0.34, 0.28], dark = [0.08, 0.06, 0.05], ivory = [0.9, 0.86, 0.72];
-  const body = new Mesh();
-  lmLimb(body, [[0, 21, -15], [0, 23.5, -6], [0, 25.5, 4], [0, 25, 13]], [9, 12, 12.6, 10], lmPale(hide, belly, 0.7), 22);
-  lmBlob(body, [0, 17.5, 2], [10.8, 9.2, 13.5], lmPale(hide, belly, 1), 3, 0.26, 2.2);
-  lmBlob(body, [0, 32, 1], [6.8, 5.6, 8.6], hide, 6, 0.3, 2.4);                                      // the hump
-  for (const s of [-1, 1]) { lmBlob(body, [s * 8, 24, 8], [4.6, 6.6, 6.4], hide, 9 + s, 0.3, 2.4); lmBlob(body, [s * 7.6, 22, -9], [5.4, 7, 7.4], hide, 13 + s, 0.3, 2.4); }
-  for (let i = 0; i < 6; i++) lmLimb(body, [[-9.5, 28 - i * 1.5, 12 - i * 4], [0, 31.5 - i * 1.5, 12.5 - i * 4], [9.5, 28 - i * 1.5, 12 - i * 4]], [0.7, 0.9, 0.7], hideD, 6, 14);   // skin folds
-  const tail = new Mesh(); lmLimb(tail, [[0, 0, 0], [0, -1, -6], [0, -4, -11]], [3, 2, 0.8], hide, 10);
-  for (let k = 0; k < 8; k++) tail.fin([[0, -4, -10.5], [(k - 3.5) * 0.7, -8 - (k % 3), -13], [0, -4.4, -11]], dark);
-  const head = new Mesh();
-  lmBlob(head, [0, 0, 6], [6.4, 5.8, 8.2], hide, 12, 0.2, 2.6);
-  lmBlob(head, [0, -2.8, 13.4], [5.7, 4, 5.6], hide, 14, 0.18, 2.6);
-  lmBlob(head, [0, -5.2, 11], [5, 1.6, 6.6], dark, 15, 0.1, 2, 16, 10);                               // the great lower jaw
-  for (const s of [-1, 1]) {
-    lmLimb(head, [[s * 4.4, -3.6, 15], [s * 6.2, -8.6, 16.8], [s * 5.4, -10.8, 21.4]], [1.5, 1.2, 0.2], ivory, 10);          // tusks
-    lmLimb(head, [[s * 3.4, 4.4, 3], [s * 7.6, 9.4, 0.4], [s * 6.8, 13.8, 3.8]], [2, 1.4, 0.15], ivory, 10);                     // horns
-    lmBlob(head, [s * 2.4, -2.1, 17.8], [1, 0.8, 0.7], dark, 5, 0.05, 2, 8, 6);
-    head.fin([[s * 5.6, 3.6, 1], [s * 9.4, 5.6, -1.2], [s * 6.2, 1, -1.4]], hideD);                                                   // ears
-    lmBlob(head, [s * 3.8, 3, 8.8], [1.8, 1.2, 2.2], hideD, 17 + s, 0.1, 2, 12, 8);
-  }
-  Object.assign(m, { bhBody: body, bhTail: tail, bhHead: head });
-  const leg = new Mesh();
-  lmLimb(leg, [[0, 4.5, 0], [0, -5, 1], [0, -13, 0], [0, -20, 0.4]], [6.8, 6.2, 5.2, 5.4], lmPale(hide, hideD, 0.6), 16);
-  lmBlob(leg, [0, -21, 2], [5.6, 1.7, 6.4], dark, 31, 0.08, 2, 16, 10);
-  for (const x of [-2.4, 0, 2.4]) lmBlob(leg, [x, -21, 7.4], [1.5, 1, 1.4], ivory, 4, 0.05, 2, 8, 6);
-  m.bhLeg = leg;
   DETAIL = D;
 };
 
@@ -297,33 +228,6 @@ LAND_BOSSES.surtr.lair = (m) => {                          // a volcano with a l
 };
 Object.assign(LAND_BOSSES.surtr, { lairMeshes: [['surtrLair', 0, MAT.ROCK], ['surtrLairGlow', 1.9, MAT.RELIC]], lairR: 190, lairH: 55, ruin: true,
   lairSolids: (h, y) => lmSolidsStack(h, y, [147, 125, 92, 63, 40], [14, 34, 54, 74, 94]) });
-
-LAND_BOSSES.behemoth.lair = (m) => {                       // a grassy hill with two tusks sticking out of it
-  const D = DETAIL; DETAIL = 1;
-  const rnd = mulberry(902), mound = new Mesh(), ruin = new Mesh();
-  lmBlob(mound, [0, 8, 0], [128, 50, 128], (n) => lmMix([0.3, 0.26, 0.15], [0.2, 0.17, 0.1], smooth(0.2, -0.5, n[1])), 91, 0.12, 1.5, 40, 24);
-  lmBlob(mound, [0, 36, -6], [60, 26, 66], [0.28, 0.24, 0.14], 92, 0.2, 2, 28, 16);
-  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 30 + rnd() * 90, s = 6 + rnd() * 10; lmBlob(mound, [Math.cos(a) * r, 40 - r * 0.3 + rnd() * 6, Math.sin(a) * r], [s, s * 0.7, s], [0.34, 0.3, 0.26], 400 + i, 0.3, 2, 12, 9); }
-  for (const s of [-1, 1]) { lmLimb(mound, [[s * 16, 30, 62], [s * 22, 52, 82], [s * 20, 72, 98]], [6.5, 4.4, 0.4], [0.9, 0.86, 0.72], 12, 20); lmLimb(mound, [[s * 34, 54, 20], [s * 52, 84, 8], [s * 46, 108, 22]], [7, 5, 0.4], [0.88, 0.84, 0.7], 12, 20); }   // tusk tips and horn tips
-  m.behemothLair = mound;
-  for (let i = 0; i < 40; i++) { const a = rnd() * 6.28, r = 20 + rnd() * 140, s = 5 + rnd() * 12; lmBlob(ruin, [Math.cos(a) * r, s * 0.3, Math.sin(a) * r], [s, s * 0.6, s], [0.27, 0.22, 0.14], 500 + i, 0.3, 2, 12, 9); }
-  m.behemothRuin = ruin;
-  DETAIL = D;
-};
-Object.assign(LAND_BOSSES.behemoth, { lairMeshes: [['behemothLair', 0, MAT.ROCK]], lairR: 150, lairH: 40, ruin: true, lairSolids: (h, y) => lmSolidsStack(h, y, [118, 70], [20, 40]) });
-
-LAND_BOSSES.fenrir.lair = (m) => {                         // a mountain-sized block of blue ice, spiked with shards, with the wolf frozen inside
-  const D = DETAIL; DETAIL = 1;
-  const rnd = mulberry(903), ice = new Mesh(), ruin = new Mesh(), c0 = [0.62, 0.8, 0.95], c1 = [0.82, 0.92, 1.0];
-  lmBlob(ice, [0, 24, 0], [66, 50, 66], (n) => lmMix(c0, c1, smooth(-0.4, 0.8, n[1])), 93, 0.14, 1.8, 36, 22);
-  for (let i = 0; i < 34; i++) { const a = rnd() * 6.28, r = 40 + rnd() * 34, len = 22 + rnd() * 34; lmSpike(ice, [Math.cos(a) * r, 2, Math.sin(a) * r], [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], len, 4 + rnd() * 3.5, lmMix(c0, c1, rnd()), 6); }
-  for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, r = rnd() * 30; lmSpike(ice, [Math.cos(a) * r, 60 + rnd() * 8, Math.sin(a) * r], [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3], 18 + rnd() * 24, 4 + rnd() * 3, c1, 6); }
-  m.fenrirLair = ice;
-  for (let i = 0; i < 22; i++) { const a = rnd() * 6.28, r = 15 + rnd() * 80; lmSpike(ruin, [Math.cos(a) * r, 0, Math.sin(a) * r], [rnd() - 0.5, 0.35 + rnd() * 0.3, rnd() - 0.5], 8 + rnd() * 18, 3 + rnd() * 3, lmMix(c0, c1, rnd()), 5); }
-  m.fenrirRuin = ruin;
-  DETAIL = D;
-};
-Object.assign(LAND_BOSSES.fenrir, { lairMeshes: [['fenrirLair', 0.12, MAT.PAINT]], lairR: 90, lairH: 40, ruin: true, lairSolids: (h, y) => lmSolidsStack(h, y, [58, 34], [26, 46]) });
 
 LAND_BOSSES.cerberus.lair = (m) => {                       // a hell gate: two obsidian towers, a spiked arch, and a portal of fire
   const D = DETAIL; DETAIL = 1;
