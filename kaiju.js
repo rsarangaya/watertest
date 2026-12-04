@@ -18,30 +18,40 @@ function updateLandFight(dt) {
 }
 
 function kaijuMeshes(meshes) {
-  const skin = [0.1, 0.17, 0.12], dark = [0.05, 0.09, 0.07], belly = [0.5, 0.52, 0.36], horn = [0.8, 0.74, 0.55];
-  const body = new Mesh();                          // origin at the feet between the legs, facing +z, 70 m tall
-  body.ellipsoid([0, 36, 0], [9, 8, 12], skin, 14, 10);
-  body.ellipsoid([0, 47, 3], [11, 12, 12], skin, 16, 12);
-  body.ellipsoid([0, 44, 10], [7, 8, 5], belly, 12, 9);
-  body.tube([[0, 52, 8], [0, 57, 12], [0, 59, 14]], [5, 4, 3.4], 8, skin);                 // neck
-  const spines = new Mesh();
-  for (let k = 0; k < 9; k++) spines.tube([[0, 55 - k * 2.2, -4 - k * 2.4], [0, 63 - k * 2.2 - (k < 4 ? k : 4) * 0.4, -6.4 - k * 2.6]], [1.7 - k * 0.1, 0.05], 6, [1, 1, 1]);
-  const tail = new Mesh();                          // origin at the base of the tail
-  tail.tube([[0, 0, 0], [0, -1, -10], [0, -5, -22], [0, -9, -36], [0, -10, -48]], [6.5, 5, 3.2, 1.6, 0.2], 8, skin);
-  const head = new Mesh();                          // origin at the top of the neck
-  head.ellipsoid([0, 1.5, 7], [4.4, 3.6, 7], skin, 14, 10);
-  head.ellipsoid([0, -2.2, 6.5], [3.6, 1.5, 6], dark, 12, 8);                              // lower jaw
-  for (const s of [-1, 1]) {
-    head.tube([[s * 2.6, 4.5, 4], [s * 4.4, 8, 1], [s * 3.6, 10.5, -2]], [0.9, 0.55, 0.05], 6, horn);
-    for (let k = 0; k < 5; k++) head.tube([[s * (1.4 + k * 0.1), -0.6, 11.5 - k * 1.4], [s * (1.4 + k * 0.1), -3.2, 11.8 - k * 1.4]], [0.35, 0.02], 4, horn);
+  // One connected body: every limb starts inside the torso, so the joints always overlap while the limbs swing.
+  const skin = [0.09, 0.15, 0.1], back = [0.05, 0.09, 0.06], dark = [0.035, 0.06, 0.045], horn = [0.82, 0.76, 0.58], gum = [0.45, 0.12, 0.1];
+  const body = new Mesh();                          // origin on the ground between the feet, facing +z, 70 m tall
+  body.tube([[0, 27, -6], [0, 33, -3], [0, 41, 1], [0, 48, 5], [0, 55, 10], [0, 59, 14]], [7, 9, 10, 9.5, 6.4, 4.4], 14, (t) => (t < 0.5 ? skin : back));   // pelvis, belly, chest, neck in one smooth piece
+  body.ellipsoid([0, 30, -2], [8.8, 7.5, 10], skin, 16, 10);                                 // hips: fills out the base of the tail and the tops of the legs
+  body.ellipsoid([0, 49, 3.5], [10, 10, 9.5], back, 16, 11);                                // shoulders and upper back
+  body.ellipsoid([0, 40, 7.5], [6.5, 7.5, 5.5], [0.14, 0.21, 0.14], 14, 9);                       // a slightly paler belly that blends into the body
+  const spines = new Mesh();                        // glowing dorsal plates, drawn separately so they can glow
+  for (let k = 0; k < 11; k++) {
+    const y = 56 - k * 2.5, z = 2 - k * 2.6 + (k > 6 ? -(k - 6) * 1.2 : 0), h = 7.5 - Math.abs(k - 3) * 0.55;
+    spines.tube([[0, y - 1.5, z + 1.5], [0, y + h * 0.5, z - 0.8], [0, y + h, z - 2.6]], [1.9, 1.1, 0.05], 5, [1, 1, 1]);
   }
-  const arm = new Mesh();                           // origin at the shoulder
-  arm.tube([[0, 0, 0], [0, -8, 2], [0, -12, 8], [0, -11, 13]], [3.3, 2.6, 2, 1.5], 8, skin);
-  for (const s of [-1, 0, 1]) arm.tube([[s * 0.9, -11, 13], [s * 1.1, -12.4, 17]], [0.5, 0.02], 4, horn);
-  const leg = new Mesh();                           // origin at the hip
-  leg.tube([[0, 0, 0], [0, -12, 1], [0, -23, 1.5], [0, -26, 2.5]], [6.4, 5.2, 4, 3.2], 8, skin);
-  leg.ellipsoid([0, -27, 6], [4.2, 1.8, 7], dark, 10, 7);
-  for (const s of [-1, 0, 1]) leg.tube([[s * 1.8, -27.2, 12], [s * 2, -27.6, 15.5]], [0.7, 0.02], 4, horn);
+  const tail = new Mesh();                          // origin inside the hips
+  tail.tube([[0, 0, 4], [0, -1, -6], [0, -3, -16], [0, -6, -27], [0, -8.5, -38], [0, -9, -48]], [7, 6.2, 4.8, 3.1, 1.5, 0.2], 10, skin);
+  const head = new Mesh();                          // origin inside the top of the neck
+  head.ellipsoid([0, 1.2, 4], [4.6, 3.9, 5.5], skin, 14, 10);                                // skull
+  head.ellipsoid([0, 0.2, 9.5], [3.1, 2.4, 5], skin, 12, 9);                                 // snout
+  head.ellipsoid([0, -1.7, 8], [3.2, 1.2, 6.5], dark, 12, 8);                                // lower jaw
+  for (const s of [-1, 1]) {
+    head.ellipsoid([s * 2.6, 3.6, 7.3], [1.3, 0.8, 1.7], back, 8, 6);                        // brow ridges over the eyes
+    head.tube([[s * 3, 4.2, 1.5], [s * 5, 7.4, -1.2], [s * 4.4, 10, -3.8]], [1.2, 0.7, 0.05], 6, horn);   // swept-back horns
+    for (let k = 0; k < 5; k++) {
+      head.tube([[s * (1.2 + k * 0.1), -0.4, 12.5 - k * 1.8], [s * (1.2 + k * 0.1), -3.2, 12.7 - k * 1.8]], [0.5, 0.03], 4, horn);      // teeth, upper
+      head.tube([[s * (1.3 + k * 0.1), -1.2, 12 - k * 1.8], [s * (1.3 + k * 0.1), 1.2, 12.1 - k * 1.8]], [0.4, 0.03], 4, horn);          // and lower
+    }
+  }
+  head.ellipsoid([0, -0.9, 9.8], [2.5, 0.5, 4.6], gum, 10, 6);                               // the mouth: dark red inside the teeth
+  const arm = new Mesh();                           // origin inside the shoulder
+  arm.tube([[0, 2, 0], [0, -4, 1.5], [0, -9, 4.5], [0, -11, 10], [0, -10, 14]], [3.6, 2.9, 2.5, 2, 1.6], 9, skin);
+  for (const s of [-1, 0, 1]) arm.tube([[s * 1, -10, 14], [s * 1.4, -11.4, 18]], [0.6, 0.03], 4, horn);
+  const leg = new Mesh();                           // origin inside the hip
+  leg.tube([[0, 3, 0], [0, -6, 1.5], [0, -14, 3], [0, -21, 1], [0, -25.5, 1.5]], [6.6, 5.8, 4.7, 3.5, 3.1], 10, skin);
+  leg.ellipsoid([0, -26.5, 6.5], [4, 2, 7.5], dark, 12, 8);                                // foot
+  for (const s of [-1, 0, 1]) leg.tube([[s * 2.1, -27, 13], [s * 2.4, -27.4, 17]], [0.8, 0.03], 4, horn);
   Object.assign(meshes, { kBody: body, kSpines: spines, kTail: tail, kHead: head, kArm: arm, kLeg: leg });
 }
 
@@ -64,9 +74,14 @@ const KAIJU = legend({
     const a = Math.sin(this.phase) * 0.55 * (this.mode === 'walk' ? 1 : 0.15);
     return side > 0 ? a : -a;
   },
-  foot(side) { const a = this.legAngle(side); return this.at(side * 8, 28 - 27 * Math.cos(a), 27 * Math.sin(a) + 4); },
-  head() { return this.at(0, 62, 12); },
-  mouth() { return this.at(0, 60 + this.headPitch * 6, 22); },
+  foot(side) { const a = this.legAngle(side); return this.at(side * 7, 28 - 27 * Math.cos(a), 27 * Math.sin(a) + 4); },
+  hpt(lx, ly, lz) {
+    lx *= 1.35; ly *= 1.35; lz *= 1.35;                                  // a point on the head: local to the neck joint, turned by the head pitch
+    const cp = Math.cos(this.headPitch), sp = Math.sin(this.headPitch);
+    return this.at(lx, 59 + cp * ly + sp * lz, 13 - sp * ly + cp * lz);
+  },
+  head() { return this.hpt(0, 1.5, 6); },
+  mouth() { return this.hpt(0, -1, 14); },
   update(dt) {
     const hard = this.hp < 60, toP = [P.pos[0] - this.x, P.pos[2] - this.z], dist = Math.hypot(toP[0], toP[1]);
     this.mt += dt;
@@ -133,7 +148,7 @@ const KAIJU = legend({
     if (near3(p, h, 7.5)) { legendHurt(this, 3, p); return true; }
     if (near3(p, this.at(0, 46, 5), 8)) { legendHurt(this, 1.2, p); return true; }
     for (const s of [-1, 1]) {
-      const f = this.foot(s), k = this.at(s * 8, 14, 2);
+      const f = this.foot(s), k = this.at(s * 7, 14, 2);
       if (near3(p, f, 5) || near3(p, k, 6)) { legendHurt(this, 0.6, p); return true; }
     }
     if (near3(p, this.at(0, 36, 0), 10)) { spark(p, [0.3, 0.4, 0.3], 4); Sound.tone(500, 0.06, 0.06); return true; }   // armoured belly: the spear glances off
@@ -149,11 +164,11 @@ const KAIJU = legend({
     push('kBody', inst(root, 1, yaw, pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
     push('kSpines', inst(root, 1, yaw, pt, 0, 0, [1.0, 0.42, 0.1], 0, MAT.RELIC, this.mode === 'beam' ? 2.4 : 1.1));
     push('kTail', inst(this.at(0, 34, -10), 1, yaw + Math.sin(this.phase * 0.5) * 0.35, pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
-    push('kHead', inst(this.at(0, 59, 13), 1, yaw, this.headPitch + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
+    push('kHead', inst(this.at(0, 59, 13), 1.35, yaw, this.headPitch + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
     for (const s of [-1, 1]) {
-      push('kLeg', inst(this.at(s * 8, 28, 0), 1, yaw, this.legAngle(s) + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
-      push('kArm', inst(this.at(s * 11, 50, 3), 1, yaw, -this.legAngle(s) * 0.8 + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
-      push('orb', inst(this.at(s * 2.6, 62.6 + this.headPitch * 4, 19.5), 0.9, 0, 0, 0, 0, this.mode === 'beam' ? [1.0, 0.7, 0.1] : [1.0, 0.1, 0.05], 0, MAT.RELIC, 2.6));
+      push('kLeg', inst(this.at(s * 7, 28, 0), 1, yaw, this.legAngle(s) + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
+      push('kArm', inst(this.at(s * 10, 50, 3), 1, yaw, -this.legAngle(s) * 0.8 + pt, 0, 0, flash, 0, MAT.CREATURE, 0.05));
+      push('orb', inst(this.hpt(s * 2.6, 3.6, 7.6), 1.15, 0, 0, 0, 0, this.mode === 'beam' ? [1.0, 0.7, 0.1] : [1.0, 0.1, 0.05], 0, MAT.RELIC, 2.8));
     }
     if (this.mode === 'beam') {
       const m = this.mouth();
