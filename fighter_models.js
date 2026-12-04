@@ -42,6 +42,18 @@ const MOVES = {
 };
 const ease01 = v => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
 let clock = 0;
+const cam = { yaw: 0 };
+let fxLog = null; const noteFx = () => {}, quietly = f => f(), debris = () => {};
+const SLASH_CUT = 15, SLASH_BIG = 26, PARRY_TIME = .35, PARRY_COOLDOWN = 1.5, JUGGLE_TIME = 1.5, HORIZON_WIND = .9, HORIZON_REACH = 60;
+const MUAY_TIME = .46, MUAY_HIT = .19, MUAY_PCT = 12;      // the middle kick, on E: a hidden move, not in his list
+const SWITCH_TIME = .62, SWITCH_HIT = .36, SWITCH_PCT = 15;  // the switch kick, on Z: also hidden
+const AI_PUNCH = .1875, PUNCH_TIME = .28, PUNCH_ULT = 5, CAR_TIME = 10, CAR_SPEED = 32, CAR_HIT = 50;
+const HEAT_HIT = 9, HEAT_HOLD = 2.5, HEAT_FADE = 18, OVERHEAT = 1.7, OVERHEAT_TIME = 1.8, VENT_TIME = 1.2;
+// his ultimate: five seconds white hot, faster, and every hit bursts into fire and leaves the ground burning
+const INFERNO_TIME = 5, INFERNO_RUSH = 1.3, INFERNO_HIT = 1.25;   // less than a full overheat: it lasts much longer
+const TITAN_TIME = 6, TITAN_SCALE = 1.3, TITAN_HIT = 1.3, TITAN_RUSH = 1.25, TITAN_STOMP = 14, TITAN_STEP = .45;
+const TAIL_REACH = 7, TAIL_GROW = 5;          // Tail Whack: 7 m tapped, 12 m fully charged. Wide, but you can get out of it
+const RUSH_COOLDOWN = 7, RUSH_STUN = .8, STAMPEDE_MAX = 1.2, RUSH_SPEED = 64, STAMPEDE_SPEED = 46;
 const GAZE_WIDTH = 2;                      // how close to them the stare has to pass to burn
 const GAZE_ASSIST = .07, GAZE_PULL = .4;    // aim assist, not auto aim: within about 4 degrees of the crosshair the beam leans a little toward them
 const SUN_FLY = 3, SUN_BOOST = 4, SUN_GAZE = 5, SUN_REFILL = 45, SUN_MIN = 25;
@@ -1059,16 +1071,370 @@ function drawSlashArc() {
   }
 }
 
-function draw(kind, v, time) {
-  clock = time; fxDt = 0;
+const RIVET_DMG = 11, RIVET_GAP = .18, WRENCH_DMG = 18, TURRETS = 2, TURRET_HP = 80, TURRET_DMG = 8, TURRET_RATE = .6, TURRET_RANGE = 45;
+const DOME_R = 9, DOME_HP = 150, DOME_LIFE = 20, DOME_CD = 15, OC_TIME = 6, OC_CD = 18, MINES = 3, MINE_BACK = 8, MINE_DMG = 80, MINE_R = 8;
+const CANNON_BUILD = 1.5, CANNON_DMG = 550, SHELL_BLAST = 20;
+const SUIT = [.07, .09, .14], PANEL = [.86, .89, .94], TECH = [.15, .85, 1], STEELGREY = [.5, .55, .63], GUNMETAL2 = [.14, .16, .21], GLINT = [.9, 1, 1], DEEPTECH = [.08, .38, .95], INVSKIN = [.8, .58, .42], INVHAIR = [.1, .07, .06], SILVERED = [.7, .72, .76];
+const WRENCH_KEYS = [[0, [0, 0, .5, 1.35, .35, .5, 2.2, .7]], [.28, [-.12, .08, .62, 2.3, -.1, .5, 3.3, -.55]], [.45, [.24, .12, -.2, 1.45, .95, -.15, .95, 2.05]],
+  [.72, [.2, .1, -.25, 1.4, .9, -.2, .9, 2]], [1, [0, 0, .5, 1.35, .35, .5, 2.2, .7]]];
+function drawBuilder(v, time) {
+  const m = v.move, hs = Math.hypot(v.vx || 0, v.vz || 0), run = v.grounded && hs > 1.5, planted = m === 'cannon', wk = m === 'wrench' ? keyed(clamp((v.t || 0) / .35, 0, 1), WRENCH_KEYS) : null, rc = v.kick || 0, low = planted ? .35 : wk ? wk[1] : 0;
+  const yaw = v.yaw, sy = Math.sin(yaw), cy = Math.cos(yaw), flash = v.hurtT > 0, col = c => flash ? [1, .9, .8] : c;
+  const lunge = wk ? wk[0] : -rc * .07;                      // weight shifts into the swing, and the shot pushes him back a touch
+  const at = (side, up, fwd) => [v.x + side * cy + (fwd + lunge) * sy, v.y + up, v.z - side * sy + (fwd + lunge) * cy];
+  const box = (side, up, fwd, w, h, d, c, mat = 0, pitch = 0) => { const p = at(side, up, fwd); push(p[0], p[1], p[2], mat, w, h, d, yaw, col(c), pitch); };
+  const limb = (a, b, w, h, c, mat = 0) => beamBox(a, b, w, h, col(c), mat);
+  for (const side of [-1, 1]) {                              // slim legs, lit seams, white boots
+    const swing = run ? Math.sin(v.phase) * side * .5 : v.grounded ? planted ? side * .35 : 0 : .25;
+    const hip = at(side * .15, .98 - low, 0), foot = at(side * .18, .14 + (run ? Math.max(0, -side * Math.cos(v.phase)) * .3 : 0), swing);
+    limb(hip, foot, .2, .22, SUIT); limb(at(side * .27, .95 - low, 0), at(side * .29, .3, swing), .035, .05, TECH, 3);
+    box(side * .18, .12, swing + .07, .24, .24, .4, PANEL);
+  }
+  box(0, 1.34 - low, 0, .5, .74, .3, SUIT); box(0, 1.52 - low, .02, .62, .3, .34, SUIT);                   // tapered torso
+  box(0, 1.5 - low, .2, .3, .22, .04, PANEL); box(0, 1.5 - low, .23, .1, .1, .02, TECH, 3);                // chest plate and core
+  for (const side of [-1, 1]) { box(side * .17, 1.24 - low, .16, .035, .38, .02, TECH, 3); box(side * .38, 1.66 - low, 0, .22, .14, .34, PANEL); }
+  box(0, .98 - low, 0, .52, .1, .33, STEELGREY); box(0, .98 - low, .17, .14, .07, .02, TECH, 3);
+  const hover = Math.sin(time * 3) * .05;                    // the pack hangs just off his back
+  box(0, 1.46 - low + hover, -.38, .34, .4, .14, PANEL); box(0, 1.46 - low + hover, -.46, .12, .2, .02, TECH, 3);
+  for (const side of [-1, 1]) box(side * .34, 1.56 - low - hover, -.4, .16, .32, .08, STEELGREY);
+  box(0, 1.9 - low, 0, .34, .36, .34, INVSKIN);
+  box(0, 1.93 - low, .18, .36, .09, .03, TECH, 3);                                                         // visor
+  box(0, 1.76 - low, .16, .14, .09, .04, INVHAIR);                                                         // trim beard
+  box(0, 2.1 - low, -.02, .38, .12, .38, INVHAIR); box(.05, 2.18 - low, .08, .26, .09, .22, INVHAIR);       // swept-up hair
+  box(0, 1.95 - low, -.18, .36, .24, .06, INVHAIR);
+  for (const side of [-1, 1]) box(side * .185, 1.98 - low, -.03, .02, .18, .22, SILVERED);
+  for (const side of [-1, 1]) {
+    const top = at(side * .38, 1.62 - low, 0);
+    let hand = planted ? at(side * .38, 1.55 - low, .6) : side > 0 ? at(-.4, 1.34 - low + rc * .05, .52 - rc * .16) : at(.42, 1.02 - low, run ? -Math.sin(v.phase) * .3 : .08);
+    if (side < 0 && wk) hand = at(wk[2], wk[3] - low * .5, wk[4]);
+    const elbow = top.map((p, i) => p + (hand[i] - p) * .55);
+    limb(top, elbow, .15, .15, SUIT); limb(elbow, hand, .19, .19, PANEL); push(...hand, 3, .13, .13, .13, yaw, col(TECH));   // gauntlets
+    if (side < 0 && wk) {                                    // a spanner made of light
+      const tip = at(wk[5], wk[6] - low * .5, wk[7]);
+      limb(hand, tip, .09, .09, TECH, 3); push(...tip, 3, .38, .38, .1, yaw, col(TECH)); push(...tip, 0, .18, .18, .14, yaw, col(SUIT));
+    }
+  }
+  if (!planted) {                                            // pulse pistol
+    box(-.4, 1.37 - low + rc * .05, .72 - rc * .16, .14, .18, .4, PANEL); box(-.4, 1.39 - low + rc * .05, 1.0 - rc * .16, .08, .08, .2, TECH, 3); box(-.4, 1.22 - low + rc * .05, .64 - rc * .16, .09, .18, .11, GUNMETAL2);
+    if (rc > .55) { const f = at(-.4, 1.39 - low + rc * .05, 1.2 - rc * .16); push(f[0], f[1], f[2], 3, .55 * rc, .55 * rc, .55 * rc, time * 40, GLINT, time * 30); }
+    return;
+  }
+  // the cannon assembles itself piece by piece
+  const k = clamp((v.t || 0) / CANNON_BUILD, 0, 1), aimed = v.tilt || 0, tilt = Math.max(aimed, -.45), cp = Math.cos(tilt);
+  const drop = i => (1 - clamp(k * 6 - i, 0, 1)) * 8;        // each part flies in from above
+  const part = (i, a, b, w, h, c, mat = 0) => { if (k * 6 > i) beamBox([a[0], a[1] + drop(i), a[2]], [b[0], b[1] + drop(i), b[2]], w, h, col(c), mat); };
+  for (const side of [-1, 1]) {
+    part(0, at(side * .5, .25, -.2), at(side * 2.1, .12, -1.5), .4, .3, GUNMETAL2);
+    part(0, at(side * .5, .25, .4), at(side * 2.1, .12, 1.7), .4, .3, GUNMETAL2);
+    part(1, at(side * .85, .3, .1), at(side * .75, 2.3, .3), .35, .8, PANEL);
+  }
+  const barrel = d => at(0, 2.45 + Math.sin(tilt) * d, .3 + cp * d);
+  part(2, barrel(-1), barrel(1.4), 1.2, 1.1, GUNMETAL2);
+  part(3, barrel(1.4), barrel(3.8), .8, .8, PANEL);
+  for (const d of [1.5, 2.6, 3.7]) part(4, barrel(d), barrel(d + .22), 1.05, 1.05, TECH, 3);
+  part(5, barrel(-1.3), barrel(-1), .8, .8, TECH, 3);
+  if (k < 1) return;
+  push(...barrel(4.15), 3, .7 + Math.sin(time * 12) * .2, .7, .7, time * 5, TECH, time * 7);
+  for (let d = 7; d < 60; d += 3) {                           // where the shell is going
+    const p = at(0, 2.45 + Math.sin(aimed) * d, .3 + Math.cos(aimed) * d);
+    if (p[1] > v.y - 40 && p[1] > .2) push(p[0], p[1], p[2], 3, .22, .22, 1.1, yaw, TECH, -aimed);
+  }
+}
+function drawGear(turrets, mines, dome, overclocked, time) {
+  for (const t of (turrets || []).slice(0, TURRETS)) {
+    if (!t || !Number.isFinite(t.x)) continue;
+    const s = Math.sin(t.yaw), c = Math.cos(t.yaw), hot = overclocked || t.boost > 0;
+    for (let i = 0; i < 3; i++) { const a = t.yaw + i * 2.094; beamBox([t.x, t.y + 1, t.z], [t.x + Math.sin(a) * .8, t.y, t.z + Math.cos(a) * .8], .16, .16, GUNMETAL2); }
+    push(t.x, t.y + 1.45, t.z, 0, .8, .62, .95, t.yaw, PANEL);
+    push(t.x, t.y + 1.45, t.z, 3, .84, .09, .99, t.yaw, hot ? GLINT : TECH);
+    push(t.x - s * .2, t.y + 1.86, t.z - c * .2, 3, .22, .18, .22, time * (hot ? 14 : 3), hot ? GLINT : TECH);
+    for (const side of [-.2, .2]) push(t.x + s * .8 + c * side, t.y + 1.45, t.z + c * .8 - s * side, hot ? 3 : 0, .14, .14, .75, t.yaw, hot ? GLINT : STEELGREY);
+    push(t.x, t.y + 2.2, t.z, 3, 1.1 * clamp(t.hp / TURRET_HP, 0, 1), .1, .08, cam.yaw, TECH);
+    if (t.flash > 0 && Array.isArray(t.to)) beamBox([t.x + s * 1.2, t.y + 1.45, t.z + c * 1.2], t.to, .12, .12, TECH, 3);
+  }
+  for (const n of (mines || []).slice(0, MINES)) {
+    if (!n || !Number.isFinite(n.x)) continue;
+    push(n.x, n.y + .14, n.z, 0, .95, .26, .95, .78, GUNMETAL2); push(n.x, n.y + .14, n.z, 0, .95, .24, .95, 0, PANEL);
+    push(n.x, n.y + .34, n.z, 3, .22, .16, .22, 0, n.arm > 0 ? STEELGREY : Math.sin(time * 9) > 0 ? GLINT : TECH);
+  }
+  if (!dome || !Number.isFinite(dome.x)) return;
+  const weak = clamp(dome.hp / DOME_HP, .15, 1);
+  for (let i = 0; i < 40; i++) {                             // the rim on the ground
+    const a = i / 40 * 6.2832;
+    push(dome.x + Math.sin(a) * DOME_R, dome.y + .15, dome.z + Math.cos(a) * DOME_R, 3, 1.3, .2, .2, a, TECH);
+  }
+  for (let i = 0; i < 90; i++) {                             // a lattice of small plates, thinner as it weakens
+    const up = (i + .5) / 90, ring = Math.sqrt(1 - up * up), a = i * 2.39996 + time * .4, size = .24 * weak + .08;
+    push(dome.x + Math.sin(a) * ring * DOME_R, dome.y + up * DOME_R, dome.z + Math.cos(a) * ring * DOME_R, 3, size, size * .5, .08, a, i % 9 ? TECH : GLINT, -Math.asin(up));
+  }
+}
+const INDIGO = [.1, .11, .24], TEAL = [.08, .45, .46], SCARF = [.8, .1, .12], NSKIN = [.8, .6, .46], NHAIR = [.05, .05, .07], WIND = [.55, .9, 1];
+function drawStar(p, size, spin, col) {
+  for (let i = 0; i < 2; i++) push(p[0], p[1], p[2], 3, size * 2, size * .09, size * .3, spin + i * Math.PI / 2, col);
+  push(p[0], p[1], p[2], 3, size * .8, size * .14, size * .8, spin + .785, [1, 1, 1]);
+}
+function drawOrb(p, r, time) {
+  push(p[0], p[1], p[2], 3, r, r, r, time * 14, [.9, 1, 1], time * 11);
+  for (let i = 0; i < 10; i++) { const a = time * 16 + i * .628, up = Math.sin(a * 1.7 + i) * r; push(p[0] + Math.sin(a) * r, p[1] + up, p[2] + Math.cos(a) * r, 3, r * .55, r * .14, r * .14, a + 1.57, WIND); }
+}
+function drawNinja(v, time) {
+  const on = v.state === 'wind' || v.state === 'act', mv = on ? v.move : '', t = v.t || 0, hs = Math.hypot(v.vx || 0, v.vz || 0);
+  const run = v.grounded && hs > 1.5, air = !v.grounded, w = Math.sin(v.phase || 0), flash = v.hurtT > 0, col = c => flash ? [1, .9, .8] : c;
+  const lean = run ? clamp(hs / 31, 0, 1) * .45 : 0, yaw = v.yaw, sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const at = (side, up, fwd) => [v.x + side * cy + (fwd + up * lean) * sy, v.y + up, v.z - side * sy + (fwd + up * lean) * cy];
+  const box = (side, up, fwd, bw, bh, bd, c, mat = 0) => { const p = at(side, up, fwd); push(p[0], p[1], p[2], flash ? 3 : mat, bw, bh, bd, yaw, col(c), lean * .6); };
+  const limb = (a, b, wide, c) => beamBox(a, b, wide, wide, col(c));
+  const kick = mv === 'combo' ? Math.sin(clamp(t / KICK_TIME, 0, 1) * Math.PI) : 0, n = v.n || 0;
+  const stride = run ? w * .55 : air ? .3 : 0;
+  for (const side of [-1, 1]) {                                // legs; the second and third blows are kicks, the fourth rises
+    const kicking = kick && (n === 1 && side < 0 || n === 2 && side > 0 || n === 3 && side < 0);
+    let knee = at(side * .17, .6, side * stride * .5 + (air ? .25 : 0)), foot = at(side * .19, .08 + (run ? Math.max(0, -side * Math.cos(v.phase)) * .3 : air ? .25 : 0), side * stride);
+    if (kicking) { const high = n === 3 ? 2.2 : n === 2 ? 1.7 : 1.1; knee = at(side * .15, .6 + (high - .6) * kick * .6, .55 * kick); foot = at(side * .1, .08 + (high - .08) * kick, 1.35 * kick); }
+    limb(at(side * .15, 1.08, 0), knee, .22, INDIGO); limb(knee, foot, .19, INDIGO);
+    push(...foot, 0, .24, .16, .36, yaw, col(NHAIR));
+  }
+  box(0, 1.14, 0, .48, .16, .3, TEAL);
+  box(0, 1.5, 0, .5, .56, .3, INDIGO); box(0, 1.5, .16, .12, .5, .03, TEAL);
+  box(0, 1.84, 0, .42, .14, .36, SCARF);
+  box(0, 2.07, 0, .3, .32, .3, NSKIN);
+  box(0, 1.98, .02, .32, .15, .32, INDIGO);                    // mask
+  box(0, 2.28, -.02, .36, .14, .36, NHAIR); box(.08, 2.37, -.06, .14, .1, .18, NHAIR); box(0, 2.2, -.16, .34, .22, .08, NHAIR);
+  const trail = clamp(hs / 20, 0, 1);
+  for (const side of [-1, 1]) limb(at(side * .1, 1.84, -.2), at(side * .22 + Math.sin(time * 6 + side) * .1, 1.5 + trail * .4, -.55 - trail * .7), .09, SCARF);
+  let hands = [at(.4, 1.12, run ? w * .35 : .05), at(-.4, 1.12, run ? -w * .35 : .05)];       // left, right
+  if (mv === 'combo') hands = [at(.2, 1.55, .3), at(-.2, 1.55, .3)];
+  if (kick && n === 0) hands[0] = at(.14, 1.65, .3 + .75 * kick);
+  if (mv === 'throw') hands[1] = at(-.2, 1.65, .85);
+  if (mv === 'core') hands[1] = at(-.35, 1.35, t < .3 ? .35 : .95);
+  if (mv === 'tempest') hands = t < .7 ? [at(.3, 2.75, 0), at(-.3, 2.75, 0)] : [at(.3, 1.7, .8), at(-.2, 1.5, .9)];
+  hands.forEach((h, i) => { const sh = at(i ? -.32 : .32, 1.72, 0); limb(sh, h, .15, INDIGO); push(...h, 0, .17, .17, .17, yaw, col(NSKIN)); });
+  if (mv === 'core') drawOrb(hands[1], .2 + Math.min(t, .3) * 1.4, time);
+  if (mv === 'tempest' && t < .7) { drawStar(at(0, 3.5, 0), .3 + t * 2, time * 22, WIND); drawOrb(at(0, 3.5, 0), .3 + t * .5, time); }
+}
+function drawClones(list, time) {
+  for (const c of (list || []).slice(0, CLONES)) drawNinja({ ...c, grounded: Math.abs(c.vy) < 2, state: c.swing > 0 ? 'act' : 'idle', move: 'combo', t: .2 - c.swing, n: 0, hurtT: 0 }, time);
+}
+function drawNinjaPlayer(time) {
+  const m = P.cm;
+  drawNinja({ x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vz: P.vz, phase: P.phase, grounded: P.grounded || !!P.wall, hurtT: P.hurtT - .2,
+    state: m ? 'act' : 'idle', move: m ? m.name === 'punch' ? 'combo' : m.name : '', t: m ? m.t : 0, n: m?.n }, time);
+  drawClones(P.clones, time);
+}
+
+function drawCiv(v, time) {
+  const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), look = v.look || [1, 0];
+  const part = (side, up, fwd, w, h, d, col, pitch = 0, m = 0) => push(v.x + side * cy + fwd * sy, v.y + up, v.z - side * sy + fwd * cy, m, w, h, d, v.yaw, col, pitch);
+  const shirt = v.shirt || SHIRTS[look[0]] || SHIRTS[1], skin = v.skin || SKINS[look[1]] || SKINS[0];
+  if (v.drive) {                                              // one of the street's cars, with him inside
+    carShape((side, up, fwd, w, h, d, col, m) => part(side, up, fwd, w, h, d, col, 0, m), CAR_COLORS[v.drive.c ?? look[0]] || CAR_COLORS[0], false, true);
+    return;
+  }
+  if (v.kick != null) return kickBody(v, shirt, skin, v.kick);
+  if (v.sw != null) return switchBody(v, shirt, skin, v.sw);
+  const speed = Math.hypot(v.vx || 0, v.vz || 0), run = speed > 8;
+  let swing = v.grounded === false ? .5 : speed > .5 ? Math.sin(v.phase * 5) * (run ? .9 : .45) : 0;
+  if (v.punch && !swing) swing = -.3;                          // standing still: a boxer's stance, left foot forward
+  person(part, shirt, skin, swing, run, true, v.punch && (() => punchBody(v, shirt, skin, ...v.punch)));
+}
+// Each punch as the fist and elbow of the arm that throws it, [across, up, forward] (+across is their left),
+// plus how far the shoulders turn and the knees dip: wound up, landed. It starts and ends on guard.
+const GUARD = s => ({ f: [s * .16, 1.46, .34], e: [s * .34, 1.12, .12] });
+const PUNCH_POSES = [
+  { side: 1,  wind: { f: [.18, 1.48, .26],  e: [.36, 1.2, 0],     turn: .15, dip: 0 },   hit: { f: [.06, 1.52, .95],   e: [.18, 1.46, .55],  turn: -.35, dip: 0 } },     // jab: straight out
+  { side: -1, wind: { f: [-.22, 1.46, .18], e: [-.42, 1.25, -.2], turn: -.35, dip: 0 },  hit: { f: [.1, 1.5, 1.05],    e: [-.1, 1.46, .62],  turn: .75, dip: .04 } },    // cross: rear hand, hips through
+  { side: 1,  wind: { f: [.78, 1.48, .2],   e: [.68, 1.46, -.18], turn: .55, dip: .04 }, hit: { f: [-.28, 1.5, .55],   e: [.3, 1.48, .55],   turn: -.8, dip: .04 } },    // hook: elbow up, swung round
+  { side: -1, wind: { f: [-.3, .82, .22],   e: [-.4, .95, -.18],  turn: -.4, dip: .22 }, hit: { f: [-.04, 1.98, .5],   e: [-.2, 1.5, .46],   turn: .5, dip: -.08 } },   // uppercut: from the knees, up under the chin
+];
+function punchBody(v, shirt, skin, n, t) {
+  const p = PUNCH_POSES[n] || PUNCH_POSES[0], u = clamp(t / PUNCH_TIME, 0, 1);
+  const guard = { ...GUARD(p.side), turn: 0, dip: 0 };
+  const keys = [[0, guard], [.2, p.wind], [.42, p.hit], [.65, p.hit], [1, guard]];
+  const i = keys.findIndex(k => k[0] >= u && k[0] > 0), [a, from] = keys[i - 1], [b, to] = keys[i], m = (u - a) / (b - a);
+  const mix = (x, y) => x + (y - x) * m, at = key => from[key].map((x, j) => mix(x, to[key][j]));
+  const turn = mix(from.turn, to.turn), dip = mix(from.dip, to.dip), ct = Math.cos(turn), st = Math.sin(turn);
+  const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+  const world = (side, up, fwd) => [v.x + side * cy + fwd * sy, v.y + up - dip, v.z - side * sy + fwd * cy];
+  const body = (up, w, h, d, col) => push(...world(0, up, 0), 0, w, h, d, v.yaw + turn, col);
+  const limb = (a, b, thick, col) => {                         // a box from one point to another, in body space
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1;
+    push(...world((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), 0, thick, thick, l, v.yaw + Math.atan2(d[0], d[2]), col, -Math.asin(d[1] / l));
+  };
+  body(1.12, .52, .74, .3, shirt); body(1.66, .32, .34, .32, skin);
+  for (const side of [1, -1]) {
+    const pose = side === p.side ? { f: at('f'), e: at('e') } : GUARD(side);
+    const shoulder = [side * .32 * ct, 1.4, -side * .32 * st];
+    // the guard hand rides with the shoulders; the punching one goes where the punch goes
+    const ride = q => side === p.side ? q : [q[0] * ct + q[2] * st, q[1], q[2] * ct - q[0] * st];
+    const e = ride(pose.e), f = ride(pose.f);
+    limb(shoulder, e, .15, shirt); limb(e, f, .13, skin);
+    push(...world(...f), 0, .2, .2, .2, v.yaw + turn, skin);
+  }
+}
+// Muay thai middle kick with the rear (right) leg, in the same keyed manner as the punches. Points are [across, up, forward], +across their left.
+// Each key: knee, foot, then the swinging rear hand's elbow and fist, then shoulders' turn, lean back, and hip height.
+const MUAY_KEYS = [
+  [0,   [-.15, .5, .08,  -.17, .1, -.05,   -.34, 1.12, .12,  -.16, 1.46, .34,   0, 0, 0]],
+  [.24, [-.4, 1.0, .3,   -.62, .95, -.22,  -.4, 1.25, .0,   -.28, 1.62, .2,    -.5, -.06, .03]],
+  [.42, [-.05, 1.02, .55, .3, 1.05, 1.08,  -.5, 1.22, -.25, -.42, 1.0, -.5,     1.0, .3, -.02]],
+  [.66, [-.05, 1.0, .5,   .25, 1.02, 1.0,  -.48, 1.2, -.22, -.4, 1.05, -.45,    .9, .28, -.02]],
+  [1,   [-.15, .5, .08,  -.17, .1, -.05,   -.34, 1.12, .12,  -.16, 1.46, .34,   0, 0, 0]],
+];
+// the joints and the torso of a CIVILIANBOI mid-kick; poses are given in body space [across, up, forward]
+function civRig(v, shirt, skin, turn, lean, dip) {
+  const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), ct = Math.cos(turn), st = Math.sin(turn);
+  const world = (side, up, fwd) => [v.x + side * cy + fwd * sy, v.y + up, v.z - side * sy + fwd * cy];
+  const limb = (a, b, thick, col) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, m = world((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    push(...m, 0, thick, thick, l, v.yaw + Math.atan2(d[0], d[2]), col, -Math.asin(d[1] / l));
+  };
+  const shoe = (p, knee) => push(...world(p[0], p[1], p[2] + .08), 0, .2, .14, .34, p[1] < .2 ? v.yaw : v.yaw + Math.atan2(p[0] - knee[0], p[2] - knee[2]), [.12, .12, .14]);
+  return {
+    ct, st, world, limb,
+    leg(side, knee, foot) { limb([side * .13, .9 + dip, 0], knee, .2, TROUSERS); limb(knee, foot, .19, TROUSERS); shoe(foot, knee); },
+    torso() {
+      const body = (up, w, h, d, col, yaw, back) => push(...world(0, up - dip * .5, -back), 0, w, h, d, yaw, col, -lean * .6);
+      body(1.12, .52, .74, .3, shirt, v.yaw + turn * .8, lean * .12); body(1.66, .32, .34, .32, skin, v.yaw + turn * .6, lean * .22);
+    },
+    arm(side, e, f) {
+      limb([side * .32 * ct, 1.4, -side * .32 * st], e, .15, shirt); limb(e, f, .13, skin); push(...world(f[0], f[1], f[2]), 0, .2, .2, .2, v.yaw + turn, skin);
+    },
+  };
+}
+function kickBody(v, shirt, skin, t) {
+  const k = keyed(clamp(t / MUAY_TIME, 0, 1), MUAY_KEYS), pt = k.slice(0, 3), foot = k.slice(3, 6), turn = k[12], rig = civRig(v, shirt, skin, turn, k[13], k[14]), { ct, st } = rig;
+  rig.leg(1, [.14, .5, 0], [.15, .06, 0]);                                                            // the standing leg, pivoting
+  rig.leg(-1, pt, foot); rig.torso();
+  rig.arm(-1, k.slice(6, 9), k.slice(9, 12));                                                          // the rear hand swings back for balance
+  rig.arm(1, [.34 * ct + .12 * st, 1.12, .12 * ct - .34 * st], [.16 * ct + .34 * st, 1.46, .34 * ct - .16 * st]);   // the lead hand stays up
+}
+// Switch kick: a quick hop that swaps the feet, then the new rear (left) leg comes round. Each key:
+// right knee, right foot, left knee, left foot, right elbow, right fist, left elbow, left fist, turn, lean back, hip height.
+const GUARD_STANCE = [-.15, .5, -.1, -.17, .07, -.22,   .15, .5, .12, .17, .07, .22,   -.34, 1.12, .12, -.16, 1.46, .34,   .34, 1.12, .12, .16, 1.46, .34,   0, 0, 0];
+const SWITCH_KEYS = [
+  [0,   GUARD_STANCE],
+  [.14, [-.14, .65, .12, -.14, .3, .05,   .14, .65, .1, .14, .28, .02,   -.34, 1.15, .1, -.16, 1.48, .3,   .34, 1.15, .1, .16, 1.48, .3,   -.2, 0, .12]],
+  [.28, [-.15, .5, .12, -.17, .07, .22,   .15, .5, -.1, .17, .07, -.22,   -.34, 1.12, .12, -.16, 1.46, .34,   .34, 1.12, .12, .16, 1.46, .34,   .1, 0, -.05]],
+  [.46, [-.15, .5, .05, -.15, .07, .02,   .4, 1.0, .3, .62, .95, -.22,   -.34, 1.12, .12, -.16, 1.46, .34,   .4, 1.25, 0, .28, 1.62, .2,   .5, -.06, .03]],
+  [.62, [-.15, .5, .05, -.15, .07, .02,   .05, 1.02, .55, -.3, 1.05, 1.08,   -.34, 1.12, .12, -.16, 1.46, .34,   .5, 1.22, -.25, .42, 1.0, -.5,   -1.0, .3, -.02]],
+  [.8,  [-.15, .5, .05, -.15, .07, .02,   .05, 1.0, .5, -.25, 1.02, 1.0,   -.34, 1.12, .12, -.16, 1.46, .34,   .48, 1.2, -.22, .4, 1.05, -.45,   -.9, .28, -.02]],
+  [1,   GUARD_STANCE],
+];
+function switchBody(v, shirt, skin, t) {
+  const k = keyed(clamp(t / SWITCH_TIME, 0, 1), SWITCH_KEYS), at = i => k.slice(i, i + 3), rig = civRig(v, shirt, skin, k[24], k[25], k[26]);
+  rig.leg(-1, at(0), at(3)); rig.leg(1, at(6), at(9)); rig.torso();
+  rig.arm(-1, at(12), at(15)); rig.arm(1, at(18), at(21));
+}
+const CAR_COLORS = [[.75,.1,.08],[.1,.3,.7],[.85,.85,.82],[.09,.09,.1],[.9,.65,.05],[.15,.45,.3],[.5,.52,.56]];
+const SHIRTS = [[.8,.25,.2],[.2,.45,.8],[.9,.8,.3],[.3,.65,.4],[.75,.75,.78],[.55,.3,.65],[.9,.5,.2],[.15,.17,.22]];
+const SKINS = [[.85,.65,.5],[.65,.45,.32],[.4,.27,.19],[.93,.75,.6]];
+let lifeCount = 0;
+const GLASS = [.08,.12,.18], TYRE = [.03,.03,.035], LAMP = [1,.93,.7], TAIL = [.9,.08,.05], TROUSERS = [.13,.15,.2];
+function carShape(part, paint, wrecked, detail) {
+  part(0, .8, 0, 2.1, .7, 4.4, paint);
+  part(0, 1.43, -.3, 1.9, .6, 2.2, wrecked ? paint : GLASS);
+  part(0, 1.76, -.3, 1.95, .1, 2.0, paint);
+  if (!detail) return;
+  part(0, .38, 1.45, 2.3, .72, .8, TYRE); part(0, .38, -1.45, 2.3, .72, .8, TYRE);
+  if (!wrecked) { part(0, .85, 2.21, 1.7, .2, .06, LAMP, 3); part(0, .85, -2.21, 1.7, .2, .06, TAIL, 3); }
+}
+// a person standing up; punch = [arm side, how far out, how high]
+function person(part, shirt, skin, swing, run, limbs, upper) {
+  if (limbs) for (const side of [-.13, .13]) {
+    const a = side < 0 ? swing : -swing;
+    part(side, .75 - Math.cos(a) * .37, -Math.sin(a) * .37, .2, .75, .22, TROUSERS, a);
+    if (upper) continue;
+    const arm = run ? -2.7 + a * .3 : -a * .7;                // arms in the air when fleeing
+    part(side * 2.6, 1.42 - Math.cos(arm) * .3, -Math.sin(arm) * .3, .13, .6, .14, shirt, arm);
+  } else part(0, .37, 0, .4, .74, .24, TROUSERS);
+  if (upper) return upper();
+  part(0, 1.12, 0, .52, .74, .3, shirt);
+  part(0, 1.66, 0, .32, .34, .32, skin);
+}
+
+// ───────────────────────── audio (synthesised) ─────────────────────────
+let ac = null, noise = null, lastSfx = 0;
+const KICKS = [8, 8, 10, 16], KICK_TIME = .22, CLONES = 2, CLONE_HP = 3, CLONE_LIFE = 14, CLONE_HIT = 4;
+function drawWaves(time) {
+  for (const w of waves) if (w.kind === 'beam') {
+    const pitch = -Math.asin(clamp(w.v[1] / 62, -1, 1));
+    push(...w.p, 3, .55, .55, 6, w.yaw, SUN, pitch); push(...w.p, 3, .25, .25, 7.5, w.yaw, [1, 1, .9], pitch);
+  } else if (w.kind === 'shock') {
+    const r = 2.6 + w.age * 7.5, sx = Math.cos(w.yaw), sz = -Math.sin(w.yaw), fx = Math.sin(w.yaw), fz = Math.cos(w.yaw);
+    for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 22; i++) {     // rings of compressed air
+      const a = i / 22 * 6.283, rad = r * (1 - ring * .24), back = ring * 3, side = Math.cos(a) * rad, up = Math.sin(a) * rad;
+      const y = w.p[1] + up - fz * 0 - back * w.v[1] / 78;
+      if (y > 0) push(w.p[0] + sx * side - fx * back, y, w.p[2] + sz * side - fz * back, 3, rad * .24, .3 - ring * .07, .3 - ring * .07, w.yaw, ring ? [.5, .72, .95] : [.92, .97, 1], 0, a + 1.5708);
+    }
+  }
+  else if (w.kind === 'pulse') {
+    const pitch = -Math.asin(clamp(w.v[1] / (Math.hypot(...w.v) || 1), -1, 1));
+    push(...w.p, 3, .24, .24, 1.5, w.yaw, TECH, pitch); push(...w.p, 3, .1, .1, 2, w.yaw, GLINT, pitch);
+  }
+  else if (w.kind === 'shot' || w.kind === 'ric' || w.kind === 'pellet') {
+    const pitch = -Math.asin(clamp(w.v[1] / (Math.hypot(...w.v) || 1), -1, 1)), c = w.kind === 'ric' ? [.4, 1, .9] : [1, .85, .35];
+    push(...w.p, 3, .16, .16, w.kind === 'pellet' ? .6 : 1.8, w.yaw, c, pitch);
+  }
+  else if (w.kind === 'net') {
+    const sx = Math.cos(w.yaw), sz = -Math.sin(w.yaw), spread = Math.min(2.4, .6 + (w.age || 0) * 8);
+    for (let i = -3; i <= 3; i++) {
+      const o = i / 3 * spread;
+      push(w.p[0] + sx * o, w.p[1], w.p[2] + sz * o, 3, .09, spread * 2, .09, w.yaw, [.7, 1, .8]);
+      push(w.p[0], w.p[1] + o, w.p[2], 3, spread * 2, .09, .09, w.yaw, [.7, 1, .8]);
+    }
+  }
+  else if (w.kind === 'flash') push(...w.p, 3, .5, .5, .5, w.life * 20, [1, 1, .9], w.life * 14);
+  else if (w.kind === 'ball') {
+    const speed = Math.hypot(...w.v) || 1, d = w.v.map(v => v / speed), back = k => w.p.map((v, i) => v - d[i] * k);
+    push(...w.p, 3, 2.6, 2.6, 2.6, time * 11, GLINT, time * 8); push(...w.p, 3, 3.4, .5, 3.4, time * 14, TECH); push(...w.p, 3, .5, 3.4, 3.4, time * 9, TECH);
+    const tail = Math.min(26, (w.age || 0) * speed);
+    for (let i = 0; i < 9; i++) { const k = tail * (i + .5) / 9, size = 2 * (1 - i / 10); push(...back(k), 3, size, size, size, i + time * 6, [.5 - i * .05, .95 - i * .06, 1], i * 2); }
+  }
+  else if (w.kind === 'arc') {                                // a pale crescent
+    for (let i = -4; i <= 4; i++) {
+      const a = i * .24, side = Math.sin(a) * 3.2, up = i * .22, back = (1 - Math.cos(a)) * 3.2;
+      push(w.p[0] + Math.cos(w.yaw) * side - Math.sin(w.yaw) * back, w.p[1] + up, w.p[2] - Math.sin(w.yaw) * side - Math.cos(w.yaw) * back,
+           3, .9, .16, .3, w.yaw + a, i % 2 ? [.75, .9, 1] : [1, 1, 1], 0, .27);
+    }
+  }
+  else if (w.kind === 'kunai') {
+    const pitch = -Math.asin(clamp(w.v[1] / (Math.hypot(...w.v) || 1), -1, 1));
+    push(...w.p, 0, .12, .06, .7, w.yaw, [.7, .73, .8], pitch); push(...w.p, 3, .05, .05, 2.2, w.yaw, [.8, .9, 1], pitch);
+  }
+  else if (w.kind === 'tempest') { drawStar(w.p, 2.4, time * 24, WIND); drawOrb(w.p, .8, time); }
+  else if (w.kind === 'burst') {
+    const r = Math.min(9, 2 + (w.age || 0) * 22);
+    drawOrb(w.p, r * .45, time);
+    for (let i = 0; i < 26; i++) { const y = 1 - 2 * (i + .5) / 26, ring = Math.sqrt(1 - y * y), a = i * 2.39996 + time * 9; drawStar([w.p[0] + Math.sin(a) * ring * r, w.p[1] + y * r, w.p[2] + Math.cos(a) * ring * r], .7, a * 3, WIND); }
+  }
+  else if (w.kind === 'rock') push(...w.p, 0, 2.4, 2.1, 2.3, w.life * 9, [.4, .34, .3], w.life * 7);
+  else if (w.kind === 'sickle') { if (foe !== 'hero') drawSickle(w.p, w.life * 22, 1.57, 1.8); }
+  else for (const roll of [.75, -.75]) {          // a burning X in flight
+    const pitch = -Math.asin(clamp(w.v[1] / 62, -1, 1));
+    push(...w.p, 3, 4.6, .24, .35, w.yaw, EMBER, pitch, roll);
+    push(...w.p, 3, 3.6, .1, .45, w.yaw, CORE, pitch, roll);
+  }
+}
+function draw(kind, v, time, dt) {
+  clock = time; fxDt = Math.min(dt || 0, 0.1);
   out = [];
   if (kind === 'slash') drawGal(v, time);
   else if (kind === 'cinder') drawKnight(v, time, v.x, v.y, v.z, FIRE);
   else if (kind === 'shoot') drawGunner({ ...v, gun: v.gun || 0, move: v.move || '', t: v.t || 0 }, time);
   else if (kind === 'halo') drawHalo(v, time);
   else if (kind === 'brute') drawBrute(v, time);
+  else if (kind === 'ninja') drawNinja(v, time);
+  else if (kind === 'civ') drawCiv(v, time);
+  else if (kind === 'build') drawBuilder(v, time);
   else drawHeroAs(v, time);
+  drawFlames();                                               // FIREBOI's fire lives in a shared list that is drawn after everyone
   return out;
 }
-return { draw };
+// a flying effect, drawn the way ManeuverTest draws it: w = { kind, p, v, yaw, age, life }
+const proj = (w, time) => { out = []; waves = [w]; drawWaves(time); waves = []; return out; };
+const gear = (turrets, mines, dome, oc, time) => { out = []; drawGear(turrets, mines, dome, oc, time); return out; };
+const pillar = (x, top, low, z, time) => { out = []; drawSunPillar(x, top, low, z, time); return out; };
+const clones = (list, time) => { out = []; drawClones(list, time); return out; };
+const car = (x, y, z, yaw, col) => { out = []; carShape((sx, sy, sz, w, h, d, c, m, pitch) => push(x + sx * Math.cos(yaw) + sz * Math.sin(yaw), y + sy, z - sx * Math.sin(yaw) + sz * Math.cos(yaw), m || 0, w, h, d, yaw, c, pitch || 0), col, false, 1); return out; };
+const look = (y) => { cam.yaw = y; };
+return { look, draw, proj, gear, pillar, clones, car };
 })();

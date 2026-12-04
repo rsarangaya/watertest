@@ -35,10 +35,10 @@ Each beast sleeps in its own lair and wakes when you walk up to it. Tab lists th
 
 ## Boss Fights (new mode)
 Same land map and beasts; the mechanics and characters come from ManeuverTest. Pick a fighter, then wake a beast by walking up to its lair. Reach it with the fighter's mobility, hit its weak points, fill the Q ultimate.
-- **Fighters:** SLASHYGAL, FIREBOI, TANKBOI, LIGHTBOT™, SHOOTYGAL and CHAINBOI. Their models are ManeuverTest's own box models (`fighter_models.js`, drawn through one box mesh), with its health, speed, armour and move names.
+- **Fighters:** SLASHYGAL, FIREBOI, TANKBOI, LIGHTBOT™, SHOOTYGAL, CHAINBOI, NINJABOI, BUILDBOI and CIVILIANBOI. Their models are ManeuverTest's own box models (`fighter_models.js`, drawn through one box mesh), with its health, speed, armour and move names.
 - **Moves** (`bossfights.js`): each fighter has two click attacks, four or five key moves and an ultimate, written for the beasts rather than copied from the duel code (that code is tied to its voxel city and its one rival). Everything goes through the beasts' own weak-spot tests, so armour, eyes and heads behave as before. Ultimates take a share of the beast's whole health.
 - **Getting up there:** the beasts are 70 m tall, so each fighter has a way up: Rising Cut and Phoenix Rise launch, Chain hooks onto the beast, LIGHTBOT flies, SHOOTYGAL's jump pad throws you 60 m, TANKBOI's Titan Leap, everyone double jumps and dodges with V.
-- **Not ported:** NINJABOI, CIVILIANBOI and BUILDBOI, CHAINBOI's topple and orbit, SHOOTYGAL's net, flash and ricochet, TANKBOI's grab, and ManeuverTest's wall running and kusarigama swing. Multiplayer is not included.
+- **Not ported:** CHAINBOI's topple, orbit and wrecking ball, TANKBOI's grab, LIGHTBOT's grab, SHOOTYGAL's scope, SLASHYGAL's blade surf, ManeuverTest's wall running and kusarigama swing, its duel and Kaiju-raid modes. Multiplayer is not included.
 - The spear hunt still works: New Game on the Land page asks Spear hunt or Boss Fights.
 
 ## Not verified yet

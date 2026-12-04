@@ -15,29 +15,40 @@ const FIGHTERS = {
   slash: { name: 'SLASHYGAL', role: 'Greatsword duelist', speed: 1.02, jump: 1, armor: .62, hp: 1350, camH: 3.1, camD: 8, stats: [5, 3, 4, 4], col: [1, .25, .35], css: '#ff6b7e',
     desc: "She actually got here by mistake. She's a cosplayer that made her own costume, and she's just fken strong for some reason.",
     moves: [['LMB', 'Heavy Cuts', 'Three wide slashes, one per click'], ['RMB', 'Air Dash Cut', 'Slice along your aim; a hit gives the dash back'], ['F', 'Skysplitter', 'Hop, then one long downward slash that cracks the ground'],
-      ['G', 'Sword Wave', 'A flying crescent'], ['T', 'Rising Cut', 'Launches you skyward, slashing'], ['Z', 'Parry', 'A split second that turns any hit aside'], ['Q', 'Horizon Cut', 'Ultimate: the sky darkens and one huge diagonal cut falls on the beast']] },
+      ['X', 'Piercing Stab', 'A thrust that drives far'], ['G', 'Sword Wave', 'A flying crescent'], ['T', 'Rising Cut', 'Launches you skyward, slashing'], ['Z', 'Parry', 'A split second that turns any hit aside'], ['Q', 'Horizon Cut', 'Ultimate: the sky darkens and one huge diagonal cut falls on the beast']] },
   cinder: { name: 'FIREBOI', role: 'Twin-blade ember knight', speed: 1.1, jump: 1, armor: .76, hp: 1200, camH: 4.3, camD: 10, stats: [4, 4, 3, 3], col: [1, .5, .1], css: '#ff9a3c',
     desc: 'Samurai guy that listened to my mixtape. Now he wants to spread it everywhere.',
     moves: [['LMB', 'Twin Fangs', 'Three-cut combo'], ['RMB', 'Ember Dash', 'Cut straight through anything'], ['X', 'Fire Wheel (hold)', 'Spinning blades; you can still move'], ['F', 'Comet Cleave', 'Leap and crash down on your aim'],
       ['G', 'Cross Flare', 'A burning X that flies far'], ['T', 'Phoenix Rise', 'Uppercut that launches you skyward'], ['Z', 'Flicker', 'Blink a short way where you aim'], ['Q', 'Inferno', 'Ultimate: white hot and faster, every hit bursts into fire']] },
   brute: { name: 'TANKBOI', role: 'Colossal beast', speed: .8, jump: 1, armor: .38, hp: 1800, camH: 4.8, camD: 11, stats: [3, 1, 2, 5], col: [.85, .4, .25], css: '#e07a4a',
     desc: 'Big chunky boi. Can get chunkier.',
-    moves: [['LMB', 'Hammer Fists', 'Very fast alternating left and right'], ['RMB', 'Bull Rush', 'Barrel forward, shoving everything'], ['Space', 'Titan Leap', 'A huge jump. The landing cracks the ground'], ['F', 'Landslide', 'Rip up the ground and send a rolling wall of rubble'],
+    moves: [['LMB', 'Hammer Fists', 'Very fast alternating left and right'], ['RMB', 'Bull Rush', 'Barrel forward, shoving everything'], ['Space', 'Titan Leap', 'A huge jump. The landing cracks the ground'], ['Z', 'Titan Kick', 'A front kick that launches'], ['R', 'Tail Whack', 'A full turn that catches everything around him'], ['F', 'Landslide', 'Rip up the ground and send a rolling wall of rubble'],
       ['G', 'Boulder Toss', 'Hurl a boulder'], ['T', 'Thunderclap', 'A ranged shockwave that grows as it flies'], ['X', 'Brace (hold)', 'Blocks most damage while you creep'], ['Q', 'Titan Form', 'Ultimate: bigger, tougher and unstoppable']] },
   halo: { name: 'LIGHTBOT™', role: 'Sun-powered combat drone', speed: 1.15, jump: 1, armor: 1.05, hp: 1050, camH: 3.1, camD: 7.5, stats: [3, 5, 4, 2], col: [1, .85, .3], css: '#ffd447',
     desc: 'A drone with some solar panels went rogue! Oh noo!!',
-    moves: [['Space', 'Flight', 'Jump again in the air to take off; you fly where you look. Shift boosts, C descends'], ['LMB', 'Solar Strikes', 'Alternating punches'], ['RMB', 'Sun Gaze (hold)', 'Twin beams that cut what you look at'],
+    moves: [['Space', 'Flight', 'Jump again in the air to take off; you fly where you look. Shift boosts, C descends'], ['LMB', 'Solar Strikes', 'Alternating punches'], ['RMB', 'Sun Gaze (hold)', 'Twin beams that cut what you look at'], ['X', 'Comet Punch', 'Charge, then fly through them'],
       ['F', 'Skyfall', 'Dive onto your aim'], ['T', 'Gale', 'A blast of wind'], ['Z', 'Sonic Burst', 'Shockwave all around you'], ['Q', 'Solar Flare', 'Ultimate: a pillar of light on whatever you aim at']] },
   shoot: { name: 'SHOOTYGAL', role: 'Mercenary gunslinger', speed: 1.22, jump: 1.05, armor: .88, hp: 1100, camH: 3, camD: 7, stats: [4, 5, 5, 2], col: [1, .55, .15], css: '#ffae45',
     desc: 'Pew pew lady. Mercenary for hire.',
-    moves: [['LMB', 'Rifle (hold)', 'One precise round at a time; twelve to a magazine'], ['RMB', 'Shotgun', 'Brutal up close, weak at range'], ['R', 'Reload roll', 'Dodge and refill the magazine'], ['T', 'Jump pad', 'Launches whoever steps on it, very high'],
+    moves: [['LMB', 'Rifle (hold)', 'One precise round at a time; twelve to a magazine'], ['RMB', 'Shotgun', 'Brutal up close, weak at range'], ['R', 'Reload roll', 'Dodge and refill the magazine'], ['G', 'Net', 'Shoves them and stops a charge dead'], ['Z', 'Flash round', 'Whites out their eyes'], ['X', 'Ricochet shot', 'Bounces off up to two walls, turning toward them each time'], ['T', 'Jump pad', 'Launches whoever steps on it, very high'],
       ['F', 'Trip mine', 'Goes off when a beast touches it'], ['Q', 'Railgun', 'Ultimate: superspeed, and each shot goes straight through everything']] },
+  ninja: { name: 'NINJABOI', role: 'Shadow-clone trickster', speed: 1.2, jump: 1.05, armor: .8, hp: 1150, camH: 3, camD: 7, stats: [3, 5, 3, 3], col: [.3, .9, 1], css: '#7de8ff',
+    desc: 'A secret. You did not see him.',
+    moves: [['LMB', 'Taijutsu', 'Punch, kick, kick, and a rising kick that launches'], ['RMB', 'Kunai throw', 'A quick knife where you aim'], ['F', 'Vortex Orb', 'A ball of wind that drives through'], ['G', 'Shuriken fan', 'Five blades in a spread'],
+      ['T', 'Shadow Clone', 'Up to two copies that throw knives at the beast. Frail and weak'], ['Z', 'Smoke Step', 'Vanish and come out ahead'], ['Q', 'Tempest Star', 'Ultimate: a giant wind shuriken that bursts into a storm of blades']] },
+  build: { name: 'BUILDBOI', role: 'Tech genius', speed: 1, jump: 1, armor: .8, hp: 1100, camH: 3, camD: 7.5, stats: [3, 3, 4, 3], col: [.15, .85, 1], css: '#4fdcff',
+    desc: 'Smartest guy in the room. Ask him, he will tell you. Built the cannon himself.',
+    moves: [['LMB', 'Pulse Pistol (hold)', 'Hold to fire'], ['RMB', 'Hard-light Wrench', 'A heavy swing. Hit your own turret to repair it and make it fire faster'], ['F', 'Turret', 'Shoots the nearest beast. Two at most'], ['G', 'Shield Generator', 'A dome that soaks damage for anyone inside until it breaks'],
+      ['Z', 'Mine', 'Goes off when a beast touches it'], ['R', 'Overclock', 'Turrets fire twice as fast for 6 s'], ['Q', 'Siege Cannon', 'Ultimate: plant, then fire two tower-levelling shells. Half damage taken']] },
+  civ: { name: 'CIVILIANBOI', role: 'Normal guy', speed: .7, jump: .75, armor: 1, hp: 1000, camH: 2.6, camD: 6, stats: [1, 2, 1, 1], col: [.9, .7, .4], css: '#e8c987',
+    desc: "He's just a normal guy.",
+    moves: [['LMB', 'Punches', 'Jab, cross, hook, uppercut'], ['RMB', 'Yell', 'Some choice words'], ['Q', 'Car', 'Ultimate: drive for a while. Running a beast over hurts it']] },
   hero: { name: 'CHAINBOI', role: 'Kusarigama drifter', speed: 1.18, jump: 1, armor: .78, hp: 1100, camH: 2.65, camD: 6, stats: [3, 5, 5, 2], col: [.45, .8, 1], css: '#7ccfff',
     desc: 'Ninja guy, and looks hella fresh.',
     moves: [['LMB', 'Sickle combo', 'Three cuts in one go'], ['RMB', 'Chain (hold)', 'Hooks what you aim at and drags you to it; let go to fly'], ['F', 'Meteor Drop', 'Hurls the ball down and follows it'], ['G', 'Sickle Throw', 'A spinning sickle that goes through'],
       ['Q', 'Reaper Sphere', 'Ultimate: a full sphere of blades']] },
 };
-const FF_ORDER = ['slash', 'cinder', 'brute', 'halo', 'shoot', 'hero'];
+const FF_ORDER = ['slash', 'cinder', 'brute', 'halo', 'shoot', 'hero', 'ninja', 'build', 'civ'];
 
 // ---------------------------------------------------------------- the box mesh every fighter is drawn with
 function fighterMeshes() {
@@ -48,7 +59,7 @@ function fighterMeshes() {
 
 // ---------------------------------------------------------------- state
 const F = {
-  kind: 'slash', def: FIGHTERS.slash, act: null, cd: {}, ult: 0, sun: 100, ammo: 12, reload: 0, proj: [], fx: [], pads: [], mines: [], buff: {}, hurtT: 0, parry: 0, brace: false,
+  kind: 'slash', def: FIGHTERS.slash, act: null, cd: {}, ult: 0, sun: 100, ammo: 12, reload: 0, proj: [], fx: [], pads: [], mines: [], clones: [], turrets: [], dome: null, buff: {}, hurtT: 0, parry: 0, brace: false, kickT: 0,
   yaw: 0, phase: 0, comboN: 0, comboT: 0, airJumps: 1, flying: false, hook: null, grounded: true, wasGrounded: true, titanLand: false, eye: [0, 0, 0], t: 0, iframes: 0, wheel: 0, gaze: 0, dmgMul: 1,
   model: { state: 'idle', move: '', t: 0, n: 0, hits: 0 },
 };
@@ -59,7 +70,7 @@ addEventListener('blur', () => { ffIn.m0 = ffIn.m1 = false; });
 
 function startFighter() {
   FFON = true;
-  Object.assign(F, { kind: FF_PICK.kind, def: FIGHTERS[FF_PICK.kind], act: null, cd: {}, ult: 0, sun: 100, ammo: 12, reload: 0, proj: [], fx: [], pads: [], mines: [], buff: {}, hurtT: 0, parry: 0, brace: false,
+  Object.assign(F, { kind: FF_PICK.kind, def: FIGHTERS[FF_PICK.kind], act: null, cd: {}, ult: 0, sun: 100, ammo: 12, reload: 0, proj: [], fx: [], pads: [], mines: [], clones: [], turrets: [], dome: null, buff: {}, hurtT: 0, parry: 0, brace: false, kickT: 0,
     comboN: 0, comboT: 0, airJumps: 1, flying: false, hook: null, titanLand: false, iframes: 0, wheel: 0, gaze: 0, dmgMul: 1, t: 0 });
   F.yaw = P.yaw;
   ffHudBuild();
@@ -119,7 +130,8 @@ function ffBlast(c, r, w) {
 }
 function ffRing(c, r0, r1, life, col, tilt = 0) { F.fx.push({ k: 'ring', p: [...c], r0, r1, t: 0, life, col, tilt }); }
 function ffBolt(from, to, col, life = 0.25, width = 1) { F.fx.push({ k: 'beam', a: [...from], b: [...to], t: 0, life, col, width }); }
-function ffShoot(o) { F.proj.push(Object.assign({ p: chestP(), v: [0, 0, 1], life: 1.5, w: 2, r: 2, kind: 'bolt', col: F.def.col, size: 1, pierce: false, hitT: 0, age: 0, g: 0 }, o)); }
+const VIS = { bolt: 'shot', blade: 'arc', cross: 'cross', sickle: 'sickle', orb: 'shock', boulder: 'rock' };
+function ffShoot(o) { const q = Object.assign({ p: chestP(), v: [0, 0, 1], life: 1.5, w: 2, r: 2, kind: 'bolt', col: F.def.col, size: 1, pierce: false, hitT: 0, age: 0, g: 0 }, o); q.vis = q.vis || VIS[q.kind]; F.proj.push(q); }
 const shotDir = (from) => V3.norm(V3.sub(ffAimPoint(), from));
 const cdReady = (key) => !(F.cd[key] > 0);
 const setCd = (key, s) => { F.cd[key] = s; F.cdMax = F.cdMax || {}; F.cdMax[key] = s; };
@@ -182,6 +194,7 @@ const KITS = {
     LMB: () => { const n = F.comboN % 3; F.comboN++; begin({ anim: 'combo', n, wind: 0.05, doing: 0.24, rest: 0.1, events: [ev(0.1, () => { ffMelee(n === 2 ? 3.6 : 2.5, 9, 3); P.vel[0] += Math.sin(P.yaw) * 5; P.vel[2] += Math.cos(P.yaw) * 5; ffRing(chestP(), 2, 8, 0.2, F.def.col, n === 2 ? 0 : 1); })], face: true }); Sound.play(0.3, 900, 0.2); },
     RMB: () => { if (!cdReady('RMB')) return; dashAction('RMB', 1.4, 34, 0.28, 3.2, 'dash', { refund: true }); },
     KeyF: () => { if (!cdReady('KeyF')) return; slamAction('KeyF', 3, 16, 12, -64, 13, 6, 'leap'); },
+    KeyX: () => { if (!cdReady('KeyX')) return; dashAction('KeyX', 2, 15, 0.2, 4.2, 'stab', { reach: 9 }); },
     KeyG: () => { if (!cdReady('KeyG')) return; setCd('KeyG', 2); begin({ anim: 'wave', wind: 0.1, doing: 0.15, rest: 0.2, face: true, events: [ev(0, () => { const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 100), life: 1.6, w: 4.4, r: 4.5, kind: 'blade', size: 5, col: [1, .2, .3] }); Sound.play(0.4, 600, 0.3); })] }); },
     KeyT: () => { if (!cdReady('KeyT')) return; launchAction('KeyT', 4.5, 50, 3.2, 'rise'); },
     KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 1.5); F.parry = 0.4; begin({ anim: 'parry', wind: 0, doing: 0.4, rest: 0.15, slow: 0.7, face: true }); Sound.tone(900, 0.2, 0.12); },
@@ -203,6 +216,8 @@ const KITS = {
     KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 8); begin({ anim: 'wave', wind: 0.3, doing: 0.2, rest: 0.4, slow: 0.3, face: true, events: [ev(0, () => { const o = chestP(), f = forward(), d = V3.norm([f[0], 0, f[2]]); ffShoot({ p: [o[0], feetY() + 2.5, o[2]], v: V3.scl(d, 42), life: 1.9, w: 3.6, r: 8, kind: 'ground', size: 3, pierce: true, col: [.6, .5, .4] }); CT.shake = 0.8; Sound.play(0.5, 150, 0.5); })] }); },
     KeyG: () => { if (!cdReady('KeyG')) return; setCd('KeyG', 6); begin({ anim: 'throw', wind: 0.3, doing: 0.2, rest: 0.35, slow: 0.3, face: true, events: [ev(0, () => { const o = V3.add(chestP(), [0, 3, 0]); ffShoot({ p: o, v: V3.scl(shotDir(o), 60), life: 2.5, w: 6, r: 4.5, kind: 'boulder', size: 2.2, g: 14, col: [.5, .45, .4] }); })] }); },
     KeyT: () => { if (!cdReady('KeyT')) return; setCd('KeyT', 5); begin({ anim: 'clap', wind: 0.45, doing: 0.2, rest: 0.4, slow: 0.3, face: true, events: [ev(0, () => { const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 55), life: 1.4, w: 4, r: 3, grow: 9, kind: 'orb', size: 3, col: [1, .8, .5] }); CT.shake = 0.6; Sound.play(0.5, 120, 0.5); })] }); },
+    KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 6); begin({ anim: 'kick', wind: 0.3, doing: 0.2, rest: 0.3, slow: 0.2, face: true, events: [ev(0.07, () => { ffMelee(5.5, 12, 4); ffRing(chestP(), 2, 12, 0.3, F.def.col, 1); CT.shake = Math.max(CT.shake, 0.6); Sound.play(0.5, 150, 0.4); })] }); },
+    KeyR: () => { if (!cdReady('KeyR')) return; setCd('KeyR', 5); begin({ anim: 'punch', wind: 0.4, doing: 0.3, rest: 0.3, slow: 0.3, face: true, events: [ev(0.1, () => { ffBlast(chestP(), 9, 4.6); ffRing(chestP(), 2, 12, 0.4, F.def.col); CT.shake = Math.max(CT.shake, 0.7); })] }); },
     KeyX: () => { if (!cdReady('KeyX')) return; begin({ anim: 'brace', wind: 0, doing: 99, rest: 0, slow: 0.4, face: true, upd(dt, a) { F.brace = true; if (!keys.KeyX) { a.doing = 0; a.t = a.wind + 0.0001; a.rest = 0; F.brace = false; setCd('KeyX', 0.4); } }, end() { F.brace = false; } }); },
     KeyQ: () => ult(0.5, 'titan', () => { F.buff.titan = 8; toast('<b class="gold">TITAN FORM</b>', 1.2); CT.shake = 1; }),
   },
@@ -216,6 +231,7 @@ const KITS = {
       F.beam = { a: o, b: end, t: 0.05 };
       if (a.bt > 0.1) { a.bt = 0; for (let d = 8; d < 130; d += 6) if (ffStrike(V3.add(o, V3.scl(f, d)), 0.9)) break; }
     } }); },
+    KeyX: () => { if (!cdReady('KeyX')) return; dashAction('KeyX', 5, 40, 0.35, 4.6, 'dash', { wind: 0.4, reach: 9 }); },
     KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 6); const tgt = ffAimPoint(); begin({ anim: 'dive', wind: 0.2, doing: 4, rest: 0.25, owns: true, slow: 1, face: true, upd(dt, a) {
       if (a.t < a.wind) { P.vel = [0, 4, 0]; return; }
       const d = V3.norm(V3.sub(tgt, P.pos)); P.vel = V3.scl(d, 80); F.iframes = 0.2; a.hits = 1;
@@ -230,13 +246,39 @@ const KITS = {
       ffShoot({ p: o, v: V3.scl(d, 190), life: 1.1, w: F.buff.rail > 0 ? 0 : 2.4, r: 1.8, kind: 'bolt', size: 0.5, col: [1, .8, .3] }); Sound.play(0.25, 1800, 0.12); P.vel[0] -= d[0] * 0.5; P.vel[2] -= d[2] * 0.5;
       F.act = null; begin({ anim: '', wind: 0, doing: 0.08, rest: 0.05, slow: 0.9, face: true, gun: 0 }); if (F.ammo <= 0) F.reload = 1.4; },
     RMB: () => { if (!cdReady('RMB')) return; setCd('RMB', 0.9); const o = chestP(), d = shotDir(o), right = V3.norm(V3.cross(d, [0, 1, 0]));
-      for (let i = 0; i < 9; i++) ffShoot({ p: o, v: V3.scl(V3.norm(V3.add(d, V3.add(V3.scl(right, (Math.random() - 0.5) * 0.12), [0, (Math.random() - 0.5) * 0.12, 0]))), 150), life: 0.45, w: 0.9, r: 2.2, kind: 'bolt', size: 0.35, col: [1, .6, .2] });
+      for (let i = 0; i < 9; i++) ffShoot({ p: o, v: V3.scl(V3.norm(V3.add(d, V3.add(V3.scl(right, (Math.random() - 0.5) * 0.12), [0, (Math.random() - 0.5) * 0.12, 0]))), 150), life: 0.45, w: 0.9, r: 2.2, kind: 'bolt', vis: 'pellet', size: 0.35, col: [1, .6, .2] });
       begin({ anim: 'blast', wind: 0, doing: 0.2, rest: 0.25, slow: 0.7, face: true, gun: 1 }); Sound.play(0.5, 250, 0.3); CT.shake = Math.max(CT.shake, 0.25); P.vel[0] -= d[0] * 3; P.vel[2] -= d[2] * 3; },
     KeyR: () => { if (!cdReady('KeyR')) return; setCd('KeyR', 2.5); const f = forward(), d = V3.norm([f[0], 0, f[2]]); F.ammo = 12; F.reload = 0;
       begin({ anim: 'roll', wind: 0, doing: 0.4, rest: 0.1, owns: true, slow: 1, face: false, upd(dt, a) { if (a.t < a.wind + 0.4) { P.vel[0] = d[0] * 22; P.vel[2] = d[2] * 22; F.iframes = 0.2; } else a.owns = false; } }); Sound.tone(500, 0.2, 0.2); },
+    KeyG: () => { if (!cdReady('KeyG')) return; setCd('KeyG', 4); const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 110), life: 1.2, w: 1, r: 3, vis: 'net', kind: 'orb', col: [.7, 1, .8], onHit: () => { const L = nearestBeast(); if (L) L.stun = Math.max(L.stun || 0, 1.5); toast('<span class="gold">NETTED</span>', 0.8); } }); begin({ anim: 'netshot', wind: 0.1, doing: 0.2, rest: 0.2, slow: 0.7, face: true, gun: 1 }); },
+    KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 5); const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 130), life: 1.2, w: 0.6, r: 2.5, vis: 'flash', kind: 'orb', col: [1, 1, .9], onHit: () => { const L = nearestBeast(); if (L) L.stun = Math.max(L.stun || 0, 0.8); } }); begin({ anim: '', wind: 0, doing: 0.2, rest: 0.2, slow: 0.7, face: true }); },
+    KeyX: () => { if (!cdReady('KeyX')) return; setCd('KeyX', 3); const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 170), life: 2.2, w: 3.6, r: 2, vis: 'ric', bounce: 2, col: [.4, 1, .9] }); begin({ anim: '', wind: 0, doing: 0.15, rest: 0.2, slow: 0.7, face: true }); Sound.play(0.3, 1500, 0.15); },
     KeyT: () => { if (!cdReady('KeyT')) return; setCd('KeyT', 6); F.pads.push({ x: P.pos[0] + Math.sin(P.yaw) * 2, z: P.pos[2] + Math.cos(P.yaw) * 2, t: 0, cd: 0 }); if (F.pads.length > 2) F.pads.shift(); begin({ anim: 'toss', wind: 0, doing: 0.2, rest: 0.1, face: true }); },
     KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 5); F.mines.push({ p: [P.pos[0] + Math.sin(P.yaw) * 2, floorY(P.pos[0], P.pos[2]) + 0.4, P.pos[2] + Math.cos(P.yaw) * 2], t: 0, poll: 0 }); if (F.mines.length > 3) F.mines.shift(); begin({ anim: 'toss', wind: 0, doing: 0.2, rest: 0.1, face: true }); },
     KeyQ: () => ult(0.6, 'rail', () => { F.buff.rail = 10; F.ammo = 12; toast('<b class="gold">RAILGUN</b>', 1.2); }),
+  },
+  ninja: {
+    LMB: () => { const n = F.comboN % 4; F.comboN++; begin({ anim: 'combo', n, wind: 0.02, doing: 0.22, rest: 0.05, face: true, events: [ev(0.09, () => { ffMelee(n === 3 ? 3.4 : 2.2, 8.5, 3); if (n === 3) P.vel[1] = Math.max(P.vel[1], 16); P.vel[0] += Math.sin(P.yaw) * 4; P.vel[2] += Math.cos(P.yaw) * 4; ffRing(chestP(), 2, 7, 0.2, F.def.col, 1); })] }); Sound.play(0.3, 1200, 0.2); },
+    RMB: () => { if (!cdReady('RMB')) return; setCd('RMB', 0.35); begin({ anim: 'throw', wind: 0.03, doing: 0.15, rest: 0.05, face: true, events: [ev(0, () => { const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 165), life: 1.2, w: 1.9, r: 1.6, vis: 'kunai', size: 0.4, col: [.7, .9, 1] }); Sound.play(0.25, 2000, 0.12); })] }); },
+    KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 5); begin({ anim: 'core', wind: 0.3, doing: 0.4, rest: 0.25, face: true, events: [ev(0.05, () => { const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 40), life: 2.4, w: 3.6, r: 4, grow: 3, kind: 'orb', vis: 'burst', pierce: true, col: [.55, .9, 1] }); Sound.play(0.4, 400, 0.5); })] }); },
+    KeyG: () => { if (!cdReady('KeyG')) return; setCd('KeyG', 3); begin({ anim: 'throw', wind: 0.05, doing: 0.2, rest: 0.1, face: true, events: [ev(0, () => { const o = chestP(), d = shotDir(o), right = V3.norm(V3.cross(d, [0, 1, 0])); for (let i = -2; i <= 2; i++) ffShoot({ p: o, v: V3.scl(V3.norm(V3.add(d, V3.scl(right, i * 0.06))), 150), life: 1.1, w: 1.5, r: 1.6, vis: 'kunai', size: 0.4, col: [.7, .9, 1] }); })] }); },
+    KeyT: () => { if (!cdReady('KeyT')) return; setCd('KeyT', 8); begin({ anim: 'core', wind: 0.1, doing: 0.2, rest: 0.1, face: true, events: [ev(0, () => { while (F.clones.length >= 2) F.clones.shift(); F.clones.push({ x: P.pos[0], y: feetY(), z: P.pos[2], yaw: P.yaw, vx: 0, vz: 0, vy: 0, swing: 0, phase: 0, life: 14, side: F.clones.length ? -1 : 1, fire: 0.6 }); spark(P.pos, [.8, .9, 1], 20); })] }); },
+    KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 5); const f = forward(), d = V3.norm([f[0], 0, f[2]]); begin({ anim: '', wind: 0.1, doing: 0.1, rest: 0.1, events: [ev(0, () => { spark(P.pos, [.9, .95, 1], 40); let dist = 16; while (dist > 2 && ffSolid(V3.add(P.pos, V3.scl(d, dist)))) dist -= 2; P.pos = V3.add(P.pos, V3.scl(d, dist)); P.vel = V3.scl(d, 6); F.iframes = 0.4; spark(P.pos, [.9, .95, 1], 40); })] }); },
+    KeyQ: () => ult(0.75, 'tempest', () => { const o = chestP(); ffShoot({ p: V3.add(o, [0, 1, 0]), v: V3.scl(shotDir(o), 32), life: 1.4, w: 4.5, r: 6, vis: 'tempest', kind: 'orb', pierce: true, col: [.55, .9, 1] }); ffUltHurt(0.12); toast('<b class="gold">TEMPEST STAR</b>', 1.4); }),
+  },
+  build: {
+    LMB: () => { if (F.rifleCd > 0) return; F.rifleCd = 0.13; F.kickT = 0.1; const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 170), life: 1, w: 0.65, r: 1.4, vis: 'pulse', col: [.2, .9, 1] }); Sound.play(0.18, 1500, 0.08); },
+    RMB: () => { if (!cdReady('RMB')) return; setCd('RMB', 0.6); begin({ anim: 'wrench', wind: 0.1, doing: 0.4, rest: 0.15, slow: 0.5, face: true, events: [ev(0.18, () => { ffMelee(3.8, 9, 3.5); for (const t of F.turrets) if (Math.hypot(t.x - P.pos[0], t.z - P.pos[2]) < 9) { t.hp = 80; t.boost = 4; spark([t.x, t.y + 1.5, t.z], [.2, .9, 1], 12); } ffRing(chestP(), 2, 8, 0.2, F.def.col, 1); })] }); Sound.play(0.35, 300, 0.3); },
+    KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 3); const x = P.pos[0] + Math.sin(P.yaw) * 3, z = P.pos[2] + Math.cos(P.yaw) * 3; F.turrets.push({ x, y: floorY(x, z), z, yaw: P.yaw, hp: 80, boost: 0, flash: 0, to: null, fireT: 0.5, life: 45 }); while (F.turrets.length > 2) F.turrets.shift(); begin({ anim: '', wind: 0, doing: 0.2, rest: 0.1, face: true }); Sound.tone(500, 0.2, 0.2); },
+    KeyG: () => { if (!cdReady('KeyG')) return; setCd('KeyG', 15); F.dome = { x: P.pos[0], y: floorY(P.pos[0], P.pos[2]), z: P.pos[2], hp: 150, life: 20 }; begin({ anim: '', wind: 0, doing: 0.2, rest: 0.1, face: true }); ffRing(chestP(), 1, 11, 0.5, [.2, .9, 1]); Sound.tone(300, 0.3, 0.4); },
+    KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 3); F.mines.push({ p: [P.pos[0] + Math.sin(P.yaw) * 2, floorY(P.pos[0], P.pos[2]) + 0.4, P.pos[2] + Math.cos(P.yaw) * 2], t: 0, poll: 0 }); if (F.mines.length > 3) F.mines.shift(); begin({ anim: '', wind: 0, doing: 0.2, rest: 0.1, face: true }); },
+    KeyR: () => { if (!cdReady('KeyR')) return; setCd('KeyR', 18); F.buff.oc = 6; toast('<b class="gold">OVERCLOCK</b>', 1); Sound.tone(900, 0.3, 0.3); },
+    KeyQ: () => { if (F.ult < 100 || F.act) return; F.ult = 0; begin({ anim: 'cannon', wind: 1.5, doing: 0.4, rest: 0.6, slow: 0, face: true, events: [ev(0, () => { const o = chestP(), d = shotDir(o); for (const k of [0, 1]) ffShoot({ p: V3.add(o, [0, 2 + k, 0]), v: V3.scl(d, 150), life: 1.4, w: 0, r: 6, kind: 'orb', vis: 'ball', col: [.3, .9, 1] }); ffUltHurt(0.18); ffRing(o, 2, 30, 0.8, [.3, .9, 1]); toast('<b class="gold">SIEGE CANNON</b>', 1.5); })] }); Sound.play(0.5, 120, 1); },
+  },
+  civ: {
+    LMB: () => { const n = F.comboN % 4; F.comboN++; begin({ anim: 'punch', n, wind: 0.02, doing: 0.16, rest: 0.05, slow: 0.6, face: true, events: [ev(0.08, () => { ffMelee(1.3, 7, 2.5); })] }); Sound.play(0.2, 300, 0.1); },
+    RMB: () => { if (!cdReady('RMB')) return; setCd('RMB', 3); begin({ anim: '', wind: 0.1, doing: 0.4, rest: 0.1, face: true, events: [ev(0, () => { ffBlast(chestP(), 12, 0.5); ffRing(chestP(), 1, 12, 0.5, [1, .9, .6]); toast('<b>HEY!</b>', 0.8); Sound.play(0.4, 180, 0.4); })] }); },
+    KeyQ: () => ult(0.4, '', () => { F.buff.car = 12; toast('<b class="gold">CAR</b>', 1.2); }),
   },
   hero: {
     LMB: () => { begin({ anim: 'combo', wind: 0.1, doing: 0.75, rest: 0.2, face: true, events: [0.12, 0.37, 0.62].map((t) => ev(t, () => { ffMelee(2.5, 9, 3); P.vel[0] += Math.sin(P.yaw) * 4; P.vel[2] += Math.cos(P.yaw) * 4; ffRing(chestP(), 2, 8, 0.2, F.def.col, 1); })) }); Sound.play(0.3, 1000, 0.5); },
@@ -263,7 +305,7 @@ function ult(t, anim, fn, upd) {
 // ---------------------------------------------------------------- per-frame: input, actions, projectiles, effects
 function updateFighter(dt) {
   if (!FFON || !started) return;
-  F.t += dt;
+  F.t += dt; F.dt = dt;
   const def = F.def, kit = KITS[F.kind];
   F.grounded = P.pos[1] <= groundEye(P.pos[0], P.pos[1], P.pos[2]) + 0.15;
   for (const k in F.cd) if (F.cd[k] > 0) F.cd[k] -= dt;
@@ -308,6 +350,25 @@ function updateFighter(dt) {
     if (m.t > 0.8 && m.poll <= 0) { m.poll = 0.2; if (ffStrike(V3.add(m.p, [0, 1.5, 0]), 7) || ffStrike(V3.add(m.p, [0, 6, 0]), 7)) { ffRing(m.p, 1, 16, 0.5, [1, .5, .1]); spark(m.p, [1, .6, .1], 50); CT.shake = 1; Sound.play(0.5, 160, 0.5); F.mines.splice(i, 1); continue; } }
     if (m.t > 40) F.mines.splice(i, 1); }
 
+  // NINJABOI's clones, BUILDBOI's turrets and shield
+  for (let i = F.clones.length - 1; i >= 0; i--) {
+    const c = F.clones[i]; c.life -= dt; c.swing -= dt; c.fire -= dt;
+    const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0])), tx = P.pos[0] + right[0] * 4 * c.side - f[0] * 3, tz = P.pos[2] + right[2] * 4 * c.side - f[2] * 3, k = 1 - Math.exp(-5 * dt);
+    c.vx = (tx - c.x) * 5; c.vz = (tz - c.z) * 5; c.x += (tx - c.x) * k; c.z += (tz - c.z) * k; c.y = floorY(c.x, c.z) + 0.2; c.yaw = P.yaw; c.phase += Math.hypot(c.vx, c.vz) * dt * 0.6;
+    if (c.fire <= 0 && fightingBeasts().length) { c.fire = 1.6; c.swing = 0.2; const o = [c.x, c.y + 1.4, c.z]; ffShoot({ p: o, v: V3.scl(shotDir(o), 150), life: 1.2, w: 1.1, r: 1.6, vis: 'kunai', size: 0.4, col: [.7, .9, 1] }); }
+    if (c.life <= 0) { spark([c.x, c.y + 1, c.z], [.8, .9, 1], 16); F.clones.splice(i, 1); }
+  }
+  for (let i = F.turrets.length - 1; i >= 0; i--) {
+    const t = F.turrets[i]; t.life -= dt; t.flash -= dt; t.boost -= dt; t.fireT -= dt * ((F.buff.oc > 0 || t.boost > 0) ? 2 : 1);
+    const L = nearestBeast([t.x, 0, t.z]);
+    if (L) { const tgt = L.head ? L.head() : L.at(0, 40 * (L.k || 1), 0), m = [t.x, t.y + 1.45, t.z], d = V3.sub(tgt, m); t.yaw = Math.atan2(d[0], d[2]);
+      if (t.fireT <= 0 && V3.len(d) < 220) { t.fireT = 0.6; t.flash = 0.1; ffShoot({ p: m, v: V3.scl(V3.norm(d), 150), life: 2, w: 0.7, r: 2, vis: 'pulse', col: [.2, .9, 1] }); } }
+    if (t.life <= 0) F.turrets.splice(i, 1);
+  }
+  if (F.dome) { F.dome.life -= dt; if (F.dome.life <= 0 || F.dome.hp <= 0) { spark([F.dome.x, F.dome.y + 4, F.dome.z], [.2, .9, 1], 40); F.dome = null; } }
+  F.kickT -= dt;
+  if (F.buff.car > 0) { F.carT = (F.carT || 0) - dt; if (F.carT <= 0 && hs0() > 10) { F.carT = 0.4; ffBlast(chestP(), 7, 2.6); } }
+
   // projectiles
   for (let i = F.proj.length - 1; i >= 0; i--) {
     const q = F.proj[i]; q.age += dt; q.life -= dt; q.hitT -= dt;
@@ -317,10 +378,12 @@ function updateFighter(dt) {
     for (let s = 0; s < 3 && !dead; s++) {
       q.p = V3.add(q.p, V3.scl(q.v, dt / 3));
       if (q.kind === 'ground') q.p[1] = floorY(q.p[0], q.p[2]) + 2.5;
+      else if (ffSolid(q.p) && q.kind !== 'cross' && q.bounce > 0) { q.bounce--; const L = nearestBeast(q.p), sp = V3.len(q.v); q.p[1] += 1.5; q.v = L ? V3.scl(V3.norm(V3.sub(L.at(0, 30 * (L.k || 1), 0), q.p)), sp) : [q.v[0], Math.abs(q.v[1]), q.v[2]]; q.w *= 1.15; spark(q.p, q.col, 8); }
       else if (ffSolid(q.p) && q.kind !== 'cross') { dead = true; if (q.kind === 'boulder') { ffBlast(q.p, 8, q.w * 0.5); ffRing(q.p, 1, 12, 0.4, q.col); } spark(q.p, q.col, 12); break; }
       if (q.hitT <= 0 && q.w > 0) {
         const side = V3.norm(V3.cross(q.v, [0, 1, 0])); let hit = ffStrike(q.p, q.w);
         for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!hit) hit = ffStrike(V3.add(q.p, V3.add(V3.scl(side, a * r), [0, b * r, 0])), q.w);
+        if (hit && q.onHit) q.onHit(q);
         if (hit) { if (q.pierce) q.hitT = 0.3; else { dead = true; if (q.kind === 'boulder') ffRing(q.p, 1, 12, 0.4, q.col); break; } }
       }
     }
@@ -332,6 +395,7 @@ function updateFighter(dt) {
 
   // the body: which way it faces, how fast its legs go, what it is doing
   const hs = Math.hypot(P.vel[0], P.vel[2]), a = F.act;
+  for (const k in F.buff) if (F.buff[k] > 0) F.buff[k] -= 0;
   let want = hs > 1.5 ? Math.atan2(P.vel[0], P.vel[2]) : F.yaw;
   if (a && a.face) want = P.yaw; else if (F.kind === 'shoot' && (ffIn.m0 || ffIn.m1)) want = P.yaw;
   const da = Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw)); F.yaw += da * (1 - Math.exp(-16 * dt));
@@ -345,9 +409,10 @@ function updateFighter(dt) {
 }
 
 // movement hooks called from main.js's land movement
+const hs0 = () => Math.hypot(P.vel[0], P.vel[2]);
 function ffSpeed() {
   const a = F.act, def = F.def;
-  return def.speed * (a ? a.slow : 1) * (F.brace ? 0.5 : 1) * (F.buff.inferno > 0 ? 1.3 : 1) * (F.buff.titan > 0 ? 1.2 : 1) * (F.buff.rail > 0 ? 1.7 : 1);
+  return def.speed * (a ? a.slow : 1) * (F.brace ? 0.5 : 1) * (F.buff.inferno > 0 ? 1.3 : 1) * (F.buff.titan > 0 ? 1.2 : 1) * (F.buff.rail > 0 ? 1.7 : 1) * (F.buff.car > 0 ? 4.5 : 1) * (F.act && F.act.anim === 'cannon' ? 0 : 1);
 }
 const ffOwnsMove = () => (F.act && F.act.owns) || F.flying;
 function ffVertical(dt, grounded) {                                                  // true when this fighter, not gravity, decides the vertical speed
@@ -378,7 +443,8 @@ function ffVertical(dt, grounded) {                                             
 function ffTaken(amount, from) {
   if (F.parry > 0) { F.parry = 0; F.ult = Math.min(100, F.ult + 12); P.safe = 0.5; CT.shake = 0.6; Sound.tone(1200, 0.3, 0.25); spark(P.pos, [1, .9, .8], 30); toast('<span class="gold">PARRIED</span>', 0.8); return 0; }
   let a = amount * (1100 / F.def.hp) * (F.def.armor / 0.8);
-  if (F.brace) a *= 0.2; if (F.buff.titan > 0) a *= 0.5; if (F.buff.rail > 0) a *= 0.8;
+  if (F.brace) a *= 0.2; if (F.buff.titan > 0) a *= 0.5; if (F.buff.rail > 0) a *= 0.8; if (F.act && F.act.anim === 'cannon') a *= 0.5;
+  if (F.dome && Math.hypot(P.pos[0] - F.dome.x, P.pos[2] - F.dome.z) < 9) { F.dome.hp -= a * 3; a *= 0.1; }
   F.hurtT = 0.25; return a;
 }
 function ffCamera(f) {                                                              // over the shoulder, high enough to see a beast's whole body
@@ -391,37 +457,35 @@ function ffCamera(f) {                                                          
 // ---------------------------------------------------------------- drawing: the fighter's boxes, and the effects
 function fighterInstances(inst, push) {
   if (!FFON || !started) return;
-  const M = F.model, hs = Math.hypot(P.vel[0], P.vel[2]);
-  const v = { x: P.pos[0], y: feetY(), z: P.pos[2], yaw: F.yaw, vx: P.vel[0], vz: P.vel[2], vy: P.vel[1], phase: F.phase, grounded: F.grounded && !F.flying, state: M.state, move: M.move, t: M.t, n: M.n, hits: M.hits, gun: M.gun,
-    hurtT: F.hurtT, enraged: F.buff.inferno > 0 || F.buff.titan > 0, flying: F.flying, titan: F.buff.titan > 0 ? 1 : 0, railBeam: F.buff.rail > 0 };
-  if (P.blackout > 0) return;
-  const boxes = MTM.draw(F.def === FIGHTERS.hero ? 'hero' : F.kind, v, simTime);
-  for (const b of boxes) {
-    const sx = Math.max(0.004, b[4]), sy = Math.max(0.004, b[5]), sz = Math.max(0.004, b[6]);
+  const M = F.model, put = (boxes) => { for (const b of boxes) {                // ManeuverTest's boxes -> this game's box mesh
     const glow = b[3] === 3;
-    push('mtbox', [b[0], b[1], b[2], sx, b[7], -b[9], b[10], 0, b[8][0], b[8][1], b[8][2], 0, glow ? MAT.RELIC : MAT.CREATURE, glow ? 1.8 : 0.03, sy, sz]);
+    push('mtbox', [b[0], b[1], b[2], Math.max(0.004, b[4]), b[7], -b[9], b[10], 0, b[8][0], b[8][1], b[8][2], 0, glow ? MAT.RELIC : MAT.CREATURE, glow ? 1.8 : 0.03, Math.max(0.004, b[5]), Math.max(0.004, b[6])]);
+  } };
+  MTM.look(P.yaw);
+  const v = { x: P.pos[0], y: feetY(), z: P.pos[2], yaw: F.yaw, vx: P.vel[0], vz: P.vel[2], vy: P.vel[1], phase: F.phase, grounded: F.grounded && !F.flying, state: M.state, move: M.move, t: M.t, n: M.n, hits: M.hits, gun: M.gun,
+    hurtT: F.hurtT, enraged: F.buff.inferno > 0 || F.buff.titan > 0, flying: F.flying, titan: F.buff.titan > 0 ? 1 : 0, railBeam: F.buff.rail > 0, kick: F.kickT > 0 ? 1 : 0, tilt: 0,
+    punch: M.move === 'punch' && M.state === 'act' ? [M.n, M.t] : null, drive: F.buff.car > 0 };
+  if (P.blackout <= 0) {
+    put(MTM.draw(F.kind, v, simTime, F.dt));
+    if (F.buff.car > 0) put(MTM.car(v.x, v.y, v.z, F.yaw, [.75, .1, .08]));
   }
+  if (F.clones.length) put(MTM.clones(F.clones, simTime));
+  if (F.turrets.length || F.dome || (F.kind === 'shoot' || F.kind === 'build') && F.mines.length) put(MTM.gear(F.turrets, F.mines.map((m) => ({ x: m.p[0], y: m.p[1] - 0.4, z: m.p[2], arm: Math.max(0, 0.8 - m.t) })), F.dome, F.buff.oc > 0, simTime));
   // the chain
   if (F.hook) { const a = chestP(), b = F.hook.p, n = Math.ceil(V3.len(V3.sub(b, a)) / 3); for (let i = 1; i < n; i++) push('orb', inst(V3.add(a, V3.scl(V3.sub(b, a), i / n)), 0.5, 0, 0, 0, 0, [.7, .85, 1], 0, MAT.RELIC, 1.2)); push('orb', inst(b, 1.6, 0, 0, 0, 0, [.8, .9, 1], 0, MAT.RELIC, 2)); }
   if (F.beam) { fxBeam(inst, push, F.beam.a, F.beam.b, 1.1, [1, .85, .3], simTime); }
   for (const e of F.fx) {
     const u = e.t / e.life;
-    if (e.k === 'ring') { const r = lerp(e.r0, e.r1, u), n = 28; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; const q = e.tilt ? [e.p[0] + Math.cos(a) * r, e.p[1] + Math.sin(a) * r * 0.5, e.p[2]] : [e.p[0] + Math.cos(a) * r, e.p[1], e.p[2] + Math.sin(a) * r]; if (e.tilt) { const yw = Math.sin(P.yaw), cw = Math.cos(P.yaw); const l = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; q[0] = e.p[0] + cw * l[0] + yw * 3; q[2] = e.p[2] - yw * l[0] + cw * 3; q[1] = e.p[1] + l[1]; } push('orb', inst(q, 0.8 * (1 - u) + 0.2, 0, 0, 0, 0, e.col, 0, MAT.RELIC, 2.2 * (1 - u))); } }
+    if (e.k === 'ring') { const r = lerp(e.r0, e.r1, u), n = 28; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; const q = [e.p[0] + Math.cos(a) * r, e.p[1], e.p[2] + Math.sin(a) * r]; if (e.tilt) { const yw = Math.sin(P.yaw), cw = Math.cos(P.yaw); const l = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; q[0] = e.p[0] + cw * l[0] + yw * 3; q[2] = e.p[2] - yw * l[0] + cw * 3; q[1] = e.p[1] + l[1]; } push('orb', inst(q, 0.8 * (1 - u) + 0.2, 0, 0, 0, 0, e.col, 0, MAT.RELIC, 2.2 * (1 - u))); } }
     else if (e.k === 'beam') fxBeam(inst, push, e.a, e.b, e.width * (1 - u), e.col, simTime);
-    else if (e.k === 'pillar') { for (let y = 0; y < 120; y += 6) push('orb', inst([e.p[0], e.p[1] + y - 20, e.p[2]], 7 * (1 - u * 0.5), 0, 0, 0, 0, [1, .92, .55], 0, MAT.RELIC, 3)); }
+    else if (e.k === 'pillar') put(MTM.pillar(e.p[0], e.p[1] + 150, e.p[1] - 5, e.p[2], simTime));
   }
   for (const q of F.proj) {
-    const d = V3.norm(q.v), yaw = Math.atan2(d[0], d[2]);
-    if (q.kind === 'bolt') fxShot(inst, push, q.p, q.v, q.col, q.size);
-    else if (q.kind === 'blade') fxBlade(inst, push, q.p, d, q.size, q.col, 0);
-    else if (q.kind === 'sickle') fxBlade(inst, push, q.p, d, q.size, q.col, simTime * 20);
-    else if (q.kind === 'cross') { fxBlade(inst, push, q.p, d, q.size, q.col, 0.78); fxBlade(inst, push, q.p, d, q.size, q.col, -0.78); }
-    else if (q.kind === 'orb') push('orb', inst(q.p, q.r + (q.grow || 0) * q.age, 0, 0, 0, 0, q.col, 0, MAT.RELIC, 1.6));
-    else if (q.kind === 'boulder') push('rock0', inst(q.p, q.size, simTime * 3, simTime * 2, 0, 0, [1, 1, 1], 0, MAT.ROCK));
-    else if (q.kind === 'ground') for (let i = 0; i < 7; i++) { const a = (i - 3) * 1.2, s = V3.norm(V3.cross(d, [0, 1, 0])), p = V3.add(q.p, V3.scl(s, a)); push('rock1', inst([p[0], floorY(p[0], p[2]) + 1 + Math.abs(Math.sin(i * 3 + q.age * 9)) * 1.4, p[2]], 1.9, i * 1.7 + q.age * 5, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK)); }
+    const d = V3.norm(q.v);
+    if (q.kind === 'ground') { for (let i = 0; i < 7; i++) { const a = (i - 3) * 1.2, s = V3.norm(V3.cross(d, [0, 1, 0])), p = V3.add(q.p, V3.scl(s, a)); push('rock1', inst([p[0], floorY(p[0], p[2]) + 1 + Math.abs(Math.sin(i * 3 + q.age * 9)) * 1.4, p[2]], 1.9, i * 1.7 + q.age * 5, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK)); } continue; }
+    put(MTM.proj({ kind: q.vis, p: q.p, v: q.v, yaw: Math.atan2(d[0], d[2]), age: q.age, life: q.life }, simTime));
   }
   for (const pd of F.pads) { const y = floorY(pd.x, pd.z); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + pd.t; push('orb', inst([pd.x + Math.cos(a) * 1.8, y + 0.3, pd.z + Math.sin(a) * 1.8], 0.5, 0, 0, 0, 0, [.3, 1, .85], 0, MAT.RELIC, 2)); } }
-  for (const m of F.mines) push('orb', inst(m.p, 0.9, 0, 0, 0, 0, m.t > 0.8 ? [1, .2, .1] : [.6, .5, .1], 0, MAT.RELIC, m.t > 0.8 ? 1.5 + Math.sin(simTime * 10) : 0.5));
 }
 
 // ---------------------------------------------------------------- HUD
