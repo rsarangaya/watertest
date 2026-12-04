@@ -390,7 +390,7 @@ function updatePlayer(dt) {
       const vn = V3.dot(P.vel, n); if (vn < 0) P.vel = V3.sub(P.vel, V3.scl(n, vn));
     }
   }
-  if (OHNO && (LANDMAP || sdCity(P.pos[0], P.pos[2]) < 12)) for (let pass = 0; pass < 2; pass++) for (const b of W3D.boxes) {     // two passes so corners settle         // buildings, cranes and the ship are solid
+  if (OHNO && !FFON && (LANDMAP || sdCity(P.pos[0], P.pos[2]) < 12)) for (let pass = 0; pass < 2; pass++) for (const b of W3D.boxes) {     // two passes so corners settle         // buildings, cranes and the ship are solid
     if (P.pos[0] < b[0] - 0.55 || P.pos[0] > b[2] + 0.55 || P.pos[2] < b[1] - 0.55 || P.pos[2] > b[3] + 0.55 || P.pos[1] < b[4] - 0.6 || P.pos[1] > b[5] + 0.3) continue;
     const dl = P.pos[0] - (b[0] - 0.55), dr = (b[2] + 0.55) - P.pos[0], dn = P.pos[2] - (b[1] - 0.55), df = (b[3] + 0.55) - P.pos[2], mn = Math.min(dl, dr, dn, df);
     if (landMode && (wl > 0 || bindDown('up'))) P.climbT = 0.2;

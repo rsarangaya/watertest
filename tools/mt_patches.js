@@ -6,9 +6,15 @@ module.exports = [
     with: "const push = (x, y, z, m, sx, sy, sz, yaw, c, pitch = 0, roll = 0) => { if (tint) c = [c[2] * .8 + .12, c[1] * .45, c[0] * .45]; BOXES.push([x, y, z, m, sx, sy, sz, yaw, c, pitch, roll]); dynCount++; };\n\n" },
   { label: 'no ground slab', find: "  push(0, -1, 0, 2, HALF * BLOCK * 2 + 60, 2, HALF * BLOCK * 2 + 60, 0, [.2,.21,.23]);\n", repl: '' },
   { label: 'no stock monsters drawn', cut: ['function drawBeasts(time) {', 'function raidHud() {'], with: 'function drawBeasts(time) {}\n' },
+  // standing on the ground has no give (no sinking); moving along it has a little, so a rise ahead is not a wall
+  { label: 'give by axis', find: 'function moveAxis(axis, d) {',
+    repl: `function moveAxis(axis, d) { giveNow = axis === 'y' ? 0 : GIVE; try { return moveAxis0(axis, d); } finally { giveNow = GIVE; } }
+function moveAxis0(axis, d) {` },
   // walking onto slightly higher ground is a step, not a wall
   { label: 'step up', find: "  P[axis] = from + d;\n  if (!blockedAt(P.x, P.y, P.z)) return false;",
-    repl: "  P[axis] = from + d;\n  if (axis !== 'y') { const lift = GROUND(P.x, P.z) - P.y; if (lift > 0 && lift < .6 && !blockedAt(P.x, P.y + lift, P.z)) { P.y += lift; return false; } }\n  if (!blockedAt(P.x, P.y, P.z)) return false;" },
+    repl: "  P[axis] = from + d;\n  if (axis !== 'y') { const lift = GROUNDMAX(P.x, P.z) - P.y; if (lift > 0 && lift < .6 && !blockedAt(P.x, P.y + lift, P.z)) { P.y += lift; return false; } }\n  if (!blockedAt(P.x, P.y, P.z)) return false;" },
+  // the city's square edge (about 286 m out) is not this map's edge; this game's own boundary (PLAY_R) is
+  { label: 'no city wall', find: '  const limit = HALF * BLOCK - 2;', repl: '  const limit = 1e6;' },
   // the monsters are this game's beasts: a blast or a shot lands on whichever weak spot it reaches
   { label: 'beast damage', cut: ['function hurtBeast(m, dmg, mine = true) {', '// choose the monster to stand in as E'],
     with: `function hurtBeast(m, dmg, mine = true, at = null, rad = null) {

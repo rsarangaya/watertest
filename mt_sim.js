@@ -22,8 +22,10 @@ const debris = (x, y, z, size, col, vx, vy, vz, life) => HK.debris && HK.debris(
 const carve = () => 0;                                          // nothing in this world breaks
 const GROUND = (x, z) => (HK.ground ? HK.ground(x, z) : 0);
 // the world: the ground is this game's terrain, and its boulders and ruins are boxes
+const GIVE = .08; let giveNow = GIVE;                                               // the ground is a smooth slope, not a city floor: a hair of give keeps a rise ahead from reading as a wall
+const GROUNDMAX = (x, z, r = .45) => Math.max(GROUND(x - r, z - r), GROUND(x + r, z - r), GROUND(x - r, z + r), GROUND(x + r, z + r), GROUND(x, z));
 function hit(x0, y0, z0, x1, y1, z1) {
-  const g = Math.max(GROUND(x0, z0), GROUND(x1, z0), GROUND(x0, z1), GROUND(x1, z1), GROUND((x0 + x1) / 2, (z0 + z1) / 2));
+  const g = Math.max(GROUND(x0, z0), GROUND(x1, z0), GROUND(x0, z1), GROUND(x1, z1), GROUND((x0 + x1) / 2, (z0 + z1) / 2)) - giveNow;
   if (y0 < g) return true;
   return HK.solid ? HK.solid((x0 + x1) / 2, (z0 + z1) / 2, y0, y1, (x1 - x0) / 2) : false;
 }
@@ -82,11 +84,12 @@ let craterHead = 0;
 function addCrater(x, z, r) { if (truce.t > 0) return; if (fxLog) noteFx('c', x, z, r); craters.set([x, z, r, 1], craterHead * 4); craterHead = (craterHead + 1) % 16; }
 
 // move along one axis; on contact, bisect up to the surface
-function moveAxis(axis, d) {
+function moveAxis(axis, d) { giveNow = axis === 'y' ? 0 : GIVE; try { return moveAxis0(axis, d); } finally { giveNow = GIVE; } }
+function moveAxis0(axis, d) {
   if (!d) return false;
   const from = P[axis];
   P[axis] = from + d;
-  if (axis !== 'y') { const lift = GROUND(P.x, P.z) - P.y; if (lift > 0 && lift < .6 && !blockedAt(P.x, P.y + lift, P.z)) { P.y += lift; return false; } }
+  if (axis !== 'y') { const lift = GROUNDMAX(P.x, P.z) - P.y; if (lift > 0 && lift < .6 && !blockedAt(P.x, P.y + lift, P.z)) { P.y += lift; return false; } }
   if (!blockedAt(P.x, P.y, P.z)) return false;
   let lo = 0, hi = 1;
   for (let i = 0; i < 8; i++) {
@@ -2785,7 +2788,7 @@ function stepPlayer(dt) {
 
   // integrate + collide
   const wasGrounded = P.grounded, impact = P.vy, speedIn = Math.hypot(P.vx, P.vz);
-  const limit = HALF * BLOCK - 2;
+  const limit = 1e6;
   let wallN = null, hitZ = false;
   if (moveAxis('x', P.vx * dt)) wallN = [-Math.sign(P.vx), 0];
   const hitX = wallN !== null;

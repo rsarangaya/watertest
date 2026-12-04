@@ -22,8 +22,10 @@ const debris = (x, y, z, size, col, vx, vy, vz, life) => HK.debris && HK.debris(
 const carve = () => 0;                                          // nothing in this world breaks
 const GROUND = (x, z) => (HK.ground ? HK.ground(x, z) : 0);
 // the world: the ground is this game's terrain, and its boulders and ruins are boxes
+const GIVE = .08; let giveNow = GIVE;                                               // the ground is a smooth slope, not a city floor: a hair of give keeps a rise ahead from reading as a wall
+const GROUNDMAX = (x, z, r = .45) => Math.max(GROUND(x - r, z - r), GROUND(x + r, z - r), GROUND(x - r, z + r), GROUND(x + r, z + r), GROUND(x, z));
 function hit(x0, y0, z0, x1, y1, z1) {
-  const g = Math.max(GROUND(x0, z0), GROUND(x1, z0), GROUND(x0, z1), GROUND(x1, z1), GROUND((x0 + x1) / 2, (z0 + z1) / 2));
+  const g = Math.max(GROUND(x0, z0), GROUND(x1, z0), GROUND(x0, z1), GROUND(x1, z1), GROUND((x0 + x1) / 2, (z0 + z1) / 2)) - giveNow;
   if (y0 < g) return true;
   return HK.solid ? HK.solid((x0 + x1) / 2, (z0 + z1) / 2, y0, y1, (x1 - x0) / 2) : false;
 }

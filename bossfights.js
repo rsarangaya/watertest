@@ -26,7 +26,14 @@ const ffBeastList = () => LEGENDS.filter((L) => L.land && L.state === 'fight' &&
 let ffSparks = 0;
 Object.assign(MT_HOOKS, {
   ground: (x, z) => floorY(x, z),
-  solid: (x, z, y0, y1) => solidBoxAt(x, z, y0, y1),
+  solid: (x, z, y0, y1, rad) => {
+    for (const bd of (W3D.boulders || [])) {                                    // a boulder is round and a standing stone is square; the lairs' stepped boxes are not solid at all
+      if (!bd.alive) continue; const b = bd.box, tall = (b[5] - b[4]) > (b[2] - b[0]) * 3;
+      if (y1 <= b[4] || y0 >= b[5]) continue;
+      if (tall ? (x + rad > b[0] && x - rad < b[2] && z + rad > b[1] && z - rad < b[3]) : Math.hypot(x - bd.x, z - bd.z) < (b[2] - b[0]) * 0.46 + rad) return true;
+    }
+    return false;
+  },
   sfx: (vol, freq, dur) => { if (Sound.ctx) Sound.tone(Math.min(4000, Math.max(60, freq)), Math.min(0.5, vol * 0.4), Math.min(1.5, dur)); },
   dust: (x, y, z, n) => { for (let i = 0; i < Math.min(4, n / 14 | 0); i++) spark([x, y, z], [0.6, 0.55, 0.5], 1); },
   debris: (x, y, z, size, col) => { if (ffSparks++ % 3 === 0) spark([x, y, z], col, 1); },
