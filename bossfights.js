@@ -176,12 +176,13 @@ function slamAction(key, cdSecs, up, fwd, plunge, r, w, anim) {          // hop,
       a.pt += dt;
       if (a.phase === 0) { if (a.pt < 0.03) { P.vel[1] = up; P.vel[0] = a.flat[0] * fwd; P.vel[2] = a.flat[2] * fwd; } else P.vel[1] -= 26 * dt; if (a.pt > 0.42) { a.phase = 1; a.pt = 0; } }
       else {
+        if (a.landed) { P.vel[1] -= 26 * dt; return; }
         a.hits = 1; const d = V3.norm([f[0] * 0.5 + a.flat[0] * 0.5, -1, f[2] * 0.5 + a.flat[2] * 0.5]);
         P.vel = [a.flat[0] * 10, plunge, a.flat[2] * 10]; F.iframes = 0.2;
         if (F.grounded && a.pt > 0.08) {
           const c = [P.pos[0] + a.flat[0] * 5, feetY() + 1, P.pos[2] + a.flat[2] * 5];
           ffBlast(c, r, w); ffRing(c, 2, r * 1.6, 0.5, F.def.col); CT.shake = Math.max(CT.shake, 0.9); Sound.play(0.5, 300, 0.5); spark(c, [.6, .55, .5], 40);
-          a.doing = a.t - a.wind; a.owns = false;
+          a.doing = a.t - a.wind; a.owns = false; a.landed = 1;
         }
       }
     } });
@@ -234,8 +235,9 @@ const KITS = {
     KeyX: () => { if (!cdReady('KeyX')) return; dashAction('KeyX', 5, 40, 0.35, 4.6, 'dash', { wind: 0.4, reach: 9 }); },
     KeyF: () => { if (!cdReady('KeyF')) return; setCd('KeyF', 6); const tgt = ffAimPoint(); begin({ anim: 'dive', wind: 0.2, doing: 4, rest: 0.25, owns: true, slow: 1, face: true, upd(dt, a) {
       if (a.t < a.wind) { P.vel = [0, 4, 0]; return; }
+      if (a.landed) { P.vel[1] -= 26 * dt; return; }
       const d = V3.norm(V3.sub(tgt, P.pos)); P.vel = V3.scl(d, 80); F.iframes = 0.2; a.hits = 1;
-      if (V3.len(V3.sub(tgt, P.pos)) < 6 || F.grounded) { ffBlast(P.pos, 11, 5.2); ffRing(P.pos, 2, 18, 0.5, F.def.col); CT.shake = 1; Sound.play(0.5, 200, 0.5); a.doing = a.t - a.wind; a.owns = false; F.flying = false; }
+      if (V3.len(V3.sub(tgt, P.pos)) < 6 || F.grounded) { ffBlast(P.pos, 11, 5.2); ffRing(P.pos, 2, 18, 0.5, F.def.col); CT.shake = 1; Sound.play(0.5, 200, 0.5); a.doing = a.t - a.wind; a.owns = false; a.landed = 1; F.flying = false; }
     } }); },
     KeyT: () => { if (!cdReady('KeyT')) return; setCd('KeyT', 5); begin({ anim: 'gale', wind: 0.2, doing: 0.2, rest: 0.25, face: true, events: [ev(0, () => { const o = chestP(); ffShoot({ p: o, v: V3.scl(shotDir(o), 85), life: 1.3, w: 2.8, r: 6, kind: 'orb', size: 4, col: [.8, .95, 1], pierce: true }); })] }); },
     KeyZ: () => { if (!cdReady('KeyZ')) return; setCd('KeyZ', 7); begin({ anim: 'boom', wind: 0.3, doing: 0.2, rest: 0.3, face: true, events: [ev(0, () => { ffBlast(chestP(), 18, 3.6); ffRing(chestP(), 2, 22, 0.6, [1, .95, .7]); CT.shake = 0.8; Sound.play(0.5, 700, 0.5); })] }); },
@@ -476,7 +478,7 @@ function fighterInstances(inst, push) {
   if (F.beam) { fxBeam(inst, push, F.beam.a, F.beam.b, 1.1, [1, .85, .3], simTime); }
   for (const e of F.fx) {
     const u = e.t / e.life;
-    if (e.k === 'ring') { const r = lerp(e.r0, e.r1, u), n = 28; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; const q = [e.p[0] + Math.cos(a) * r, e.p[1], e.p[2] + Math.sin(a) * r]; if (e.tilt) { const yw = Math.sin(P.yaw), cw = Math.cos(P.yaw); const l = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; q[0] = e.p[0] + cw * l[0] + yw * 3; q[2] = e.p[2] - yw * l[0] + cw * 3; q[1] = e.p[1] + l[1]; } push('orb', inst(q, 0.8 * (1 - u) + 0.2, 0, 0, 0, 0, e.col, 0, MAT.RELIC, 2.2 * (1 - u))); } }
+    if (e.k === 'ring') { const r = lerp(e.r0, e.r1, u), n = 28; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; const q = [e.p[0] + Math.cos(a) * r, e.p[1], e.p[2] + Math.sin(a) * r]; if (e.tilt) { const yw = Math.sin(P.yaw), cw = Math.cos(P.yaw); const l = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; q[0] = e.p[0] + cw * l[0] + yw * 3; q[2] = e.p[2] - yw * l[0] + cw * 3; q[1] = e.p[1] + l[1]; } push('orb', inst(q, 0.35 * (1 - u) + 0.1, 0, 0, 0, 0, e.col, 0, MAT.RELIC, 2.2 * (1 - u))); } }
     else if (e.k === 'beam') fxBeam(inst, push, e.a, e.b, e.width * (1 - u), e.col, simTime);
     else if (e.k === 'pillar') put(MTM.pillar(e.p[0], e.p[1] + 150, e.p[1] - 5, e.p[2], simTime));
   }
