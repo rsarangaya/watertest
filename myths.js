@@ -819,7 +819,7 @@ if (RAWR) {
     return `${d} m ${names[Math.round((Math.atan2(e, n) / (Math.PI / 4) + 8)) % 8]}`;
   };
   const dead = (L) => L.state === 'dead' || L.state === 'dying';
-  const rows = () => [
+  const rows = () => LANDMAP ? landRows() : [
     ['Cthulhu', 'the abyss', ABYSS, CT.defeated, CT.state === 'fight' || CT.state === 'waking'],
     ['The Kraken', 'the trench', TRENCH, KR.defeated, KR.state === 'fight' || KR.state === 'ambush'],
     ['Scylla & Charybdis', 'the strait', STRAIT, SC.state === 'dead', SC.state === 'fight'],

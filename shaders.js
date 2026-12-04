@@ -1,7 +1,7 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
-const MAPK = OHNO && !LANDMAP ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
+const MAPK = OHNO ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
 const WORLD = 480 * MAPK;            // the seabed spans [-WORLD, WORLD]
 const CITY_TOP = 22;                   // height of the city plateau above the sea (world.js CITY.h)
 const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather

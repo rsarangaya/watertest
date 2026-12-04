@@ -5,11 +5,12 @@
 //   Balor       a giant with one deadly eye: shoot it while it is open, hide behind the standing stones from its gaze
 //   Behemoth    a colossal beast that smashes the boulders you hide behind and throws them
 //   Gashadokuro a giant skeleton that collapses into bones and rises again
-// They run on the same boss engine as the sea legends (legend() in legends.js).
+// All six live on one open land map (rawr/ohno/?land), each asleep at its own lair: walk up to one and it wakes. They run on the same boss engine as the sea legends (legend() in legends.js).
 'use strict';
 
-let LANDFIGHT = false, landT = 0;                  // true in a Land game; landT counts the quiet before the creature arrives
+let LANDFIGHT = false, landT = 0, LAND_WON = false;                  // true in a Land game; landT counts the quiet before the creature arrives
 const landSpawn = () => [0, groundEye(0, 99, 0), 0];
+const LAND_HOMES = (() => { const o = {}; ['fenrir', 'cerberus', 'surtr', 'behemoth', 'gashadokuro', 'balor'].forEach((id, i) => { const a = i * Math.PI / 3; o[id] = { x: Math.round(Math.sin(a) * 540), z: Math.round(Math.cos(a) * 540) }; }); return o; })();   // six lairs round the edge of the map, 60 degrees apart
 const LAND_NAMES = { fenrir: 'FENRIR', cerberus: 'CERBERUS', surtr: 'SURTR', balor: 'BALOR', behemoth: 'BEHEMOTH', gashadokuro: 'GASHADOKURO' };
 
 // the land arena has no sea: every sea monster is already "beaten" so none of them wakes
@@ -21,12 +22,12 @@ function startLandFight() {
   LANDFIGHT = true; landT = 0;
   P.pos = landSpawn(); P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = 0.05; P.air = 100;
   const lbl = document.getElementById('airLbl'); if (lbl) lbl.textContent = 'HEALTH';
-  toast(`<b class="warn">${LAND_NAMES[LANDBOSS]}</b><br><span>${LAND_BOSSES[LANDBOSS].intro}</span>`, 6);
+  toast('<b class="warn">LAND</b><br><span>Six beasts sleep at the edges of this land. Walk up to one to wake it. Tab lists them, Q marks them.</span>', 8);
 }
 function updateLandFight(dt) {
   if (!OHNO || !LANDFIGHT || !started) return;
   landT += dt;
-  if (landT > 4 && landT - dt <= 4) { roar(28, 3, 0.35); CT.shake = 1; toast('<span>The ground is shaking…</span>', 4); }
+  if (!LAND_WON && LEGENDS.filter((L) => L.land).every((L) => L.state === 'dead' || L.state === 'dying')) { LAND_WON = true; toast('<b class="gold">All six beasts are dead</b><br><span>The land is yours</span>', 9); }
 }
 
 // ---------------------------------------------------------------- toolkit shared by every fight
@@ -89,11 +90,13 @@ const LB = {
 
 // ---------------------------------------------------------------- base class for a land boss
 function landBoss(def) {
+  const drawFn = def.draw;                          // a beast is drawn whether it sleeps or fights; never on the sea map, never once dead
+  def.draw = function (inst, push) { if (!LANDMAP || this.state === 'dead') return; drawFn.call(this, inst, push); };
   return legend(Object.assign({
-    land: true, home: { x: 0, z: 0 }, range: 1e9, x: 0, y: 2.6, z: 330, yaw: Math.PI, tilt: 0, roll: 0, k: 1, phase: 0, mode: 'walk', mt: 0, wait: 5,
+    land: true, home: LAND_HOMES[def.id], range: 340, mark: [def.name.toLowerCase(), 50], x: 0, y: 2.6, z: 330, yaw: Math.PI, tilt: 0, roll: 0, k: 1, phase: 0, mode: 'walk', mt: 0, wait: 5,
     rings: [], zones: [], stun: 0, headPitch: 0, crouch: 0,
-    trigger() { return OHNO && LANDFIGHT && LANDBOSS === this.id && landT > 12; },
-    reset() { Object.assign(this, { x: 0, y: LANDMAP ? 2.6 : -3, z: 330, yaw: Math.PI, tilt: 0, roll: 0, phase: 0, mode: 'walk', mt: 0, wait: 5, rings: [], zones: [], stun: 0, headPitch: 0, crouch: 0 }); },
+    trigger() { return OHNO && LANDMAP && flatDist(P.pos, this.home.x, this.home.z) < 130; },          // walk up to it and it wakes
+    reset() { Object.assign(this, { x: this.home.x, y: floorY(this.home.x, this.home.z), z: this.home.z, yaw: Math.atan2(-this.home.x, -this.home.z), tilt: 0, roll: 0, phase: 0, mode: 'walk', mt: 0, wait: 5, rings: [], zones: [], stun: 0, headPitch: 0, crouch: 0 }); },
     at(lx, ly, lz) { return LB.at(this, lx, ly, lz); },
     toPlayer() { const dx = P.pos[0] - this.x, dz = P.pos[2] - this.z; return [dx, dz, Math.hypot(dx, dz)]; },
     flashTint() { return this.flash > 0 ? [3, 1.6, 1.2] : [1, 1, 1]; },
@@ -226,7 +229,6 @@ const FENRIR = landBoss({
   },
   tip() { return this.stun > 0 ? 'STUNNED: shoot its head now!' : this.mode === 'windup' ? 'It is lining up a charge: step aside, near a boulder' : this.mode === 'charge' ? 'DODGE' : this.mode === 'howl' ? 'Frost wave: jump it' : 'Make it charge into a boulder to stun it'; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     quadDraw(this, 'f', inst, push, { legX: 5, fy: 18, fz: 8, hy: 17, hz: -9, tailY: 19, tailZ: -14 });
     push('fHead', inst(this.hpt(0, 0, 0), this.k, this.yaw, this.headPitch - this.tilt, this.roll, 0, this.flashTint(), 0, MAT.CREATURE, 0.05));
     for (const s of [-1, 1]) push('orb', inst(this.hpt(s * 2.1, 1.3, 6), 0.9, 0, 0, 0, 0, this.mode === 'windup' || this.mode === 'charge' ? [1.0, 0.85, 0.2] : [0.9, 0.2, 0.1], 0, MAT.RELIC, 2.6));
@@ -300,7 +302,6 @@ const BEHEMOTH = landBoss({
   },
   tip() { return this.exposed ? 'REARED UP: shoot the belly' : this.tired > 0 ? 'Winded: shoot its head' : this.mode === 'windup' ? 'It is going to charge: it will smash anything in the way' : this.mode === 'throw' ? 'It is throwing a boulder' : 'Its hide is thick. Wait for it to rear up or tire'; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     quadDraw(this, 'bh', inst, push, { legX: 6.5, fy: 19, fz: 9, hy: 18, hz: -10, tailY: 20, tailZ: -15 });
     push('bhHead', inst(this.hpt(0, 0, 0), this.k, this.yaw, this.headPitch - this.tilt, this.roll, 0, this.flashTint(), 0, MAT.CREATURE, 0.05));
     for (const s of [-1, 1]) push('orb', inst(this.hpt(s * 3.6, 2.4, 11.5), 0.8, 0, 0, 0, 0, [1.0, 0.45, 0.1], 0, MAT.RELIC, 2.4));
@@ -335,7 +336,7 @@ const CERBERUS = landBoss({
   id: 'cerberus', name: 'Cerberus', title: 'CERBERUS', line: 'Three heads. Kill them one at a time: bite, fire, fireball, howl.', win: 'Cerberus falls', sub: 'The gates are open', max: 135, status: 'burn',
   hd: null, stompIn: 6, k: 1,
   start() { this.reset(); this.hd = [0, 1, 2].map((i) => ({ hp: 45, mode: 'idle', t: 0, wait: 2 + i * 1.3, ext: 0, dead: false, aim: [0, 0, 1] })); this.stompIn = 6; },
-  base(i) { return this.at([-7, 0, 7][i], [27, 29, 27][i], [15, 18, 15][i]); },
+  base(i) { return this.at([-12, 0, 12][i], [26, 30, 26][i], [14, 20, 14][i]); },
   headPos(i) {                                            // the head extends toward the player when it bites
     const b = this.base(i), h = this.hd[i], d = V3.norm(V3.sub(P.pos, b)); if (h.dead) return V3.add(b, [0, -9, 4]);
     return V3.add(b, V3.scl(d, h.ext * 26));
@@ -388,13 +389,13 @@ const CERBERUS = landBoss({
   },
   tip() { return `Three heads to kill (${this.aliveCount()} left). The middle head breathes fire: take cover`; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     quadDraw(this, 'c', inst, push, { legX: 6, fy: 17, fz: 8, hy: 16, hz: -9, tailY: 17, tailZ: -13 });
+    push('cEmber', inst([this.x, this.y + Math.sin(this.phase * 2) * 0.4, this.z], this.k, this.yaw, -this.tilt, this.roll, 0, [1.0, 0.35, 0.06], 0, MAT.RELIC, 1.5 + Math.sin(simTime * 3) * 0.4));
     this.hd.forEach((h, i) => {
       const b = this.base(i), hp = this.headPos(i), d = V3.norm(V3.sub(h.dead ? V3.add(b, [0, -12, 14]) : P.pos, hp)), yaw = Math.atan2(d[0], d[2]), pitch = Math.asin(clamp(d[1], -1, 1));
-      const sh = V3.add(this.at([-3.5, 0, 3.5][i], 22, 9), [0, 0, 0]);
-      for (let s = 0; s <= 8; s++) { const t = s / 8, q = V3.add(V3.add(sh, V3.scl(V3.sub(b, sh), t)), V3.add(V3.scl(V3.sub(hp, b), t * t), [0, Math.sin(t * Math.PI) * 2.2, 0])); push('cSeg', inst(q, 2.9 - t * 0.5, 0, 0, 0, 0, this.flashTint(), 0, MAT.CREATURE, 0.05)); }
-      push('cHead', inst(hp, 1.3, yaw, pitch, 0, 0, h.dead ? [0.4, 0.4, 0.4] : this.flashTint(), 0, MAT.CREATURE, 0.05));
+      const sh = V3.add(this.at([-5, 0, 5][i], 22, 9), [0, 0, 0]);
+      for (let s = 0; s <= 14; s++) { const t = s / 14, q = V3.add(V3.add(sh, V3.scl(V3.sub(b, sh), t)), V3.add(V3.scl(V3.sub(hp, b), t * t), [0, Math.sin(t * Math.PI) * 2.2, 0])); push('cSeg', inst(q, 3.4 - t * 0.9, 0, 0, 0, 0, this.flashTint(), 0, MAT.CREATURE, 0.05)); }
+      push('cHead', inst(hp, 1.15, yaw, pitch, 0, 0, h.dead ? [0.4, 0.4, 0.4] : this.flashTint(), 0, MAT.CREATURE, 0.05));
       if (!h.dead) for (const s of [-1, 1]) push('orb', inst(V3.add(hp, V3.add(V3.scl([Math.cos(yaw), 0, -Math.sin(yaw)], s * 2.4), [0, 2.2, 0])), 0.8, 0, 0, 0, 0, h.mode === 'idle' ? [1.0, 0.25, 0.05] : [1.0, 0.8, 0.2], 0, MAT.RELIC, 2.6));
       if (!h.dead && h.mode === 'fire' && h.t > 0.9) for (let k = 1; k <= 22; k++) push('orb', inst(V3.add(hp, V3.scl(h.aim, k * 3.3)), 0.9 + k * 0.1, 0, 0, 0, 0, [1.0, 0.7 - k * 0.015, 0.1], 0, MAT.RELIC, 2.6));
       if (!h.dead && h.mode === 'fire' && h.t <= 0.9) push('orb', inst(hp, 1 + h.t * 2, 0, 0, 0, 0, [1.0, 0.6, 0.1], 0, MAT.RELIC, 2.8));
@@ -476,9 +477,9 @@ const SURTR = landBoss({
   },
   tip() { return this.stuck > 0 ? 'SWORD STUCK: shoot the heart in his chest!' : this.mode === 'meteor' ? 'METEORS: keep moving' : this.mode === 'geyser' ? 'Lava erupting: watch the glowing circles' : this.mode === 'slam' ? 'A wall of fire: jump it, or run to the side' : 'Dodge the fire. Hit his head, or his heart when it opens'; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     giantDraw(this, 's', inst, push, { heldSide: 1, armMesh: 'sArmR' });
     const k = this.k, yaw = this.yaw, pt = -this.tilt, armJ = this.at(10, 50, 3);
+    push('sCracks', inst([this.x, this.y + Math.sin(this.phase * 2) * 0.5 * k, this.z], k, yaw, pt, this.roll, 0, [1.0, 0.4, 0.08], 0, MAT.RELIC, this.stuck > 0 ? 2.6 : 1.5));
     push('sBlade', inst(armJ, k, yaw, this.armHeld + pt, this.roll, 0, [1.0, 0.5, 0.15], 0, MAT.RELIC, this.stuck > 0 ? 3 : 2));
     push('sFlame', inst(this.at(0, 59, 11), k, yaw, this.headPitch + pt, this.roll, 0, [1.0, 0.3, 0.05], 0, MAT.RELIC, 1.3));
     for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.8, 62.6, 20), 1.1 * k, 0, 0, 0, 0, [1.0, 0.8, 0.2], 0, MAT.RELIC, 2.8));
@@ -556,7 +557,6 @@ const BALOR = landBoss({
   },
   tip() { return this.dazed > 0 ? 'DAZED: shoot it while it reels' : this.mode === 'gaze' && this.gaze ? 'THE GAZE: get behind a standing stone' : this.mode === 'gaze' ? 'The eye is opening: take cover, then shoot it' : this.mode === 'smash' ? 'Club coming down: jump the shockwave' : 'Wait for the eye to open, then shoot it'; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     giantDraw(this, 'b', inst, push, { heldSide: 1 });
     const k = this.k, pt = -this.tilt;
     push('bClub', inst(this.at(10, 50, 3), k, this.yaw, this.armHeld + pt, this.roll, 0, this.flashTint(), 0, MAT.CREATURE, 0.05));
@@ -649,7 +649,6 @@ const GASHA = landBoss({
   },
   tip() { return this.mode === 'bones' ? 'It has collapsed: take cover from the falling bone' : this.mode === 'smash' ? 'A FIST is coming down on the circle: move' : this.mode === 'curse' ? 'Black orbs home in on you: shoot them or outrun them' : 'Shoot the skull. It will collapse and rise again twice'; },
   draw(inst, push) {
-    if (this.state !== 'fight' && this.state !== 'dying') return;
     giantDraw(this, 'g', inst, push, {});
     for (const s of [-1, 1]) push('orb', inst(this.at(s * 2.2, 64, 21), 1 * this.k, 0, 0, 0, 0, [0.7, 0.3, 1.0], 0, MAT.RELIC, 2.8));
     for (const c of this.curses) for (let i = 0; i < 4; i++) push('orb', inst(V3.add(c.p, [Math.sin(simTime * 9 + i * 1.6) * 0.8, Math.cos(simTime * 7 + i) * 0.8, Math.sin(simTime * 8 + i * 2) * 0.8]), 1.4 - i * 0.2, 0, 0, 0, 0, [0.3, 0.05, 0.5], 0, MAT.RELIC, 2.2));
@@ -659,17 +658,34 @@ const GASHA = landBoss({
 });
 
 // ---------------------------------------------------------------- arena and meshes for the chosen creature
-function landBossMeshes(meshes) { LAND_BOSSES[LANDBOSS].meshes(meshes); }
+for (const id in LAND_BOSSES) LAND_BOSSES[id].home = LAND_HOMES[id];
+function landBossMeshes(meshes) { for (const id in LAND_BOSSES) LAND_BOSSES[id].meshes(meshes); }
+// ground colour: each beast's region fades into its own colours, the middle of the map is plain grass and earth
+function landGround(x, z, gr) {
+  const neutral = [lerp(0.78, 0.45, gr), lerp(0.68, 0.9, gr), lerp(0.42, 0.28, gr)];
+  let sum = 0, c = [0, 0, 0];
+  for (const id in LAND_BOSSES) { const h = LAND_BOSSES[id].home, w = 1 - smooth(170, 360, Math.hypot(x - h.x, z - h.z)); if (w > 0) { const g = LAND_BOSSES[id].ground(gr); c[0] += g[0] * w; c[1] += g[1] * w; c[2] += g[2] * w; sum += w; } }
+  if (sum > 1) return [c[0] / sum, c[1] / sum, c[2] / sum];
+  return [c[0] + neutral[0] * (1 - sum), c[1] + neutral[1] * (1 - sum), c[2] + neutral[2] * (1 - sum)];
+}
+function landRows() { return Object.keys(LAND_BOSSES).map((id) => { const L = LEGENDS.find((l) => l.land && l.id === id); return [L.name, 'its lair', L.home, L.state === 'dead' || L.state === 'dying', L.state === 'fight']; }); }
 function landArena(inst, statics, chunkKey) {
-  const cfg = LAND_BOSSES[LANDBOSS], Rl = mulberry(909), boxes = [], boulders = [];
+  const Rl = mulberry(909), boxes = [], boulders = [];
   const add = (mesh, x, z, scale, half, hgt, tint, lift = 0) => {
     const y = floorY(x, z), data = inst([x, y + lift, z], scale, Rl() * 6.28, 0, 0, 0, tint, 0, MAT.ROCK), box = [x - half, z - half, x + half, z + half, y - 1, y + hgt];
     statics.push({ mesh, chunk: chunkKey(x, z), data }); boxes.push(box); boulders.push({ x, z, r: half * 1.2, box, data, alive: true });
   };
-  const spot = (min, max) => { const a = Rl() * 6.283, d = min + Math.sqrt(Rl()) * (max - min); return [Math.cos(a) * d, Math.sin(a) * d]; };
-  for (let k = 0; k < (cfg.rocks || 34); k++) { const [x, z] = spot(45, 375), r = 5 + Rl() * 9; add('rock' + Math.floor(Rl() * 3), x, z, r * 1.15, r * 0.8, r * 0.8, cfg.boulder, r * 0.2); }
-  for (let k = 0; k < (cfg.stones || 0); k++) { const [x, z] = spot(50, 330), h = 16 + Rl() * 16; add('monolith', x, z, h, h * 0.13, h * 0.95, [0.62, 0.64, 0.6]); }
-  for (let k = 0; k < (cfg.pillars || 0); k++) { const [x, z] = spot(50, 330), h = 22 + Rl() * 16; add('monolith', x, z, h, h * 0.13, h * 0.95, [0.22, 0.14, 0.12]); }
-  for (let k = 0; k < (cfg.graves || 0); k++) { const [x, z] = spot(30, 400), h = 3.5 + Rl() * 3.5; statics.push({ mesh: 'monolith', chunk: chunkKey(x, z), data: inst([x, floorY(x, z) - 0.2, z], h, Rl() * 6.28, (Rl() - 0.5) * 0.3, 0, 0, [0.5, 0.5, 0.52], 0, MAT.ROCK) }); }
+  const spot = (cx, cz, min, max) => { const a = Rl() * 6.283, d = min + Math.sqrt(Rl()) * (max - min); return [cx + Math.cos(a) * d, cz + Math.sin(a) * d]; };
+  for (let k = 0; k < 18; k++) { const [x, z] = spot(0, 0, 40, 300), r = 4 + Rl() * 8; add('rock' + Math.floor(Rl() * 3), x, z, r * 1.15, r * 0.8, r * 0.8, [0.6, 0.55, 0.48], r * 0.2); }       // a few boulders in the middle of the map
+  for (const id in LAND_BOSSES) {                                      // each lair is dressed for its beast, with cover to fight from
+    const cfg = LAND_BOSSES[id], h = cfg.home;
+    for (let k = 0; k < (cfg.rocks || 26); k++) { const [x, z] = spot(h.x, h.z, 40, 300), r = 5 + Rl() * 9; add('rock' + Math.floor(Rl() * 3), x, z, r * 1.15, r * 0.8, r * 0.8, cfg.boulder, r * 0.2); }
+    for (let k = 0; k < (cfg.stones || 0); k++) { const [x, z] = spot(h.x, h.z, 50, 300), hh = 16 + Rl() * 16; add('monolith', x, z, hh, hh * 0.13, hh * 0.95, [0.62, 0.64, 0.6]); }
+    for (let k = 0; k < (cfg.pillars || 0); k++) { const [x, z] = spot(h.x, h.z, 50, 300), hh = 22 + Rl() * 16; add('monolith', x, z, hh, hh * 0.13, hh * 0.95, [0.22, 0.14, 0.12]); }
+    for (let k = 0; k < (cfg.graves || 0); k++) { const [x, z] = spot(h.x, h.z, 30, 320), hh = 3.5 + Rl() * 3.5; statics.push({ mesh: 'monolith', chunk: chunkKey(x, z), data: inst([x, floorY(x, z) - 0.2, z], hh, Rl() * 6.28, (Rl() - 0.5) * 0.3, 0, 0, [0.5, 0.5, 0.52], 0, MAT.ROCK) }); }
+  }
   return { boxes, boulders };
 }
+
+// the beasts are there from the start, asleep at their lairs
+if (LANDMAP) for (const L of LEGENDS) if (L.land) L.start();

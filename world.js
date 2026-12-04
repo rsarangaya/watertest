@@ -198,7 +198,7 @@ function terrainMesh(cx, cz, N) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
     const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
     let col = [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)];
-    if (LANDMAP) col = LAND_BOSSES[LANDBOSS].ground(smooth(0.35, 0.65, fbm(x * 0.02, z * 0.02, 3)));          // the arena's ground colour comes from the creature
+    if (LANDMAP) col = landGround(x, z, smooth(0.35, 0.65, fbm(x * 0.02, z * 0.02, 3)));          // each beast's region has its own ground
     const cc = OHNO ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
     const sdc = OHNO ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
     if (cp > 0) col = col.map((c, i) => lerp(c, [0.62, 0.62, 0.64][i] * k, cp));

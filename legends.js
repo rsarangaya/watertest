@@ -44,7 +44,7 @@ const legendActive = () => LEGENDS.some((L) => L.state === 'fight' || L.state ==
 const victories = () => [CT.defeated, KR.defeated, SC.state === 'dead', ASP.state === 'dead' || ASP.state === 'dying', BK.state === 'dead' || BK.state === 'dying',
   ...LEGENDS.filter((L) => L !== TIA && !L.land).map((L) => L.state === 'dead' || L.state === 'dying')].filter(Boolean).length;
 
-function legendReset(L) { L.state = 'waiting'; L.hp = L.max; L.shots.length = 0; L.bolt = null; L.rearm = L.omen === undefined ? 8 : 45; if (L.omen !== undefined) L.omen = 0; }
+function legendReset(L) { if (L.land) L.start(); L.state = 'waiting'; L.hp = L.max; L.shots.length = 0; L.bolt = null; L.rearm = L.omen === undefined ? 8 : 45; if (L.omen !== undefined) L.omen = 0; }
 function legendHurt(L, dmg, at) {
   L.hp = Math.max(0, L.hp - (SETTINGS.oneShot ? 1e4 : dmg * (heavyNow ? 4 : 1))); L.flash = 0.15;
   spark(at, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.6, 0.3, 0.8], dmg >= 2 ? 22 : 7); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
@@ -110,7 +110,7 @@ function updateLegendMarks() {
     if (!L.mark) continue;
     let el = marks.get(L);
     if (!el) { el = document.createElement('div'); el.className = 'hud'; el.style.cssText = 'display:none;transform:translate(-50%,-50%);color:#ff8d7a;font-size:15px;white-space:nowrap'; document.body.appendChild(el); marks.set(L, el); }
-    const show = RAWR && P.sonar > 0 && L.state === 'waiting' && !anyBoss() && flatDist(P.pos, L.home.x, L.home.z) > 40;
+    const show = RAWR && (!L.land || LANDMAP) && P.sonar > 0 && L.state === 'waiting' && !anyBoss() && flatDist(P.pos, L.home.x, L.home.z) > 40;
     placeMark(el, [L.home.x, L.mark[1], L.home.z], show, '▼ ' + L.mark[0]);
   }
 }
