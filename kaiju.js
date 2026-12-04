@@ -3,13 +3,20 @@
 // crushes whatever it walks through, and its glowing head is the weak point. Runs on the same engine as the sea legends.
 'use strict';
 
+const KAIJU_NAME = 'THE BEAST';                    // placeholder: the real creature is still to be chosen
 let LANDFIGHT = false, landT = 0;                  // true in a Land game; landT counts the quiet before it arrives
 
-function startLandFight() {                        // New Game > Land: on the street, the quiet before it comes ashore
+const landSpawn = () => [0, groundEye(0, 99, 0), 0];
+// the land arena has no sea: every sea monster is already "beaten" so none of them wakes, and nothing counts toward the hurricane
+function landDisableSea() {
+  CT.defeated = true; resetBoss(); KR.defeated = true; KR.state = 'dead'; KR.t = 99; SC.state = 'dead'; ASP.state = 'dead'; BK.state = 'dead';
+  for (const L of LEGENDS) if (L !== KAIJU) L.state = 'dead';
+}
+function startLandFight() {                        // New Game > Land: out on open ground, the quiet before it arrives
   LANDFIGHT = true; landT = 0;
-  P.pos = [-24, CITY.h + 1.6, -330]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = 0.05; P.air = 100;
+  P.pos = landSpawn(); P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = 0.05; P.air = 100;
   const lbl = document.getElementById('airLbl'); if (lbl) lbl.textContent = 'HEALTH';
-  toast('<b class="warn">LAND</b><br><span>Something is coming out of the harbour. Find a street with cover.</span>', 6);
+  toast('<b class="warn">LAND</b><br><span>Something is coming across the plain. Find a boulder to take cover behind.</span>', 6);
 }
 function updateLandFight(dt) {
   if (!OHNO || !LANDFIGHT || !started) return;
@@ -57,12 +64,12 @@ function kaijuMeshes(meshes) {
 
 const KG_ARMS = 2;
 const KAIJU = legend({
-  land: true, name: 'Gorath', title: 'GORATH', line: 'It walks out of the harbour. Shoot its glowing head. Hide from the beam, jump the shockwave.', win: 'Gorath falls', sub: 'The city is saved',
+  land: true, name: KAIJU_NAME, title: KAIJU_NAME, line: 'It is coming for you. Shoot its glowing head. Hide behind the boulders from the beam, jump the shockwave.', win: KAIJU_NAME + ' falls', sub: 'The land is yours',
   home: { x: 0, z: -300 }, range: 1e9, max: 170,
   x: 0, y: -3, z: -130, yaw: Math.PI, phase: 0, tilt: 0, mode: 'walk', mt: 0, wait: 5, headPitch: 0, ring: null, beam: null, lift: 0, liftSide: 1,
   trigger: () => OHNO && LANDFIGHT && landT > 12,
   start() {
-    Object.assign(this, { x: 0, y: -3, z: -120, yaw: Math.PI, phase: 0, tilt: 0, mode: 'walk', mt: 0, wait: 6, headPitch: 0, ring: null, beam: null, lift: 0 });
+    Object.assign(this, { x: 0, y: LANDMAP ? 2.6 : -3, z: LANDMAP ? 330 : -120, yaw: Math.PI, phase: 0, tilt: 0, mode: 'walk', mt: 0, wait: 6, headPitch: 0, ring: null, beam: null, lift: 0 });
     TSU.state = 'idle'; TSU.amp = 0;                // the sea is quiet: this is the monster's day
   },
   at(lx, ly, lz) {                                  // a point on the monster in world coordinates (it tilts forward when it dies)

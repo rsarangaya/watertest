@@ -117,6 +117,7 @@
       <button class="menuBtn" id="mNew" disabled>Loading…</button>
       <button class="menuBtn" id="mLoad" disabled>Load Game</button>
       <button class="menuBtn" id="mSettings">Settings</button>
+      <button class="menuBtn ohno" id="mSwitch" style="display:none">Switch to Sea</button>
       <button class="menuBtn" id="mExit">Exit</button>
       <details><summary>How to play</summary>
     Eight golden amphorae are scattered across the reef, the wreck and the deep.<br><br>
@@ -173,9 +174,10 @@
 // the calm game is the default; rawr/ sets RAWR_MODE to bring in the monsters
 const OHNO = !!window.OHNO_MODE;                 // rawr/ohno: the boss version plus the coastal city and the tsunami
 const RAWR = !!window.RAWR_MODE || OHNO;
+const LANDMAP = OHNO && !!window.LAND_MODE;                // rawr/ohno/?land: no sea at all, a flat land arena for the land boss fight (the loader page sets LAND_MODE)
 if (RAWR) document.title = 'Haj Vacay On Roids — WebGPU underwater exploration';
 document.body.classList.add(RAWR ? 'rawr' : 'calm');
-if (OHNO) { document.body.classList.add('ohno'); document.title = 'Haj Vacay: Oh No — WebGPU tsunami'; }
+if (OHNO) { document.body.classList.add('ohno'); document.title = LANDMAP ? 'Haj Vacay: Oh No — Land' : 'Haj Vacay: Oh No — WebGPU tsunami'; }
 </script>
 <script src="shaders.js"></script>
 <script src="settings.js"></script>

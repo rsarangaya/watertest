@@ -494,7 +494,7 @@ function updateStorm(dt) {
   const wx = SETTINGS.weather > 0 ? [[1, 0], [1, 1], [0, 0]][SETTINGS.weather - 1] : null;   // debug override: clear / storm / hurricane
   stormNow += ((wx ? wx[0] : target) - stormNow) * (1 - Math.exp(-0.8 * dt));
   // after 3 boss kills the sea turns into a category 5 hurricane
-  hurr += ((wx ? wx[1] : RAWR && victories() >= 3 ? 1 : 0) - hurr) * (1 - Math.exp(-0.35 * dt));
+  hurr += ((wx ? wx[1] : RAWR && !LANDMAP && victories() >= 3 ? 1 : 0) - hurr) * (1 - Math.exp(-0.35 * dt));
   swell = Math.max(hurr, stormNow * 0.7);                        // the big swells: full in a hurricane, most of that in a plain storm
   seaAmp = 1 + hurr * 0.4 + stormNow * 2.2;       // the small waves choppier; the big swells are their own waves (main.js)
   flashNow = Math.max(0, flashNow - dt * 4);
@@ -509,7 +509,7 @@ function updateStorm(dt) {
 }
 // ---------------------------------------------------------------- tsunami (boss version): warning, drawdown, three crests rolling south over the city
 function startTsunami() {
-  if (!OHNO || TSU.state !== 'idle') return false;
+  if (!OHNO || LANDMAP || TSU.state !== 'idle') return false;
   const a = -0.12 + (Math.random() - 0.5) * 0.2, l = Math.hypot(a, 1);
   TSU.dx = a / l; TSU.dz = -1 / l; TSU.state = 'warning'; TSU.t = 0; TSU.hit = false;
   return true;

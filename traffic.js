@@ -19,7 +19,7 @@ function roadNeighbours(ix, iz) {
 const nodeXZ = (n) => [ROADX[n[0]], ROADZ[n[1]]];
 
 function initTraffic() {
-  if (!OHNO) return;
+  if (!OHNO || LANDMAP) return;
   for (let i = 0; i < 44; i++) {
     const a = [Math.floor(trng() * ROADX.length), Math.floor(trng() * ROADZ.length)], nb = roadNeighbours(...a), b = nb[Math.floor(trng() * nb.length)];
     CARS.push({ a, b, t: trng(), v: 0, cruise: tr(6, 10), tint: CAR_TINTS[i % CAR_TINTS.length], x: 0, z: 0, yaw: 0, swept: 0, state: 'drive', init: false });
@@ -43,7 +43,7 @@ function loopPos(p) {
 }
 
 function updateTraffic(dt) {
-  if (!OHNO || !W3D || !started) return;
+  if (!OHNO || LANDMAP || !W3D || !started) return;
   const warn = TSU.state === 'warning' || TSU.state === 'running' || KAIJU.state === 'fight';
   const flood = (x, z) => (TSU.state === 'running' ? tsunamiAt(x, z) - CITY.h : 0);
   const swept = (o, x, z, dt2, spin) => {                                       // carried along by the flood, then gone

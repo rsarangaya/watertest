@@ -57,6 +57,7 @@ function fbm(x, z, oct = 4) {
 
 // ---------------------------------------------------------------- seabed height (y, negative = below sea)
 function floorY(x, z) {
+  if (LANDMAP) return 2.6 + (fbm(x * 0.012, z * 0.012, 3) - 0.5) * 0.9;        // the land arena: flat, with the faintest swell so it does not look like a plane
   let d = 8.5 + (fbm(x * 0.028, z * 0.028) - 0.5) * 8 + (fbm(x * 0.11, z * 0.11, 3) - 0.5) * 1.8;
   d -= 3.2 * Math.exp(-((x - 2) ** 2 + (z - 20) ** 2) / 420);        // shallow reef garden
   d += 6.5 * Math.exp(-((x + 55) ** 2 + (z - 12) ** 2) / 900);       // kelp basin
@@ -197,6 +198,7 @@ function terrainMesh(cx, cz, N) {
     const x = cx + i / N * CHUNK, z = cz + j / N * CHUNK;
     const y = floorY(x, z), k = 1 - smooth(28, 58, -y) * 0.62, g = smooth(0.4, 1.8, y);   // grass above the beach
     let col = [k * (1 - g * 0.45), k * (1 + g * 0.45), k * (1.05 - g * 0.6)];
+    if (LANDMAP) { const gr = smooth(0.35, 0.65, fbm(x * 0.02, z * 0.02, 3)); col = [lerp(0.72, 0.32, gr), lerp(0.56, 0.78, gr), lerp(0.36, 0.22, gr)]; }          // patches of dry earth and grass
     const cc = OHNO ? 1 - smooth(10, 16, sdCity(x, z)) : 0;                       // concrete quays and verges around the city
     const sdc = OHNO ? sdCity(x, z) : 99, cp = sdc < 60 ? Math.max(cc, smooth(0.2, 1.5, y)) : cc;     // piers are concrete too
     if (cp > 0) col = col.map((c, i) => lerp(c, [0.62, 0.62, 0.64][i] * k, cp));
@@ -582,6 +584,16 @@ function buildWorld() {
   DETAIL = 0.4; FAR = true;
   for (const [name, m] of Object.entries(props())) if (!name.startsWith('w_') && !['relic', 'boat', 'cthBody', 'cthWingL', 'cthWingR', 'cthSeg', 'orb', 'cthEye', 'harpoon', 'monolith', 'runes', 'cthGlow', 'krBody', 'krSeg', 'plank', 'dolphin', 'whale', 'gull', 'crab', 'angler', 'isle', 'aspHead', 'aspFlipper', 'bakHead', 'bakSeg', 'scHead', 'scSeg', 'siren', 'cetCrown', 'tiaBody', 'sailP', 'sailN', 'skipper', 'manta', 'shark', 'turtle'].includes(name)) meshes[name + '_far'] = m;
   DETAIL = 0.7; FAR = false;
+  if (LANDMAP) {                                              // a bare arena: just ground and some boulders to take cover behind or climb
+    const Rl = mulberry(909), boxes = [];
+    if (typeof kaijuMeshes === 'function') kaijuMeshes(meshes);
+    for (let k = 0; k < 34; k++) {
+      const a = Rl() * 6.283, d = 45 + Math.sqrt(Rl()) * 330, x = Math.cos(a) * d, z = Math.sin(a) * d, r = 5 + Rl() * 9, y = floorY(x, z);
+      statics.push({ mesh: 'rock' + Math.floor(Rl() * 3), chunk: chunkKey(x, z), data: inst([x, y + r * 0.2, z], r * 1.15, Rl() * 6.28, 0, 0, 0, [0.9, 0.88, 0.84], 0, MAT.ROCK) });
+      const s = r * 0.8; boxes.push([x - s, z - s, x + s, z + s, y - 1, y + r * 0.8]);
+    }
+    return { meshes, statics, colliders, relics: [], inst, wreckPos: [0, 0, 0], boxes, bigChunks: {}, buildings: [] };
+  }
 
   const pick = (a) => a[Math.floor(R() * a.length)];
   const rock = (x, z, s, sink = 0.25, solid = true) => {

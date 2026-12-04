@@ -1,7 +1,7 @@
 // WGSL shaders for the underwater exploration game. Classic script: defines globals.
 'use strict';
 
-const MAPK = OHNO ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
+const MAPK = OHNO && !LANDMAP ? 2 : 1;           // the boss version's map is twice as wide, so the lairs sit far from the city
 const WORLD = 480 * MAPK;            // the seabed spans [-WORLD, WORLD]
 const CITY_TOP = 22;                   // height of the city plateau above the sea (world.js CITY.h)
 const NSTORM = 3, NWAVES = 12 + NSTORM;     // the last NSTORM waves are the huge hurricane swells, silent in normal weather
@@ -208,7 +208,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
       let rip = sin(ph);
       let ripFade = exp(-dist * 0.05) * flatness;
       var sand = vec3f(0.58, 0.48, 0.32) * (0.82 + 0.36 * big.g) * (0.87 + 0.26 * fine.g) * (1.0 + 0.07 * rip * ripFade);
-      sand = mix(sand, vec3f(0.9, 0.86, 0.74), smoothstep(0.68, 0.76, fine.b));      // shell grit
+      ${LANDMAP ? '' : 'sand = mix(sand, vec3f(0.9, 0.86, 0.74), smoothstep(0.68, 0.76, fine.b));'}      // shell grit (not on the land arena)
       sand = mix(sand, sand * vec3f(0.5, 0.55, 0.4), smoothstep(0.58, 0.72, textureSampleLevel(noiseTex, repSamp, wp.xz * 0.09, lod).a));
       alb = mix(rock, sand * in.col, flatness);
       n = normalize(n + vec3f(0.86, 0.0, 0.5) * cos(ph) * 0.22 * ripFade + bump * mix(0.9, 0.12, flatness));
@@ -293,7 +293,7 @@ fn noiseP(p: vec3f, lod: f32, flatGround: bool) -> vec4f {
   if (mat > 0.5) { col += vec3f(0.03, 0.26, 0.17) * pow(1.0 - abs(dot(n, V)), 2.5) * deep * select(0.35, 1.0, mat > 1.5); }
   col += alb * vec3f(0.12, 0.3, 0.26) * deep * (0.35 + 0.35 * n.y);
   // seen from above the water, the seabed fades into deep water before the edge of what is drawn, so there is no visible rim
-  if (mat < 0.5 && F.camUnder < 0.5 && F.pad1 > 70.0) { col = mix(col, WATERC * 0.7, smoothstep(0.12 * F.pad1, 0.6 * F.pad1, dist)); }
+  if (mat < 0.5 && F.camUnder < 0.5 && F.pad1 > 70.0) { col = mix(col, ${LANDMAP ? 'vec3f(0.55, 0.69, 0.84)' : 'WATERC * 0.7'}, smoothstep(${LANDMAP ? '0.5' : '0.12'} * F.pad1, ${LANDMAP ? '0.97' : '0.6'} * F.pad1, dist)); }
   return vec4f(applyFog(col, wp), 1.0);
 }
 

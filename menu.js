@@ -19,7 +19,8 @@ function refreshLoad() {
   $m('mLoad').innerHTML = 'Load Game' + (s ? `<small>${new Date(s.when).toLocaleString()}</small>` : '');
 }
 function menuReady() {
-  $m('mNew').disabled = false; $m('mNew').textContent = 'New Game';
+  $m('mNew').disabled = false; $m('mNew').textContent = LANDMAP ? 'New Game · Land' : 'New Game';
+  if (LANDMAP) $m('mSwitch').style.display = 'block';
   refreshLoad();
 }
 
@@ -64,9 +65,10 @@ $m('sGod').onclick = () => { SETTINGS.god = !SETTINGS.god; saveSettings(); rende
 $m('sReset').onclick = () => { Object.assign(SETTINGS.binds, DEFAULT_BINDS); saveSettings(); listening = null; renderSettings(); };
 
 // ---------------------------------------------------------------- main and pause menus
-$m('mNew').onclick = () => { if (OHNO) showPanel('mode'); else startGame(); };         // Oh No asks: Sea or Land
+$m('mNew').onclick = () => { if (LANDMAP) startGame(null, 'land'); else if (OHNO) showPanel('mode'); else startGame(); };         // Oh No asks: Sea or Land; the land page starts the land fight
+$m('mSwitch').onclick = () => { allowLeave = true; location.href = location.pathname; };
 $m('mSea').onclick = () => startGame();
-$m('mLand').onclick = () => startGame(null, 'land');
+$m('mLand').onclick = () => { allowLeave = true; location.href = location.pathname + '?land'; };         // the land map is a different world, so it is a page load
 $m('mModeBack').onclick = () => showPanel('main');
 $m('mLoad').onclick = () => { const s = readSave(); if (s) startGame(s); };
 $m('mExit').onclick = () => {
