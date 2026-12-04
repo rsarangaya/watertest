@@ -323,7 +323,9 @@ function updatePlayer(dt) {
   const grd = OHNO ? groundEye(P.pos[0], P.pos[1], P.pos[2]) : -1e9;
   const landMode = OHNO && P.blackout <= 0 && grd > surf + 0.9;      // any point over dry ground: walk, fall, jump, climb
   const atSurface = P.pos[1] > surf - 0.35;
-  if (landMode) {
+  if (landMode && FFON) {
+    P.vel = [0, 0, 0];                                                       // Boss Fights: the fighter's own movement (mt_sim.js) places the diver after this frame's physics
+  } else if (landMode) {
     updateDash(dt, wish, f);
     const grounded = P.pos[1] <= grd + 0.12;
     const fh = V3.norm([f[0], 0, f[2]]), rh = V3.norm([right[0], 0, right[2]]);
@@ -332,8 +334,8 @@ function updatePlayer(dt) {
       const fl2 = P.st.confuse > 0 ? -1 : 1, fb2 = (kb('forward', 'ArrowUp') - kb('back', 'ArrowDown')) * fl2, lr2 = (kb('right', 'ArrowRight') - kb('left', 'ArrowLeft')) * fl2;
       if (P.st.stun <= 0) { tx = fh[0] * fb2 + rh[0] * lr2; tz = fh[2] * fb2 + rh[2] * lr2; }
     }
-    const tl = Math.hypot(tx, tz), speed = (sprint ? 15 : 7.5) * (P.st.slow > 0 ? 0.5 : 1) * (FFON ? ffSpeed() : 1), moving = tl > 0.01;
-    if (P.dashT <= DASH_TIME - DASH_PUSH && !(FFON && ffOwnsMove())) {
+    const tl = Math.hypot(tx, tz), speed = (sprint ? 15 : 7.5) * (P.st.slow > 0 ? 0.5 : 1), moving = tl > 0.01;
+    if (P.dashT <= DASH_TIME - DASH_PUSH) {
       const kk = 1 - Math.exp(-(grounded ? 11 : 3) * dt);
       P.vel[0] += ((moving ? tx / tl * speed : 0) - P.vel[0]) * kk; P.vel[2] += ((moving ? tz / tl * speed : 0) - P.vel[2]) * kk;
     }
@@ -341,7 +343,7 @@ function updatePlayer(dt) {
     if (P.climbT > 0) {                                                     // hands on a wall: climb while pressing into it or rising
       P.climbT -= dt;
       P.vel[1] += ((started && (wl > 0 || bindDown('up')) ? (sprint ? 22 : 14) : 0) - P.vel[1]) * (1 - Math.exp(-14 * dt));
-    } else if (!(FFON && ffVertical(dt, grounded))) {
+    } else {
       P.vel[1] -= 26 * dt;
       if (grounded && started && bindHit('up')) P.vel[1] = 8;
     }
@@ -926,7 +928,7 @@ async function main() {
     const camSurf = seaHeight(eye[0], eye[2], simTime);
     if (Math.abs(eye[1] - camSurf) < 0.09) eye[1] = camSurf + (eye[1] > camSurf ? 0.09 : -0.09);
     const under = eye[1] < camSurf;
-    const proj = M4.persp(70 * Math.PI / 180, Wd / H, 0.08, OHNO ? 4500 : 600);
+    const proj = M4.persp((FFON ? ffFov() : 70) * Math.PI / 180, Wd / H, 0.08, OHNO ? 4500 : 600);
     const vp = M4.mul(proj, M4.lookAt(eye, V3.add(eye, f), [0, 1, 0]));
     const planes = frustumPlanes(vp);
 

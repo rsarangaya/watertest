@@ -34,15 +34,14 @@ Each beast sleeps in its own lair and wakes when you walk up to it. Tab lists th
 - Fenrir and Behemoth were cut because they were too similar to Cerberus.
 
 ## Boss Fights (new mode)
-Same land map and beasts; the mechanics and characters come from ManeuverTest. Pick a fighter, then wake a beast by walking up to its lair. Reach it with the fighter's mobility, hit its weak points, fill the Q ultimate.
-- **Fighters:** SLASHYGAL, FIREBOI, TANKBOI, LIGHTBOT™, SHOOTYGAL, CHAINBOI, NINJABOI, BUILDBOI and CIVILIANBOI. Their models are ManeuverTest's own box models (`fighter_models.js`, drawn through one box mesh), with its health, speed, armour and move names.
-- **Moves** (`bossfights.js`): each fighter has two click attacks, four or five key moves and an ultimate, written for the beasts rather than copied from the duel code (that code is tied to its voxel city and its one rival). Everything goes through the beasts' own weak-spot tests, so armour, eyes and heads behave as before. Ultimates take a share of the beast's whole health.
-- **Getting up there:** the beasts are 70 m tall, so each fighter has a way up: Rising Cut and Phoenix Rise launch, Chain hooks onto the beast, LIGHTBOT flies, SHOOTYGAL's jump pad throws you 60 m, TANKBOI's Titan Leap, everyone double jumps and dodges with V.
-- **Not ported:** CHAINBOI's topple, orbit and wrecking ball, TANKBOI's grab, LIGHTBOT's grab, SHOOTYGAL's scope, SLASHYGAL's blade surf, ManeuverTest's wall running and kusarigama swing, its duel and Kaiju-raid modes. Multiplayer is not included.
+Same land map and beasts, fought third person as the fighters from rsarangaya/ManeuverTest. Pick a fighter, walk up to a lair, hit the beast's weak spots, fill the Q ultimate.
+- **It is ManeuverTest's own code.**  is generated () from that repo's source: its movement (sprint, slide, wall run, mantle, chain swing, dash, air jumps), every move of all nine fighters (CHAINBOI, FIREBOI, TANKBOI, LIGHTBOT™, SLASHYGAL, SHOOTYGAL, NINJABOI, BUILDBOI, CIVILIANBOI), their models and animations, and their effects.  lists the few text edits made to it. Keys are ManeuverTest's own (E dash, C, F G T Z X R moves, Q ultimate).
+- **The beasts are ManeuverTest's "Kaiju" mode.** Each beast is a tall cylinder to its code;  and every shot land through , which  turns into hits on whatever weak spot was reached (; shots follow the crosshair into the beast). Ultimates take a share of the beast's whole health.  is the damage scale. A beast's attack on the fighter goes through ManeuverTest's  (parry, brace, dodge frames, armour).
+- **Not carried over:** city destruction (nothing here breaks), the sky darkening during ultimates, its duel / raid / multiplayer modes and menus.
 - The spear hunt still works: New Game on the Land page asks Spear hunt or Boss Fights.
 
 ## Not verified yet
-- Boss Fights was run headlessly: every move of every fighter was fired at Surtr with no errors, and damage numbers were checked, but nothing has been played by hand. Difficulty, move timing, camera distance and the fighters' damage balance are untested by feel.
+- Boss Fights: all nine fighters were run headlessly (movement, every key, ultimates, drawing, hits on a beast) with no errors, but nothing was played by hand. Damage balance (`FF_DMG`), camera and how reachable the weak spots are is untested by feel.
 - No hand playtest of the land fights. Wake-up, every attack mode and death were run headlessly with no errors, and each beast was seen in a screenshot, but difficulty, timing and spear hit areas are untested by feel.
 - The test browser pane is hidden and throttled, so the game never ran in real time there. Frame rate is unmeasured on the real graphics card.
 - Haze makes beasts look paler at distance than their raw colours.
@@ -58,4 +57,4 @@ Same land map and beasts; the mechanics and characters come from ManeuverTest. P
 `node server.js`, then open http://localhost:8080 (boss version at /rawr/, Oh No at /rawr/ohno/, Land at /rawr/ohno/?land). On Windows, `play.cmd` does this and asks Chrome for the high-performance GPU.
 
 ## Files
-`shaders.js` rendering, `world.js` terrain and the world builder, `main.js` game loop and player, `boat.js`, `boss.js` and `kraken.js` (Cthulhu, Kraken, speargun), `legends.js` and `myths.js` (the other sea bosses), `fx.js` (effects), `city.js` and `traffic.js` (Oh No city), `twists.js` (statuses), `menu.js` and `settings.js`, and for Land: `landbosses.js` (engine, Cerberus, Surtr, Balor, Gashadokuro, arena), `landmodels.js` (detailed models and lairs), `landbeasts.js` (Garuda, Medusa, Tarasque). Boss Fights: `bossfights.js` (fighters, moves, menu, HUD) and `fighter_models.js` (ManeuverTest's models).
+`shaders.js` rendering, `world.js` terrain and the world builder, `main.js` game loop and player, `boat.js`, `boss.js` and `kraken.js` (Cthulhu, Kraken, speargun), `legends.js` and `myths.js` (the other sea bosses), `fx.js` (effects), `city.js` and `traffic.js` (Oh No city), `twists.js` (statuses), `menu.js` and `settings.js`, and for Land: `landbosses.js` (engine, Cerberus, Surtr, Balor, Gashadokuro, arena), `landmodels.js` (detailed models and lairs), `landbeasts.js` (Garuda, Medusa, Tarasque). Boss Fights: `mt_sim.js` (generated from ManeuverTest), `bossfights.js` (glue, menu, HUD), `tools/` (the generator).
