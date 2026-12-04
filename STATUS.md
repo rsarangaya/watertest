@@ -35,13 +35,13 @@ Each beast sleeps in its own lair and wakes when you walk up to it. Tab lists th
 
 ## Boss Fights (new mode)
 Same land map and beasts, fought third person as the fighters from rsarangaya/ManeuverTest. Pick a fighter, walk up to a lair, hit the beast's weak spots, fill the Q ultimate.
-- **It is ManeuverTest's own code.**  is generated () from that repo's source: its movement (sprint, slide, wall run, mantle, chain swing, dash, air jumps), every move of all nine fighters (CHAINBOI, FIREBOI, TANKBOI, LIGHTBOT™, SLASHYGAL, SHOOTYGAL, NINJABOI, BUILDBOI, CIVILIANBOI), their models and animations, and their effects.  lists the few text edits made to it. Keys are ManeuverTest's own (E dash, C, F G T Z X R moves, Q ultimate).
-- **The beasts are ManeuverTest's "Kaiju" mode.** Each beast is a tall cylinder to its code;  and every shot land through , which  turns into hits on whatever weak spot was reached (; shots follow the crosshair into the beast). Ultimates take a share of the beast's whole health.  is the damage scale. A beast's attack on the fighter goes through ManeuverTest's  (parry, brace, dodge frames, armour).
+- **It is ManeuverTest's own code.** `mt_sim.js` is generated (`node tools/build_mt_sim.js path/to/ManeuverTest/index.html`) from that repo's source: its movement (sprint, slide, wall run, mantle, chain swing, dash, air jumps), every move of all nine fighters (CHAINBOI, FIREBOI, TANKBOI, LIGHTBOT™, SLASHYGAL, SHOOTYGAL, NINJABOI, BUILDBOI, CIVILIANBOI), their models and animations, and their effects. `tools/mt_patches.js` lists the few text edits made to it. Keys are ManeuverTest's own (E dash, C, F G T Z X R moves, Q ultimate).
+- **The beasts are ManeuverTest's "Kaiju" mode.** Each beast is a tall cylinder to its code; `strikeEnemy` and every shot land through `hurtBeast`, which `bossfights.js` turns into hits on whatever weak spot was reached (`legendHit`; shots follow the crosshair into the beast). Ultimates take a share of the beast's whole health. `FF_DMG` is the damage scale. A beast's attack on the fighter goes through ManeuverTest's `hurtPlayer` (parry, brace, dodge frames, armour).
 - **Not carried over:** city destruction (nothing here breaks), the sky darkening during ultimates, its duel / raid / multiplayer modes and menus.
 - The spear hunt still works: New Game on the Land page asks Spear hunt or Boss Fights.
 
 ## Not verified yet
-- Boss Fights: all nine fighters were run headlessly (movement, every key, ultimates, drawing, hits on a beast) with no errors, but nothing was played by hand. Damage balance (`FF_DMG`), camera and how reachable the weak spots are is untested by feel.
+- Boss Fights: all nine fighters were run headlessly (movement, every key, ultimates, drawing, hits on a beast) with no errors, but nothing was played by hand. Damage balance (`FF_DMG`), the camera and how reachable the weak spots are are untested by feel.
 - No hand playtest of the land fights. Wake-up, every attack mode and death were run headlessly with no errors, and each beast was seen in a screenshot, but difficulty, timing and spear hit areas are untested by feel.
 - The test browser pane is hidden and throttled, so the game never ran in real time there. Frame rate is unmeasured on the real graphics card.
 - Haze makes beasts look paler at distance than their raw colours.
