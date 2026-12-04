@@ -7,7 +7,8 @@
 let FFON = false, strikeMult = 1;                     // strikeMult: how many spear hits one blow is worth (read by legendHurt)
 const FF_PICK = { kind: 'slash' };
 const FF_ORDER = ['hero', 'cinder', 'brute', 'halo', 'slash', 'shoot', 'ninja', 'build', 'civ'];
-const FF_DMG = 0.05;                                  // spear hits per point of ManeuverTest damage; ultimates take a share of the beast's whole health instead
+const FF_BOOST = 7;                                   // every fighter hits 7 times as hard (+600%)
+const FF_DMG = 0.05 * FF_BOOST;                       // spear hits per point of ManeuverTest damage; ultimates take a share of the beast's whole health instead
 const F = { kind: 'slash', view: null, dt: 1 / 60, lastPos: null, held: new Set(), popupText: '' };
 const ffIn = { m0: false, m1: false, m0p: false, m1p: false, m0r: false, m1r: false };
 addEventListener('mousedown', (e) => { if (!FFON || !started || paused || !(locked || dragging)) return; if (e.button === 0) { ffIn.m0 = ffIn.m0p = true; } if (e.button === 2) { ffIn.m1 = ffIn.m1p = true; } });
@@ -25,7 +26,7 @@ function fighterMeshes() {
 const ffBeastList = () => LEGENDS.filter((L) => L.land && L.state === 'fight' && !(L.emerge > 0));
 let ffSparks = 0;
 Object.assign(MT_HOOKS, {
-  ground: (x, z) => { let g = floorY(x, z); for (const f of FF_LAIRS) { if (x < f.x0 || z < f.z0 || x >= f.x0 + f.n * f.c || z >= f.z0 + f.m * f.c || f.L.lairGone) continue; const h = f.h[((z - f.z0) / f.c | 0) * f.n + ((x - f.x0) / f.c | 0)]; if (h > g) g = h; } return g; },
+  ground: (x, z) => { let g = floorY(x, z); for (const f of FF_LAIRS) { if (x < f.x0 || z < f.z0 || x >= f.x0 + f.n * f.c || z >= f.z0 + f.m * f.c || !!f.L.lairGone !== f.ruin) continue; const h = f.h[((z - f.z0) / f.c | 0) * f.n + ((x - f.x0) / f.c | 0)]; if (h > g) g = h; } return g; },
   solid: (x, z, y0, y1, rad) => {
     for (const bd of (W3D.boulders || [])) {                                    // a boulder is the ellipsoid you see; a standing stone is a square pillar
       if (!bd.alive) continue; const b = bd.box;
@@ -44,7 +45,7 @@ Object.assign(MT_HOOKS, {
   // a blow lands at a point on the beast: try the point and a ring around it for the weak spot it reached
   hurt: (id, dmg, at, rad, aimed) => {
     const L = LEGENDS.find((l) => l.land && l.id === id); if (!L || L.state !== 'fight' || L.emerge > 0) return 0;
-    if (dmg >= 100) { legendHurt(L, L.max * Math.min(0.18, dmg / 3600), at); CT.shake = Math.max(CT.shake, 0.8); return dmg; }       // ultimates
+    if (dmg >= 100) { legendHurt(L, L.max * Math.min(0.18 * FF_BOOST, dmg / 3600 * FF_BOOST), at); CT.shake = Math.max(CT.shake, 0.8); return dmg; }       // ultimates
     if (aimed && F.view) {                                                    // a shot or a blow at what the crosshair is on: follow the crosshair into the beast
       const f = forward();
       for (let d = 6; d < 260; d += 3) {
@@ -69,9 +70,10 @@ function ffBuildTerrain() {
   const C = 1.5;
   for (const id in LAND_BOSSES) {
     const cfg = LAND_BOSSES[id], L = LEGENDS.find((l) => l.land && l.id === id), hm = cfg.home; if (!L || !cfg.lairMeshes) continue;
+    for (const ruin of (cfg.ruin ? [false, true] : [false])) {
     const y0 = floorY(hm.x, hm.z), yaw = Math.atan2(-hm.x, -hm.z), sy = Math.sin(yaw), cy = Math.cos(yaw), tris = [];
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (const [name] of cfg.lairMeshes) {
+    for (const [name] of (ruin ? [[id + 'Ruin']] : cfg.lairMeshes)) {
       const m = W3D.meshes[name]; if (!m) continue; const P_ = m.p, V = [];
       for (let i = 0; i < P_.length; i += 3) { const x = P_[i], y = P_[i + 1], z = P_[i + 2], w = [hm.x + cy * x + sy * z, y0 + y, hm.z - sy * x + cy * z]; V.push(w); minX = Math.min(minX, w[0]); maxX = Math.max(maxX, w[0]); minZ = Math.min(minZ, w[2]); maxZ = Math.max(maxZ, w[2]); }
       for (let i = 0; i < m.i.length; i += 3) tris.push([V[m.i[i]], V[m.i[i + 1]], V[m.i[i + 2]]]);
@@ -89,7 +91,8 @@ function ffBuildTerrain() {
         const y = l1 * A[1] + l2 * B[1] + l3 * D[1]; if (y > h[iz * n + ix]) h[iz * n + ix] = y;
       }
     }
-    FF_LAIRS.push({ L, x0: minX, z0: minZ, c: C, n, m: mm, h });
+    FF_LAIRS.push({ L, ruin, x0: minX, z0: minZ, c: C, n, m: mm, h });
+    }
   }
   const own = new Set((W3D.boulders || []).map((b) => b.data));
   for (const st of W3D.statics) if (st.mesh === 'monolith' && !own.has(st.data)) { const d = st.data; FF_GRAVES.push({ x: d[0], z: d[2], y0: d[1] - 1, y1: d[1] + d[3] * 0.95, hw: d[3] * 0.13 }); }
