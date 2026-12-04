@@ -162,9 +162,10 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 let ready = false;
 if (!RAWR) $('start').addEventListener('click', () => startGame());   // the calm game keeps its click-to-dive card
 // menu.js drives these
-function startGame(save) {
+function startGame(save, mode) {
   if (!ready) return;
   if (save) applySave(save);
+  if (mode === 'land') startLandFight();
   started = true; paused = false; $('start').style.display = 'none';
   Sound.init(); Sound.ctx?.resume?.();
   lockMouse();
@@ -427,13 +428,13 @@ function updatePlayer(dt) {
       }
     }
   } else if (P.air < 100 && P.pos[1] > surf - 0.1) {
-    P.air = Math.min(100, P.air + dt * 25);
-    if (P.air === 100) toast('<span>Tank refilled</span>', 2);
+    P.air = Math.min(100, P.air + dt * (LANDFIGHT ? 3 : 25));                       // on dry land in the Land game this is health: it comes back slowly
+    if (P.air === 100 && !LANDFIGHT) toast('<span>Tank refilled</span>', 2);
   }
-  if (P.air <= 0 && P.blackout <= 0) { P.air = 0; P.blackout = 4; toast('<b class="warn">Out of air!</b><br><span>The boat crew pulls you up.</span>', 4); }
+  if (P.air <= 0 && P.blackout <= 0) { P.air = 0; P.blackout = 4; toast(LANDFIGHT ? '<b class="warn">Knocked out!</b><br><span>You come to back on the street.</span>' : '<b class="warn">Out of air!</b><br><span>The boat crew pulls you up.</span>', 4); }
   if (P.blackout > 0) {
     P.blackout -= dt;
-    if (P.blackout <= 0) { P.air = 100; boardBoat(); }
+    if (P.blackout <= 0) { P.air = 100; if (LANDFIGHT) { P.pos = [-24, CITY.h + 1.6, -330]; P.vel = [0, 0, 0]; P.safe = 3; } else boardBoat(); }
   }
 
   // relic pickup
@@ -545,7 +546,7 @@ function updateHUD(surf) {
   $('depth').textContent = Math.max(0, surf - P.pos[1]).toFixed(1);
   $('airFill').style.width = P.air + '%';
   $('airFill').className = P.air < 25 ? 'low' : '';
-  $('airLbl').textContent = hasTank() ? 'OXYGEN TANK' : 'AIR';
+  $('airLbl').textContent = LANDFIGHT ? 'HEALTH' : hasTank() ? 'OXYGEN TANK' : 'AIR';
   $('airTxt').textContent = Math.round(P.air) + '%';
   $('dashTxt').textContent = P.dashCool > 0 ? '\u2026' : 'ready';
   $('relics').textContent = `${P.found} / ${relics.length}`;

@@ -519,7 +519,7 @@ function updateTsunami(dt) {
   const mode = SETTINGS.tsunami;                                   // 0 auto (once the hurricane is up), 1 off, 2 frequent
   if (TSU.state === 'idle') {
     TSU.amp = 0;
-    if (started && !paused && mode !== 1 && (mode === 2 || hurr > 0.7) && (TSU.next -= dt) <= 0) startTsunami();
+    if (started && !paused && mode !== 1 && (mode === 2 || hurr > 0.7) && !LANDFIGHT && (TSU.next -= dt) <= 0) startTsunami();
     return;
   }
   TSU.t += dt;
@@ -769,6 +769,7 @@ function updateMyths(dt) {
   updateBuildings(dt);
   updateTraffic(dt);
   updateTwists(dt);
+  updateLandFight(dt);
   updateLegends(dt);
   // got away with the boat sunk: the crew sends another
   noBoat = B.wrecked && !anyBoss() && P.blackout <= 0 ? noBoat + dt : 0;

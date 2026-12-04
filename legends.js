@@ -42,7 +42,7 @@ const LEGENDS = [];
 function legend(o) { const L = Object.assign({ state: 'waiting', t: 0, hp: o.max, rearm: 0, shots: [] }, o); LEGENDS.push(L); return L; }
 const legendActive = () => LEGENDS.some((L) => L.state === 'fight' || L.state === 'dying');
 const victories = () => [CT.defeated, KR.defeated, SC.state === 'dead', ASP.state === 'dead' || ASP.state === 'dying', BK.state === 'dead' || BK.state === 'dying',
-  ...LEGENDS.filter((L) => L !== TIA).map((L) => L.state === 'dead' || L.state === 'dying')].filter(Boolean).length;
+  ...LEGENDS.filter((L) => L !== TIA && !L.land).map((L) => L.state === 'dead' || L.state === 'dying')].filter(Boolean).length;
 
 function legendReset(L) { L.state = 'waiting'; L.hp = L.max; L.shots.length = 0; L.bolt = null; L.rearm = L.omen === undefined ? 8 : 45; if (L.omen !== undefined) L.omen = 0; }
 function legendHurt(L, dmg, at) {
@@ -50,7 +50,7 @@ function legendHurt(L, dmg, at) {
   spark(at, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.6, 0.3, 0.8], dmg >= 2 ? 22 : 7); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
   if (L.hp > 0) return;
   L.state = 'dying'; L.t = 0; L.shots.length = 0; roar(45, 4.5, 0.32);
-  toast(`<b class="gold">${L.win}</b><br><span>${victories()} monsters of the deep beaten</span>`, 7);
+  toast(`<b class="gold">${L.win}</b><br><span>${L.sub || victories() + ' monsters of the deep beaten'}</span>`, 7);
   if (B.wrecked) { B.wrecked = false; B.x = P.pos[0] + 6; B.z = P.pos[2] + 6; B.speed = 0; }
 }
 function updateLegends(dt) {

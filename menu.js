@@ -4,7 +4,8 @@
 const $m = (id) => document.getElementById(id);
 let settingsFrom = 'main', listening = null;
 
-function showPanel(which) {                      // which: main | pause | settings
+function showPanel(which) {                      // which: main | pause | settings | mode
+  const mm = $m('modeMenu'); if (mm) mm.style.display = which === 'mode' ? 'block' : 'none';
   $m('mainMenu').style.display = which === 'main' ? 'block' : 'none';
   $m('pauseMenu').style.display = which === 'pause' ? 'block' : 'none';
   $m('settings').style.display = which === 'settings' ? 'block' : 'none';
@@ -63,7 +64,10 @@ $m('sGod').onclick = () => { SETTINGS.god = !SETTINGS.god; saveSettings(); rende
 $m('sReset').onclick = () => { Object.assign(SETTINGS.binds, DEFAULT_BINDS); saveSettings(); listening = null; renderSettings(); };
 
 // ---------------------------------------------------------------- main and pause menus
-$m('mNew').onclick = () => startGame();
+$m('mNew').onclick = () => { if (OHNO) showPanel('mode'); else startGame(); };         // Oh No asks: Sea or Land
+$m('mSea').onclick = () => startGame();
+$m('mLand').onclick = () => startGame(null, 'land');
+$m('mModeBack').onclick = () => showPanel('main');
 $m('mLoad').onclick = () => { const s = readSave(); if (s) startGame(s); };
 $m('mExit').onclick = () => {
   allowLeave = true; window.close();                                // browsers only allow this for tabs a script opened
