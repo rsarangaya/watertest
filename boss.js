@@ -90,7 +90,7 @@ function bossMeshes() {
 const BOSS_X = ABYSS.x, BOSS_Z = ABYSS.z + 10, CT_SCALE = 1.4;
 const CT = { state: 'dormant', t: 0, hp: 100, yaw: Math.PI, rise: 0, tentacles: [], attackIn: 4, specialIn: 5, special: null, last: '', flash: 0, shake: 0, defeated: false, phase: 1 };
 const spears = [], inks = [];
-let spearCool = 0, hurt = 0, mouseFire = false;
+let spearCool = 0, hurt = 0, mouseFire = false, heavyNow = false, harpCool = 0;     // heavyNow: the spear being resolved is the heavy harpoon
 
 // the oxygen tank is worn for the whole fight: breathing is free, only hits drain it
 function hasTank() { return !RAWR || CT.state === 'waking' || CT.state === 'fight' || CT.state === 'dying' || KR.state === 'fight' || KR.state === 'dying' || mythActive(); }
@@ -114,7 +114,7 @@ function bossWorld(l) {
 const eyePos = (s) => bossWorld([s * 1.35, 13.65, 3.05]);
 
 // returns false when the hit is dodged (dashing, or just been hit)
-function damagePlayer(amount, from) {
+function damagePlayer(amount, from, status) {
   if (SETTINGS.god || P.blackout > 0 || P.dashT > 0 || P.safe > 0) return false;
   P.safe = 0.7;
   P.air = Math.max(0, P.air - amount);
@@ -122,6 +122,7 @@ function damagePlayer(amount, from) {
   const away = V3.norm(V3.sub(P.pos, from));
   P.vel = V3.add(P.vel, V3.scl(away, 7));
   Sound.play(0.5, 500, 0.5);
+  if (status && typeof applyStatus === 'function') applyStatus(status);
   return true;
 }
 
@@ -156,6 +157,15 @@ function updateSpears(dt) {
     spears.push({ p, v: V3.scl(aim, 34), life: 2.2 });
     Sound.play(0.18, 2600, 0.15);
   }
+  harpCool -= dt;
+  if (RAWR && started && P.blackout <= 0 && bindHit('harpoon') && harpCool <= 0) {      // the heavy harpoon: slow to reload, four times the damage, and it bites through armour
+    harpCool = 4;
+    const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
+    const p = deck ? boatPoint(0, 2.1, 1.2) : V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
+    const aim = V3.norm(V3.sub(deck ? V3.add(boatCamera(f), V3.scl(f, B.camDist + 14)) : V3.add(P.pos, V3.scl(f, 18)), p));
+    spears.push({ p, v: V3.scl(aim, 52), life: 3, heavy: true });
+    Sound.play(0.4, 700, 0.35); CT.shake = Math.max(CT.shake, 0.25);
+  }
   for (let i = spears.length - 1; i >= 0; i--) {
     const s = spears[i];
     s.life -= dt;
@@ -164,7 +174,10 @@ function updateSpears(dt) {
     const steps = 4;
     for (let k = 0; k < steps && s.life > 0; k++) {
       s.p = V3.add(s.p, V3.scl(s.v, dt / steps));
-      if (spearHit(s.p)) s.life = 0;
+      heavyNow = !!s.heavy;
+      const hitSomething = spearHit(s.p);
+      heavyNow = false;
+      if (hitSomething) s.life = 0;
       else if (s.p[1] < floorY(s.p[0], s.p[2])) { silt(s.p, 3); s.life = 0; }
     }
     if (s.p[1] < -0.2 && Math.random() < dt * 25) bubble(s.p, 0.006);
@@ -210,6 +223,7 @@ function spearHit(p) {
 }
 
 function hurtBoss(amount) {
+  if (heavyNow) amount *= 4;
   CT.hp = Math.max(0, CT.hp - amount);
   if (CT.hp <= 0) {
     CT.state = 'dying'; CT.t = 0; CT.defeated = true; CT.special = null; inks.length = 0; roar(50, 5, 0.3);
@@ -267,7 +281,7 @@ function updateSpecials(dt) {
     a.aim = V3.add(a.aim, V3.scl(d, Math.min(1, step / (l || 1))));
     if (a.live) for (const s of [-1, 1]) {
       const e = eyePos(s);
-      if (segDist(P.pos, e, beamEnd(e, a.aim)) < 0.9) { damagePlayer(11, e); break; }
+      if (segDist(P.pos, e, beamEnd(e, a.aim)) < 0.9) { damagePlayer(11, e, 'burn'); break; }
     }
   } else if (a.kind === 'scream' && a.live) {   // a shell of force expanding from the mouth
     const before = a.r;
@@ -275,7 +289,7 @@ function updateSpecials(dt) {
     const d = V3.len(V3.sub(P.pos, mouth));
     if (!a.hit && d >= before - 0.6 && d < a.r + 0.6) {
       a.hit = true;                              // one chance: dash as it arrives
-      if (damagePlayer(13, mouth)) P.vel = V3.add(P.vel, V3.scl(V3.norm(V3.sub(P.pos, mouth)), 8));
+      if (damagePlayer(13, mouth, 'confuse')) P.vel = V3.add(P.vel, V3.scl(V3.norm(V3.sub(P.pos, mouth)), 8));
     }
   } else if (a.kind === 'inhale' && a.live) {
     const d = V3.sub(mouth, P.pos), l = V3.len(d) || 1;
@@ -284,7 +298,7 @@ function updateSpecials(dt) {
       const q = V3.add(mouth, V3.scl([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5], 26));
       particles.push({ p: q, v: V3.scl(V3.sub(mouth, q), 1.4), s: 0.1, life: 0.7, age: 1, kind: 2, col: [0.25, 0.6, 0.45] });
     }
-    if (l < 7.5 && !a.hit && damagePlayer(20, mouth)) { a.hit = true; P.vel = V3.scl(d, -14 / l); CT.shake = 1; a.t = def.run; }
+    if (l < 7.5 && !a.hit && damagePlayer(20, mouth, 'stun')) { a.hit = true; P.vel = V3.scl(d, -14 / l); CT.shake = 1; a.t = def.run; }
   }
   if (a.live && a.t >= def.run) { CT.special = null; CT.specialIn = [3.4, 2.4, 1.4][CT.phase - 1] + Math.random(); }
 }
@@ -332,7 +346,7 @@ function updateTentacle(t, dt) {
   t.tip = t.pts[SEGS_T];
   if (t.mode === 'strike' && !t.hit && t.hp > 0) {
     for (let i = 7; i <= SEGS_T; i++) {
-      if (V3.len(V3.sub(t.pts[i], P.pos)) < 2.3 - i / SEGS_T * 0.8) { t.hit = true; damagePlayer(14, t.pts[i]); break; }
+      if (V3.len(V3.sub(t.pts[i], P.pos)) < 2.3 - i / SEGS_T * 0.8) { t.hit = true; damagePlayer(14, t.pts[i], 'slow'); break; }
     }
   }
 }
@@ -408,7 +422,7 @@ function updateBoss(dt) {
     if (CT.phase > 1 && q.life > 3) q.v = V3.scl(V3.norm(V3.add(q.v, V3.scl(V3.norm(V3.sub(P.pos, q.p)), 9 * dt))), 10);
     q.p = V3.add(q.p, V3.scl(q.v, dt));
     if (particles.length < MAXP) particles.push({ p: [...q.p], v: [0, 0, 0], s: 0.35, life: 0.9, age: 1, kind: 2, col: [0.01, 0.0, 0.02], dense: true });
-    if (V3.len(V3.sub(q.p, P.pos)) < 1.3 && damagePlayer(9, q.p)) {
+    if (V3.len(V3.sub(q.p, P.pos)) < 1.3 && damagePlayer(9, q.p, 'blind')) {
       for (let k = 0; k < 45 && particles.length < MAXP; k++) particles.push({ p: [P.pos[0] + (Math.random() - 0.5) * 3, P.pos[1] + (Math.random() - 0.5) * 2, P.pos[2] + (Math.random() - 0.5) * 3], v: [0, 0, 0], s: 0.3 + Math.random() * 0.4, life: 2 + Math.random(), age: 1, kind: 2, col: [0.01, 0.0, 0.02], dense: true });
       q.life = 0;
     }
@@ -425,7 +439,7 @@ function updateBoss(dt) {
 function bossInstances(inst, push) {
   for (const s of spears) {
     const d = V3.norm(s.v);
-    push('harpoon', inst(s.p, 1, Math.atan2(d[0], d[2]), Math.asin(clamp(d[1], -1, 1)), 0, 0, [1, 1, 1], 0, MAT.CREATURE, 0.5));
+    push('harpoon', inst(s.p, s.heavy ? 2.2 : 1, Math.atan2(d[0], d[2]), Math.asin(clamp(d[1], -1, 1)), 0, 0, s.heavy ? [1.6, 1.1, 0.5] : [1, 1, 1], 0, MAT.CREATURE, s.heavy ? 1.4 : 0.5));
   }
   for (const q of inks) fxShot(inst, push, q.p, q.v, [0.5, 0.12, 0.8], 0.55);
   // vent glow

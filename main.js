@@ -239,6 +239,7 @@ const P = {
   pos: [0, -2.2, 3], vel: [0, 0, 0], yaw: 0.06, pitch: -0.18,
   aboard: false, air: 100, torch: false, found: 0, sonar: 0, breath: 1.5, exhaling: 0, bob: 0, blackout: 0, maxDepth: 0, wasUnder: true, siltT: 0, edge: false,
   dashT: 0, dashCool: 0, dashDir: [0, 0, 1], safe: 0, climbT: 0,
+  st: { burn: 0, slow: 0, stun: 0, confuse: 0, blind: 0 },      // status effects from boss attacks (twists.js)
 };
 if (OHNO) { P.pos = [-20, CITY.h + 1.6, CITY.z1 - 6]; P.yaw = 0; P.pitch = -0.12; B.x = -22; B.z = -112; B.heading = 0.1; }   // start on the quay, the boat waits at the pier
 // is a point inside a building, the ship or a crane leg (y range y0..y1)?
@@ -275,7 +276,7 @@ function sonarAndTorch(dt) {
 const DASH_TIME = 0.4, DASH_PUSH = 0.22, DASH_SPEED = 20, DASH_COOLDOWN = 1.1;
 function updateDash(dt, wish, f) {
   P.dashT -= dt; P.dashCool -= dt;
-  if (started && P.blackout <= 0 && (bindHit('dash') || pressed.Mouse2) && P.dashCool <= 0) {
+  if (started && P.blackout <= 0 && (bindHit('dash') || pressed.Mouse2) && P.dashCool <= 0 && P.st.stun <= 0) {
     P.dashDir = V3.len(wish) > 0 ? V3.norm(wish) : f;
     P.dashT = DASH_TIME; P.dashCool = DASH_COOLDOWN;
     Sound.play(0.45, 900, 0.45);
@@ -308,9 +309,10 @@ function updatePlayer(dt) {
   const kb = (a, alt) => (bindDown(a) || (alt && keys[alt]) ? 1 : 0);
   let wish = [0, 0, 0];
   if (started && P.blackout <= 0) {
-    const fb = kb('forward', 'ArrowUp') - kb('back', 'ArrowDown'), lr = kb('right', 'ArrowRight') - kb('left', 'ArrowLeft');
+    const flip = P.st.confuse > 0 ? -1 : 1;                                   // dizzy: left is right and forward is back
+    const fb = (kb('forward', 'ArrowUp') - kb('back', 'ArrowDown')) * flip, lr = (kb('right', 'ArrowRight') - kb('left', 'ArrowLeft')) * flip;
     const ud = kb('up') - kb('down');
-    wish = V3.add(V3.add(V3.scl(f, fb), V3.scl(right, lr * 0.7)), [0, ud * 0.8, 0]);
+    wish = P.st.stun > 0 ? [0, 0, 0] : V3.add(V3.add(V3.scl(f, fb), V3.scl(right, lr * 0.7)), [0, ud * 0.8, 0]);
   }
   const sprint = bindDown('sprint');
   const wl = V3.len(wish);
@@ -325,10 +327,10 @@ function updatePlayer(dt) {
     const fh = V3.norm([f[0], 0, f[2]]), rh = V3.norm([right[0], 0, right[2]]);
     let tx = 0, tz = 0;
     if (started) {
-      const fb2 = kb('forward', 'ArrowUp') - kb('back', 'ArrowDown'), lr2 = kb('right', 'ArrowRight') - kb('left', 'ArrowLeft');
-      tx = fh[0] * fb2 + rh[0] * lr2; tz = fh[2] * fb2 + rh[2] * lr2;
+      const fl2 = P.st.confuse > 0 ? -1 : 1, fb2 = (kb('forward', 'ArrowUp') - kb('back', 'ArrowDown')) * fl2, lr2 = (kb('right', 'ArrowRight') - kb('left', 'ArrowLeft')) * fl2;
+      if (P.st.stun <= 0) { tx = fh[0] * fb2 + rh[0] * lr2; tz = fh[2] * fb2 + rh[2] * lr2; }
     }
-    const tl = Math.hypot(tx, tz), speed = sprint ? 15 : 7.5, moving = tl > 0.01;
+    const tl = Math.hypot(tx, tz), speed = (sprint ? 15 : 7.5) * (P.st.slow > 0 ? 0.5 : 1), moving = tl > 0.01;
     if (P.dashT <= DASH_TIME - DASH_PUSH) {
       const kk = 1 - Math.exp(-(grounded ? 11 : 3) * dt);
       P.vel[0] += ((moving ? tx / tl * speed : 0) - P.vel[0]) * kk; P.vel[2] += ((moving ? tz / tl * speed : 0) - P.vel[2]) * kk;
@@ -345,7 +347,7 @@ function updatePlayer(dt) {
     P.pos = V3.add(P.pos, V3.scl(P.vel, dt));
   } else {
     if (wl > 0) {
-      const thrust = (sprint ? 6.0 : 3.1) * (0.82 + 0.18 * Math.sin(P.bob * 2.0));   // fin kicks pulse
+      const thrust = (sprint ? 6.0 : 3.1) * (0.82 + 0.18 * Math.sin(P.bob * 2.0)) * (P.st.slow > 0 ? 0.5 : 1);   // fin kicks pulse
       P.vel = V3.add(P.vel, V3.scl(wish, thrust / Math.max(wl, 1) * dt));
       P.bob += dt * (sprint ? 7 : 4.5);
     }
@@ -960,7 +962,7 @@ async function main() {
     if (seaAmp !== lastSeaAmp) { lastSeaAmp = seaAmp; WAVES.forEach((w, i) => { frameData[68 + i * 4 + 3] = waveAmp(w); }); }
     frameData.set(vp, 0); frameData.set(M4.inv(vp), 16); frameData.set(shadowMat, 32);
     frameData.set([eye[0], eye[1], eye[2], simTime, SUN[0], SUN[1], SUN[2], under ? 1 : 0], 48);
-    frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight(), P.torch ? 1 : 0], 56);
+    frameData.set([Wd, H, (under ? 0.6 * (1 + Math.min(depthNow, 75) * 0.012) : 0.62) * stormLight() * (RAWR ? darkLight() : 1), P.torch ? 1 : 0], 56);
     frameData.set([f[0], f[1], f[2], 1 - 0.55 * smooth(35, 55, depthNow), simCell[0] * TEXEL, simCell[1] * TEXEL, camSurf, terrView], 60);
     device.queue.writeBuffer(frameBuf, 0, frameData);
 

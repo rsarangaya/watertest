@@ -92,6 +92,7 @@ function krakenHit(p) {
   if (!dmg) for (const [l, r] of [[[0, 0, -0.4], 2.5], [[0, 0.4, -4.5], 2.8], [[0, 0.4, -8], 2.6]]) if (near(krW(l), r)) { dmg = 0.8; at = p; break; }
   if (dmg) {
     if (SETTINGS.oneShot) dmg = 1000;
+    if (heavyNow) dmg *= 4;
     KR.hp = Math.max(0, KR.hp - dmg); KR.flash = 0.15;
     spark(at, dmg > 1 ? [1.0, 0.75, 0.2] : [0.7, 0.15, 0.15], dmg > 1 ? 24 : 8); Sound.tone(dmg > 1 ? 280 : 150, 0.18, 0.18);
     if (KR.hp <= 0) {
@@ -102,7 +103,8 @@ function krakenHit(p) {
   }
   if (KR.grab) for (const q of KR.grab.pts) if (near(q, 1.3)) {   // shooting the arm that holds you loosens it
     spark(p, [0.7, 0.15, 0.15], 14); Sound.tone(180, 0.2, 0.2);
-    if (++KR.grab.hits >= 2) krRelease();
+    KR.grab.struggle = (KR.grab.struggle || 0) + (heavyNow ? 9 : 3);      // a spear into the arm helps, a harpoon frees you outright
+    if (KR.grab.struggle >= GRAB_NEEDED) krRelease();
     return true;
   }
   return false;
@@ -152,7 +154,7 @@ function krArm(a, dt) {
   if (a.mode === 'strike' && !KR.grab && P.dashT <= 0 && P.safe <= 0 && P.blackout <= 0) {
     for (let i = 12; i <= KR_SEGS; i++) {
       if (V3.len(V3.sub(a.pts[i], P.pos)) < 1.8) {
-        a.mode = 'hold'; a.t = 0; a.back = [...P.pos]; a.hits = 0; a.tick = 0.6; KR.grab = a;
+        a.mode = 'hold'; a.t = 0; a.back = [...P.pos]; a.hits = 0; a.struggle = 0; a.tick = 0.6; KR.grab = a;
         hurt = 0.8; CT.shake = 0.8; Sound.play(0.5, 400, 0.7);
         break;
       }
@@ -160,14 +162,19 @@ function krArm(a, dt) {
   }
 }
 
+const GRAB_NEEDED = 12;
 function krGrabbed(dt) {
   const a = KR.grab;
   if (!a) return;
-  if (P.dashT > 0 || P.blackout > 0) { krRelease(); return; }
+  if (P.blackout > 0) { krRelease(); return; }
+  // struggle: mash the movement keys (a dash helps too) to wrench free before it drags you to the beak
+  const mash = bindHit('forward') + bindHit('back') + bindHit('left') + bindHit('right') + (P.dashT > 0 ? 2 : 0);
+  a.struggle = (a.struggle || 0) + mash;
+  if (a.struggle >= GRAB_NEEDED) { krRelease(); return; }
   P.pos = [...a.pts[KR_SEGS]]; P.vel = [0, 0, 0];
-  CT.shake = Math.max(CT.shake, 0.3);
+  CT.shake = Math.max(CT.shake, 0.3 + 0.3 * Math.sin(simTime * 18));
   if ((a.tick -= dt) <= 0) { a.tick = 0.6; P.air = Math.max(0, P.air - 4); hurt = 0.7; Sound.play(0.3, 300, 0.4); }
-  if (a.t >= 2.8) {                                // into the beak
+  if (a.t >= 3.4) {                                // into the beak
     krRelease(); P.safe = 0;
     damagePlayer(18, krW([0, 0, 0])); P.vel = V3.add(P.vel, V3.scl(KR.f, 12)); CT.shake = 1.2;
   }
@@ -257,7 +264,7 @@ function updateKraken(dt) {
         KR.p = V3.add(KR.p, V3.scl(s.dir, (rage ? 30 : 24) * dt));
         KR.p[1] = clamp(KR.p[1], floorY(KR.p[0], KR.p[2]) + 4, -4);
         for (let i = 0; i < 5; i++) bubble(krW([(Math.random() - 0.5) * 6, (Math.random() - 0.5) * 5, -9]), 0.02 + Math.random() * 0.07);
-        if (!s.hit && V3.len(V3.sub(krW([0, 0, 1]), P.pos)) < 3.6 && damagePlayer(20, KR.p)) { s.hit = true; P.vel = V3.add(P.vel, V3.scl(s.dir, 14)); CT.shake = 1.2; }
+        if (!s.hit && V3.len(V3.sub(krW([0, 0, 1]), P.pos)) < 3.6 && damagePlayer(20, KR.p, 'stun')) { s.hit = true; P.vel = V3.add(P.vel, V3.scl(s.dir, 14)); CT.shake = 1.2; }
         if (s.t >= 1.2) { KR.special = null; KR.specialIn = rage ? 4 : 7; KR.orbit = Math.atan2(KR.p[2] - P.pos[2], KR.p[0] - P.pos[0]); }
       }
     } else {                                       // ink: a black cloud, then it reappears on the other side
@@ -333,5 +340,5 @@ function updateKrakenHUD() {
   $('boss').style.display = 'block';
   $('bossName').textContent = 'THE KRAKEN';
   $('bossFill').style.width = KR.hp + '%';
-  $('bossTip').textContent = KR.grab ? 'IT HAS YOU: dash to break free' : KR.special ? KR_SPECIALS[KR.special.kind] : 'Shoot the eyes. Do not let an arm catch you';
+  $('bossTip').textContent = KR.grab ? 'IT HAS YOU: MASH the movement keys! ' + Math.min(GRAB_NEEDED, Math.round(KR.grab.struggle || 0)) + ' / ' + GRAB_NEEDED : KR.special ? KR_SPECIALS[KR.special.kind] : 'Shoot the eyes. Do not let an arm catch you';
 }

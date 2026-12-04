@@ -4,11 +4,11 @@
 const SETTINGS_KEY = OHNO ? 'hajvacay.ohno.settings.v1' : 'hajvacay.settings.v1', SAVE_KEY = OHNO ? 'hajvacay.ohno.save.v1' : 'hajvacay.save.v1';
 const DEFAULT_BINDS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', up: 'Space', down: 'KeyC', sprint: 'ShiftLeft',
-  torch: 'KeyF', sonar: 'KeyQ', dash: 'KeyV', fire: 'KeyR', boat: 'KeyE', sail: 'KeyX', view: 'KeyV', monsters: 'Tab', resolution: 'KeyG',
+  torch: 'KeyF', sonar: 'KeyQ', dash: 'KeyV', fire: 'KeyR', boat: 'KeyE', sail: 'KeyX', view: 'KeyV', monsters: 'Tab', resolution: 'KeyG', harpoon: 'KeyH',
 };
 const BIND_LABELS = {
   forward: 'Swim / throttle forward', back: 'Swim / throttle back', left: 'Swim / steer left', right: 'Swim / steer right', up: 'Rise', down: 'Sink', sprint: 'Run (swimming: fin harder)',
-  torch: 'Torch', sonar: 'Sonar ping', dash: 'Dash', fire: 'Speargun (also left click)', boat: 'Board / leave boat', sail: 'Sail', view: 'Boat camera', monsters: 'Monster list (hold)', resolution: 'Resolution',
+  torch: 'Torch', sonar: 'Sonar ping', dash: 'Dash', fire: 'Speargun (also left click)', boat: 'Board / leave boat', sail: 'Sail', view: 'Boat camera', monsters: 'Monster list (hold)', resolution: 'Resolution', harpoon: 'Heavy harpoon (slow reload)',
 };
 const WEATHERS = ['Auto', 'Storm', 'Hurricane', 'Clear'];     // SETTINGS.weather indexes this; Auto means no override
 

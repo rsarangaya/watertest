@@ -46,7 +46,7 @@ const victories = () => [CT.defeated, KR.defeated, SC.state === 'dead', ASP.stat
 
 function legendReset(L) { L.state = 'waiting'; L.hp = L.max; L.shots.length = 0; L.bolt = null; L.rearm = L.omen === undefined ? 8 : 45; if (L.omen !== undefined) L.omen = 0; }
 function legendHurt(L, dmg, at) {
-  L.hp = Math.max(0, L.hp - (SETTINGS.oneShot ? 1e4 : dmg)); L.flash = 0.15;
+  L.hp = Math.max(0, L.hp - (SETTINGS.oneShot ? 1e4 : dmg * (heavyNow ? 4 : 1))); L.flash = 0.15;
   spark(at, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.6, 0.3, 0.8], dmg >= 2 ? 22 : 7); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
   if (L.hp > 0) return;
   L.state = 'dying'; L.t = 0; L.shots.length = 0; roar(45, 4.5, 0.32);
@@ -77,12 +77,12 @@ function updateLegends(dt) {
   }
 }
 // slow glowing projectiles (venom, shrieks) that can be dodged or swum around
-function shoot(L, from, to, speed, dmg, col) { L.shots.push({ p: [...from], v: V3.scl(V3.norm(V3.sub(to, from)), speed), life: 4.5, dmg, col }); }
+function shoot(L, from, to, speed, dmg, col) { L.shots.push({ p: [...from], v: V3.scl(V3.norm(V3.sub(to, from)), speed), life: 4.5, dmg, col, status: L.status }); }
 function updateShots(L, dt) {
   for (let i = L.shots.length - 1; i >= 0; i--) {
     const q = L.shots[i];
     q.life -= dt; q.p = V3.add(q.p, V3.scl(q.v, dt));
-    if (near3(q.p, P.pos, 1.3) && damagePlayer(q.dmg, q.p)) q.life = 0;
+    if (near3(q.p, P.pos, 1.3) && damagePlayer(q.dmg, q.p, q.status)) q.life = 0;
     if (q.life <= 0) L.shots.splice(i, 1);
   }
 }
@@ -148,7 +148,7 @@ const serpentDie = (L) => (dt) => {
 const siren = (i) => { const a = i * 2.094 + 0.5; return [SIRENS.x + Math.cos(a) * 7, 3.4, SIRENS.z + Math.sin(a) * 7]; };
 const SIR = legend({
   name: 'the Sirens', title: 'THE SIRENS', line: 'Their song drags you in. Shoot all three, from the deck or the water.', win: 'The song stops',
-  home: SIRENS, range: 85, max: 21, mark: ['song', 3], heads: [7, 7, 7], note: 0, shriek: 0,
+  status: 'confuse', home: SIRENS, range: 85, max: 21, mark: ['song', 3], heads: [7, 7, 7], note: 0, shriek: 0,
   trigger: () => flatDist(P.pos, SIRENS.x, SIRENS.z) < 44 && P.pos[1] > -20,
   start() { this.heads = [7, 7, 7]; this.note = 0; this.shriek = 4; },
   update(dt) {
@@ -219,7 +219,7 @@ const LEV = legend({
       if (this.mode === 'gape' && this.mt > 1.5) { this.mode = 'breath'; this.mt = 0; Sound.play(0.6, 1200, 2.4); }
       else if (this.mode === 'breath') {
         const m = this.mouth(), d = V3.sub(P.pos, m), l = V3.len(d) || 1;
-        if (l < 30 && V3.dot(d, this.aim) / l > 0.975) damagePlayer(10, m);
+        if (l < 30 && V3.dot(d, this.aim) / l > 0.975) damagePlayer(10, m, 'burn');
         for (let i = 0; i < 4; i++) bubble(V3.add(m, V3.scl(this.aim, Math.random() * 26)), 0.05 + Math.random() * 0.1, V3.scl(this.aim, 6));
         if (this.mt > 2.4) { this.mode = 'circle'; this.mt = 0; this.wait = rage ? 2.5 : 4; this.orbit = Math.atan2(this.p[2] - P.pos[2], this.p[0] - P.pos[0]); }
       }
@@ -238,7 +238,8 @@ const LEV = legend({
     if (open && near3(p, V3.add(this.p, V3.scl(this.dir, 2.2)), 3.4)) { legendHurt(this, 4, p); return true; }
     let touched = near3(p, this.p, 3);
     for (let i = 2; i < this.segs && !touched; i++) touched = near3(p, serpentSeg(this, i), 1.8);
-    if (touched) { spark(p, [0.5, 0.5, 0.55], 5); Sound.tone(700, 0.06, 0.06); }
+    if (touched && heavyNow) { legendHurt(this, 0.75, p); Sound.tone(300, 0.2, 0.25); }                 // a harpoon cracks the armour
+    else if (touched) { spark(p, [0.5, 0.5, 0.55], 5); Sound.tone(700, 0.06, 0.06); }
     return touched;
   },
   tip() { return this.mode === 'breath' ? 'Boiling breath: get out of its path, then shoot the jaws' : this.mode === 'gape' ? 'Its jaws open: shoot now' : this.mode === 'lunge' ? 'It lunges: dash aside' : 'Armoured. Wait for the jaws to open'; },
@@ -285,7 +286,7 @@ const JOR = legend({
       move(this.mark0, 9);
       if (!this.struck && this.mt > 0.3) {
         this.struck = true; CT.shake = 1; roar(40, 1.2, 0.3);
-        if (V3.len(V3.sub(P.pos, this.mark0)) < 5.5) damagePlayer(20, this.mark0);
+        if (V3.len(V3.sub(P.pos, this.mark0)) < 5.5) damagePlayer(20, this.mark0, 'slow');
         if (this.mark0[1] > -2) { splash(this.mark0, 150); ripple(this.mark0[0], this.mark0[2], 2, -0.15); if (P.aboard) wreckBoat(); }
         for (let i = 0; i < 60; i++) bubble(V3.add(this.mark0, [(Math.random() - 0.5) * 8, -Math.random() * 3, (Math.random() - 0.5) * 8]), 0.05 + Math.random() * 0.1);
       }
@@ -367,7 +368,7 @@ const CET = legend({
       else {
         this.p = V3.add(this.p, V3.scl(this.dir, (rage ? 30 : 23) * dt));
         for (let i = 0; i < 4; i++) bubble(V3.add(this.p, [(Math.random() - 0.5) * 7, Math.random() * 3, (Math.random() - 0.5) * 7]), 0.05 + Math.random() * 0.1);
-        if (!this.struck && near3(this.head(), P.pos, 5) && damagePlayer(24, this.p)) { this.struck = true; P.vel = V3.add(P.vel, V3.scl(this.dir, 14)); if (P.aboard) wreckBoat(); }
+        if (!this.struck && near3(this.head(), P.pos, 5) && damagePlayer(24, this.p, 'stun')) { this.struck = true; P.vel = V3.add(P.vel, V3.scl(this.dir, 14)); if (P.aboard) wreckBoat(); }
         if (!B.wrecked && Math.hypot(this.head()[0] - B.x, this.head()[2] - B.z) < 5 && this.p[1] > -7) wreckBoat();
         if (this.mt > 2.8) circle();
       }
@@ -376,7 +377,7 @@ const CET = legend({
       if (this.mt > 1.2) {
         const before = this.r; this.r += (rage ? 20 : 15) * dt;
         const d = V3.len(to);
-        if (!this.struck && d >= before - 0.8 && d < this.r + 0.8) { this.struck = true; if (damagePlayer(15, this.p)) P.vel = V3.add(P.vel, V3.scl(V3.norm(to), 10)); }
+        if (!this.struck && d >= before - 0.8 && d < this.r + 0.8) { this.struck = true; if (damagePlayer(15, this.p, 'slow')) P.vel = V3.add(P.vel, V3.scl(V3.norm(to), 10)); }
         if (this.r > 45) circle();
       }
     } else {                                       // gulp
@@ -422,6 +423,7 @@ const CET = legend({
 });
 
 // ---------------------------------------------------------------- Tiamat: mother of monsters, rises when her children fall
+const TIA_STATUS = ['burn', 'slow', 'stun', 'confuse', 'blind'];       // her five heads: fire, frost, storm, madness, the dark
 const TIA_HOME = { x: 320 * MAPK, z: 0 };               // deep water past the drop-off
 const TIA = legend({
   name: 'Tiamat', title: 'TIAMAT', line: 'You have slain her children. Take her five heads, then her heart.', win: 'Tiamat falls. The sea is yours',
@@ -462,7 +464,7 @@ const TIA = legend({
       n.pts.length = 0;
       for (let i = 0; i <= 16; i++) n.pts.push(bez(root, c1, c2, tip, i / 16));
       n.tip = n.pts[16];
-      if (n.mode === 'strike' && !n.struck && n.hp > 0 && near3(n.tip, prey, 2.8) && damagePlayer(15, n.tip)) n.struck = true;
+      if (n.mode === 'strike' && !n.struck && n.hp > 0 && near3(n.tip, prey, 2.8) && damagePlayer(15, n.tip, TIA_STATUS[n.k + 2])) n.struck = true;
     }
     if (this.rise < 1) return;
     if ((this.attack -= dt) <= 0) {
@@ -478,7 +480,7 @@ const TIA = legend({
     if (this.r > 0) {
       const before = this.r; this.r += 13 * dt;
       const h = V3.add(b, [0, 7, 0]), d = V3.len(V3.sub(P.pos, h));
-      if (!this.struck && d >= before - 0.8 && d < this.r + 0.8) { this.struck = true; damagePlayer(14, h); }
+      if (!this.struck && d >= before - 0.8 && d < this.r + 0.8) { this.struck = true; damagePlayer(14, h, 'burn'); }
       if (this.r > 50) { this.r = 0; this.ringT = rage ? 4 : 8; }
     }
     // lightning

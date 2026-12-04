@@ -33,7 +33,7 @@ function renderSettings() {
   }
   $m('binds').innerHTML = '';
   for (const a of Object.keys(DEFAULT_BINDS)) {
-    const row = document.createElement('div'); row.className = 'row' + (a === 'fire' || a === 'monsters' ? ' rawr' : '');
+    const row = document.createElement('div'); row.className = 'row' + (a === 'fire' || a === 'monsters' || a === 'harpoon' ? ' rawr' : '');
     const btn = document.createElement('button');
     btn.textContent = listening === a ? 'Press a key…' : keyName(SETTINGS.binds[a]);
     if (listening === a) btn.className = 'listen';

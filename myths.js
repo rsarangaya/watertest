@@ -194,13 +194,13 @@ function updateAsp(dt) {
     } else if (s.kind === 'wave') {
       const before = s.r; s.r += (rage ? 19 : 14) * dt;
       const d = V3.len(to);
-      if (!s.hit && d >= before - 0.8 && d < s.r + 0.8) { s.hit = true; if (damagePlayer(15, ASP.p)) P.vel = V3.add(P.vel, V3.scl(V3.norm(to), 10)); }
+      if (!s.hit && d >= before - 0.8 && d < s.r + 0.8) { s.hit = true; if (damagePlayer(15, ASP.p, 'slow')) P.vel = V3.add(P.vel, V3.scl(V3.norm(to), 10)); }
       if (s.t >= 3.2) { ASP.special = null; ASP.wait = rage ? 2.5 : 4.5; }
     } else {
       ASP.p = V3.add(ASP.p, V3.scl(s.dir, (rage ? 24 : 18) * dt));
       ASP.p[1] = Math.max(ASP.p[1], floorY(ASP.p[0], ASP.p[2]) + 5);
       for (let i = 0; i < 4; i++) bubble(V3.add(ASP.p, [(Math.random() - 0.5) * 26, Math.random() * 4, (Math.random() - 0.5) * 26]), 0.04 + Math.random() * 0.08);
-      if (!s.hit && flatDist(P.pos, ASP.p[0], ASP.p[2]) < 16 && Math.abs(P.pos[1] - ASP.p[1]) < 6 && damagePlayer(22, ASP.p)) { s.hit = true; P.vel = V3.add(P.vel, V3.scl(s.dir, 16)); }
+      if (!s.hit && flatDist(P.pos, ASP.p[0], ASP.p[2]) < 16 && Math.abs(P.pos[1] - ASP.p[1]) < 6 && damagePlayer(22, ASP.p, 'stun')) { s.hit = true; P.vel = V3.add(P.vel, V3.scl(s.dir, 16)); }
       if (s.t >= 2) { ASP.special = null; ASP.wait = rage ? 3 : 5; ASP.orbit = Math.atan2(ASP.p[2] - P.pos[2], ASP.p[0] - P.pos[0]); }
     }
   }
@@ -212,7 +212,7 @@ function updateAsp(dt) {
 function aspHit(p) {
   if (ASP.state !== 'fight') return false;
   if (ASP.head > 0.6 && near3(p, aspHeadPos(), 3.4)) {
-    ASP.hp = Math.max(0, ASP.hp - (SETTINGS.oneShot ? 1000 : 2)); ASP.flash = 0.15;
+    ASP.hp = Math.max(0, ASP.hp - (SETTINGS.oneShot ? 1000 : heavyNow ? 8 : 2)); ASP.flash = 0.15;
     spark(p, [1.0, 0.8, 0.3], 20); Sound.tone(220, 0.2, 0.2);
     if (ASP.hp <= 0) {
       ASP.state = 'dying'; ASP.t = 0; ASP.special = null; roar(35, 5, 0.35);
@@ -320,7 +320,7 @@ function updateScylla(dt) {
     h.pts.length = 0;
     for (let i = 0; i <= SC_SEGS; i++) h.pts.push(bez(h.root, c1, c2, tip, i / SC_SEGS));
     h.tip = h.pts[SC_SEGS];
-    if (fighting && h.mode === 'strike' && !h.hit && h.hp > 0 && near3(h.tip, prey, P.aboard ? 2.8 : 2) && damagePlayer(P.aboard ? 11 : 13, h.tip)) h.hit = true;
+    if (fighting && h.mode === 'strike' && !h.hit && h.hp > 0 && near3(h.tip, prey, P.aboard ? 2.8 : 2) && damagePlayer(P.aboard ? 11 : 13, h.tip, 'slow')) h.hit = true;
   }
   if (!fighting) return;
   if ((SC.attack -= dt) <= 0) {
@@ -340,7 +340,7 @@ function scHit(p) {
   if (SC.state !== 'fight') return false;
   for (const h of SC.heads) {
     if (h.hp <= 0 || !h.tip || !near3(p, h.tip, 1.7)) continue;
-    h.hp--; h.flash = 0.2;
+    h.hp -= heavyNow ? 4 : 1; h.flash = 0.2;
     if (SETTINGS.oneShot) for (const x of SC.heads) x.hp = 0; spark(h.tip, [1.0, 0.5, 0.2], 20); Sound.tone(200, 0.2, 0.2);
     if (h.hp <= 0) {
       roar(150, 1, 0.2); spark(h.tip, [0.8, 0.2, 0.1], 50);
@@ -413,7 +413,7 @@ function updateBakunawa(dt) {
       if (BK.mt > 4.2) {                           // the coil snaps shut
         let close = 0;
         for (let i = 0; i < BK_SEGS; i += 2) if (near3(bkSeg(i), P.pos, 9)) close++;
-        if (close >= 3) damagePlayer(20, V3.add(P.pos, [1, 0, 0]));
+        if (close >= 3) damagePlayer(20, V3.add(P.pos, [1, 0, 0]), 'stun');
         BK.mode = 'circle'; BK.mt = 0; BK.wait = rage ? 3 : 5;
       }
     } else if ((BK.wait -= dt) <= 0) {
@@ -424,7 +424,7 @@ function updateBakunawa(dt) {
     if (BK.mt > 1.2) { BK.mode = 'lunge'; BK.mt = 0; BK.hit = false; BK.dir = V3.norm(toP); Sound.play(0.6, 700, 1); }
   } else {                                        // lunge: straight through
     want = BK.dir; speed = rage ? 34 : 27;
-    if (!BK.hit && near3(BK.p, P.pos, 3.2) && damagePlayer(20, BK.p)) { BK.hit = true; P.vel = V3.add(P.vel, V3.scl(BK.dir, 12)); }
+    if (!BK.hit && near3(BK.p, P.pos, 3.2) && damagePlayer(20, BK.p, 'stun')) { BK.hit = true; P.vel = V3.add(P.vel, V3.scl(BK.dir, 12)); }
     if (BK.mt > 1.3) { BK.mode = 'circle'; BK.mt = 0; BK.wait = rage ? 2.5 : 4.5; BK.orbit = Math.atan2(BK.p[2] - P.pos[2], BK.p[0] - P.pos[0]); }
   }
   BK.dir = V3.norm(V3.add(BK.dir, V3.scl(V3.sub(V3.norm(want), BK.dir), 1 - Math.exp(-turn * dt))));
@@ -443,7 +443,7 @@ function updateBakunawa(dt) {
     q.t += dt;
     if (q.t > 1.3 && !q.hit) {
       q.hit = true; flashNow = 1; CT.shake = 0.9; Sound.play(0.7, 3000, 0.5); roar(40, 1.2, 0.3);
-      if (Math.hypot(P.pos[0] - q.x, P.pos[2] - q.z) < 3.2) damagePlayer(18, [q.x, P.pos[1] + 2, q.z]);
+      if (Math.hypot(P.pos[0] - q.x, P.pos[2] - q.z) < 3.2) damagePlayer(18, [q.x, P.pos[1] + 2, q.z], 'stun');
     }
     if (q.t > 1.7) { BK.bolt = null; BK.boltWait = (rage ? 1.6 : 3.5) + Math.random() * 1.5; }
   }
@@ -455,6 +455,7 @@ function bkHit(p) {
   else for (let i = 2; i < BK_SEGS; i++) if (near3(p, bkSeg(i), 1.3)) { dmg = i % 7 === 3 ? 2 : 0.5; break; }
   if (!dmg) return false;
   if (SETTINGS.oneShot) dmg = 1000;
+  if (heavyNow) dmg *= 4;
   BK.hp = Math.max(0, BK.hp - dmg); BK.flash = 0.15;
   spark(p, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.3, 0.4, 0.9], dmg >= 2 ? 22 : 6); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
   if (BK.hp <= 0) {
@@ -767,6 +768,7 @@ function updateMyths(dt) {
   updateTsunami(dt);
   updateBuildings(dt);
   updateTraffic(dt);
+  updateTwists(dt);
   updateLegends(dt);
   // got away with the boat sunk: the crew sends another
   noBoat = B.wrecked && !anyBoss() && P.blackout <= 0 ? noBoat + dt : 0;

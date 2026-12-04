@@ -53,9 +53,10 @@ function updateBoat(dt) {
   if (helm && bindHit('sail')) { B.sail = !B.sail; Sound.play(0.2, 2200, 0.5); }
   if (helm && bindHit('view')) B.firstPerson = !B.firstPerson;
 
-  const gas = helm ? kb('forward', 'ArrowUp') - kb('back', 'ArrowDown') * 0.45 : 0;
+  const flip = P.st && P.st.confuse > 0 ? -1 : 1;                           // dizzy helmsman
+  const gas = helm ? (kb('forward', 'ArrowUp') - kb('back', 'ArrowDown') * 0.45) * flip : 0;
   B.throttle += (gas - B.throttle) * (1 - Math.exp(-3 * dt));
-  const rudder = helm ? kb('right', 'ArrowRight') - kb('left', 'ArrowLeft') : 0;
+  const rudder = helm ? (kb('right', 'ArrowRight') - kb('left', 'ArrowLeft')) * flip : 0;
 
   // wind wanders slowly
   B.windFrom = -2.2 + Math.sin(simTime * 0.021) * 0.5;
