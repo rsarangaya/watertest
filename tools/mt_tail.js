@@ -34,5 +34,5 @@ function frame(dt, time) {
 function camera(dt, time) { updateCamera(Math.min(dt, .1), time, 1.78); return VIEW; }
 // something of the beasts' hit me: ManeuverTest's own rules (parry, brace, dodge frames, armour) decide how much of it lands
 function hurt(amount, fx, fz) { P.hp = 100; const landed = hurtPlayer(amount, fx, fz, 16); const loss = Math.max(0, 100 - P.hp); P.hp = 100; return landed ? loss : 0; }
-return { init, advance, frame, camera, hurt, P, E, cam, ROSTER, COOLDOWNS, raid, get popup() { return popup; }, keys, pressed, released, get who() { return who; }, get view() { return VIEW; }, STEP, perkOf: perk, get gameType() { return gameType; } };
+return { init, advance, frame, camera, hurt, P, E, cam, ROSTER, COOLDOWNS, raid, get popup() { return popup; }, get waves() { return waves; }, get thrown() { return thrown; }, get blasts() { return blasts; }, keys, pressed, released, get who() { return who; }, get view() { return VIEW; }, STEP, perkOf: perk, get gameType() { return gameType; } };
 })();
