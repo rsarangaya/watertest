@@ -275,3 +275,99 @@ LAND_BOSSES.gashadokuro.meshes = (m) => {
   m.gLeg = leg;
   DETAIL = D;
 };
+
+// ---------------------------------------------------------------- lairs: where each beast sleeps (static scenery, built facing +z toward the middle of the map)
+function lmLathe(mesh, pts, radii, colorT, sides = 30, n = 40) { mesh.tube(lmSpline(pts, n), lmRadii(radii, n), sides, colorT); }
+const lmConeR = (prof, h) => { for (let i = 0; i < prof.length - 1; i++) if (h <= prof[i + 1][0]) return lerp(prof[i][1], prof[i + 1][1], (h - prof[i][0]) / (prof[i + 1][0] - prof[i][0])); return prof[prof.length - 1][1]; };
+const lmSolidsStack = (h, y, halves, tops) => halves.map((hf, i) => [h.x - hf, h.z - hf, h.x + hf, h.z + hf, y - 1, y + tops[i]]);
+
+LAND_BOSSES.surtr.lair = (m) => {                          // a volcano with a lava lake in its crater; he is inside
+  const D = DETAIL; DETAIL = 1;
+  const rnd = mulberry(901), mount = new Mesh(), glow = new Mesh(), ruin = new Mesh();
+  const prof = [[-6, 178], [18, 152], [45, 108], [70, 70], [92, 42], [102, 46]];
+  lmLathe(mount, prof.map(([y]) => [0, y, 0]), prof.map(([, r]) => r), (t) => lmMix([0.36, 0.3, 0.25], [0.18, 0.14, 0.12], t), 34);
+  for (let i = 0; i < 90; i++) { const hh = rnd() * 92, a = rnd() * 6.28, r = lmConeR(prof, hh) * (0.96 + rnd() * 0.06), s = 4 + rnd() * 6; lmBlob(mount, [Math.cos(a) * r, hh, Math.sin(a) * r], [s, s * 0.7, s], lmMix([0.3, 0.24, 0.2], [0.16, 0.12, 0.11], hh / 92), i, 0.3, 2, 12, 9); }
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, s = 7 + rnd() * 9; lmBlob(mount, [Math.cos(a) * 47, 100 + rnd() * 6, Math.sin(a) * 47], [s, s * 1.2, s], [0.07, 0.05, 0.05], 200 + i, 0.3, 2, 12, 9); }
+  lmBlob(glow, [0, 98, 0], [40, 3, 40], [1, 0.2, 0.02], 7, 0.04, 2, 24, 8);                              // the lava lake
+  for (let s = 0; s < 10; s++) { const a = s / 10 * 6.28 + rnd() * 0.4, pts = [96, 74, 50, 26, 3].map((hh, i) => [Math.cos(a + i * 0.12) * (lmConeR(prof, hh) + 1.5), hh, Math.sin(a + i * 0.12) * (lmConeR(prof, hh) + 1.5)]); lmLimb(glow, pts, [3.6, 3, 2.5, 2, 1.2], [1, 0.2, 0.02], 6, 16); }
+  m.surtrLair = mount; m.surtrLairGlow = glow;
+  for (let i = 0; i < 34; i++) { const a = rnd() * 6.28, r = 30 + rnd() * 120, s = 6 + rnd() * 13; lmBlob(ruin, [Math.cos(a) * r, s * 0.4, Math.sin(a) * r], [s, s * 0.7, s], [0.09, 0.07, 0.07], 300 + i, 0.3, 2, 12, 9); }
+  m.surtrRuin = ruin;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.surtr, { lairMeshes: [['surtrLair', 0, MAT.ROCK], ['surtrLairGlow', 1.9, MAT.RELIC]], lairR: 190, lairH: 55, ruin: true,
+  lairSolids: (h, y) => lmSolidsStack(h, y, [147, 125, 92, 63, 40], [14, 34, 54, 74, 94]) });
+
+LAND_BOSSES.behemoth.lair = (m) => {                       // a grassy hill with two tusks sticking out of it
+  const D = DETAIL; DETAIL = 1;
+  const rnd = mulberry(902), mound = new Mesh(), ruin = new Mesh();
+  lmBlob(mound, [0, 8, 0], [128, 50, 128], (n) => lmMix([0.3, 0.26, 0.15], [0.2, 0.17, 0.1], smooth(0.2, -0.5, n[1])), 91, 0.12, 1.5, 40, 24);
+  lmBlob(mound, [0, 36, -6], [60, 26, 66], [0.28, 0.24, 0.14], 92, 0.2, 2, 28, 16);
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 30 + rnd() * 90, s = 6 + rnd() * 10; lmBlob(mound, [Math.cos(a) * r, 40 - r * 0.3 + rnd() * 6, Math.sin(a) * r], [s, s * 0.7, s], [0.34, 0.3, 0.26], 400 + i, 0.3, 2, 12, 9); }
+  for (const s of [-1, 1]) { lmLimb(mound, [[s * 16, 30, 62], [s * 22, 52, 82], [s * 20, 72, 98]], [6.5, 4.4, 0.4], [0.9, 0.86, 0.72], 12, 20); lmLimb(mound, [[s * 34, 54, 20], [s * 52, 84, 8], [s * 46, 108, 22]], [7, 5, 0.4], [0.88, 0.84, 0.7], 12, 20); }   // tusk tips and horn tips
+  m.behemothLair = mound;
+  for (let i = 0; i < 40; i++) { const a = rnd() * 6.28, r = 20 + rnd() * 140, s = 5 + rnd() * 12; lmBlob(ruin, [Math.cos(a) * r, s * 0.3, Math.sin(a) * r], [s, s * 0.6, s], [0.27, 0.22, 0.14], 500 + i, 0.3, 2, 12, 9); }
+  m.behemothRuin = ruin;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.behemoth, { lairMeshes: [['behemothLair', 0, MAT.ROCK]], lairR: 150, lairH: 40, ruin: true, lairSolids: (h, y) => lmSolidsStack(h, y, [118, 70], [20, 40]) });
+
+LAND_BOSSES.fenrir.lair = (m) => {                         // a mountain-sized block of blue ice, spiked with shards, with the wolf frozen inside
+  const D = DETAIL; DETAIL = 1;
+  const rnd = mulberry(903), ice = new Mesh(), ruin = new Mesh(), c0 = [0.62, 0.8, 0.95], c1 = [0.82, 0.92, 1.0];
+  lmBlob(ice, [0, 24, 0], [66, 50, 66], (n) => lmMix(c0, c1, smooth(-0.4, 0.8, n[1])), 93, 0.14, 1.8, 36, 22);
+  for (let i = 0; i < 34; i++) { const a = rnd() * 6.28, r = 40 + rnd() * 34, len = 22 + rnd() * 34; lmSpike(ice, [Math.cos(a) * r, 2, Math.sin(a) * r], [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], len, 4 + rnd() * 3.5, lmMix(c0, c1, rnd()), 6); }
+  for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, r = rnd() * 30; lmSpike(ice, [Math.cos(a) * r, 60 + rnd() * 8, Math.sin(a) * r], [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3], 18 + rnd() * 24, 4 + rnd() * 3, c1, 6); }
+  m.fenrirLair = ice;
+  for (let i = 0; i < 22; i++) { const a = rnd() * 6.28, r = 15 + rnd() * 80; lmSpike(ruin, [Math.cos(a) * r, 0, Math.sin(a) * r], [rnd() - 0.5, 0.35 + rnd() * 0.3, rnd() - 0.5], 8 + rnd() * 18, 3 + rnd() * 3, lmMix(c0, c1, rnd()), 5); }
+  m.fenrirRuin = ruin;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.fenrir, { lairMeshes: [['fenrirLair', 0.12, MAT.PAINT]], lairR: 90, lairH: 40, ruin: true, lairSolids: (h, y) => lmSolidsStack(h, y, [58, 34], [26, 46]) });
+
+LAND_BOSSES.cerberus.lair = (m) => {                       // a hell gate: two obsidian towers, a spiked arch, and a portal of fire
+  const D = DETAIL; DETAIL = 1;
+  const rnd = mulberry(904), gate = new Mesh(), rock = [0.08, 0.06, 0.06], portal = new Mesh();
+  for (const s of [-1, 1]) {
+    lmLimb(gate, [[s * 46, -4, 0], [s * 46, 40, 0], [s * 44, 78, 0], [s * 46, 104, 0]], [11, 9, 8.2, 9.4], rock, 14, 22);
+    for (let k = 0; k < 9; k++) lmSpike(gate, [s * 46 + Math.cos(k * 0.7) * 8, 14 + k * 10, Math.sin(k * 0.7) * 8], [Math.cos(k * 0.7), 0.2, Math.sin(k * 0.7)], 10 + (k % 3) * 3, 2, rock, 5);
+  }
+  lmLimb(gate, [[-46, 104, 0], [-35, 122, 0], [0, 132, 0], [35, 122, 0], [46, 104, 0]], [8, 7, 7, 7, 8], rock, 12, 26);
+  for (let k = 0; k < 9; k++) lmSpike(gate, [(k - 4) * 9, 128 - Math.abs(k - 4) * 2.2, 0], [0, 1, 0], 12 + (k === 4 ? 14 : 0), 2.6, rock, 5);
+  lmBlob(gate, [0, 138, 0], [7, 6, 6], [0.7, 0.66, 0.55], 5, 0.06, 2, 14, 10);                               // a skull over the keystone
+  for (let i = 0; i < 14; i++) { const a = rnd() * 6.28, r = 20 + rnd() * 90, s = 4 + rnd() * 8; lmBlob(gate, [Math.cos(a) * r, s * 0.3, 20 + Math.sin(a) * r], [s, s * 0.7, s], rock, 600 + i, 0.3, 2, 10, 8); }
+  m.cerberusLair = gate;
+  lmBlob(portal, [0, 0, 0], [44, 54, 1.8], [0.8, 0.1, 0.01], 9, 0.03, 2, 30, 20);
+  const ring = []; for (let i = 0; i <= 32; i++) { const a = i / 32 * 6.2832; ring.push([Math.cos(a) * 47, Math.sin(a) * 57, 0]); } portal.tube(ring, ring.map(() => 2.6), 6, [1, 0.3, 0.05]);
+  m.cerberusPortal = portal;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.cerberus, { lairMeshes: [['cerberusLair', 0, MAT.ROCK]], lairR: 130, lairH: 60,
+  lairSolids: (h, y, yaw) => [-1, 1].map((s) => { const px = h.x + Math.cos(yaw) * 46 * s, pz = h.z - Math.sin(yaw) * 46 * s; return [px - 9, pz - 9, px + 9, pz + 9, y - 1, y + 104]; }) });
+
+LAND_BOSSES.balor.lair = (m) => {                          // a stone altar in a ring of stones; he lies chained on it
+  const D = DETAIL; DETAIL = 1;
+  const slab = new Mesh(), chains = new Mesh(), stone = [0.42, 0.42, 0.4];
+  slab.box([0, 2.5, -30], [18, 0, 0], [0, 2.5, 0], [0, 0, 40], stone); slab.box([0, 0.5, -30], [22, 0, 0], [0, 1, 0], [0, 0, 44], [0.3, 0.3, 0.28]);
+  for (let k = 0; k < 8; k++) slab.box([(k % 2 ? 1 : -1) * 20, 8, -6 - k * 8], [1.2, 0, 0], [0, 5, 0], [0, 0, 1.2], [0.5, 0.2, 0.7]);        // glowing runes down the sides
+  m.balorLair = slab;
+  for (const z of [-10, -26, -42]) { lmLimb(chains, [[-17, 0, z], [-13, 14, z], [0, 20, z], [13, 14, z], [17, 0, z]], [1.4, 1.4, 1.4, 1.4, 1.4], [1, 1, 1], 6, 22); for (let l = 0; l < 10; l++) lmBlob(chains, [-16 + l * 3.2, 14 + Math.sin(l * 0.6) * 4, z], [1.6, 1.2, 0.5], [1, 1, 1], l, 0.05, 2, 8, 6); }
+  m.balorChains = chains;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.balor, { lairMeshes: [['balorLair', 0.3, MAT.ROCK]], lairR: 60, lairH: 10,
+  lairSolids: (h, y, yaw) => [[h.x - Math.sin(yaw) * 30 - 30, h.z - Math.cos(yaw) * 30 - 30, h.x - Math.sin(yaw) * 30 + 30, h.z - Math.cos(yaw) * 30 + 30, y - 1, y + 5]] });
+
+LAND_BOSSES.gashadokuro.lair = (m) => {                    // a mass grave: a pit of bones, with the dead heaped round it
+  const D = DETAIL; DETAIL = 1;
+  const rnd = mulberry(905), pit = new Mesh(), ruin = new Mesh(), bone = [0.72, 0.68, 0.55], boneD = [0.5, 0.46, 0.36];
+  lmBlob(pit, [0, 2, 0], [78, 7, 78], [0.16, 0.13, 0.1], 94, 0.2, 2, 28, 12);
+  for (let i = 0; i < 70; i++) { const a = rnd() * 6.28, r = rnd() * 64, len = 8 + rnd() * 26; lmSpike(pit, [Math.cos(a) * r, 4, Math.sin(a) * r], [rnd() - 0.5, 1, rnd() - 0.5], len, 1.4 + rnd() * 1.6, rnd() < 0.5 ? bone : boneD, 5); }
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = rnd() * 60; lmBlob(pit, [Math.cos(a) * r, 5 + rnd() * 6, Math.sin(a) * r], [3.6, 3.2, 4], bone, 700 + i, 0.1, 2, 12, 9); lmBlob(pit, [Math.cos(a) * r, 5 + rnd() * 6, Math.sin(a) * r + 3.4], [1.6, 1.2, 1], [0.05, 0.04, 0.04], 800 + i, 0.05, 2, 8, 6); }
+  for (let i = 0; i < 18; i++) { const a = rnd() * 6.28, r = 10 + rnd() * 60, y0 = 3 + rnd() * 4; lmLimb(pit, [[Math.cos(a) * r, y0, Math.sin(a) * r], [Math.cos(a) * r + 4, y0 + 9, Math.sin(a) * r], [Math.cos(a) * r + 9, y0 + 3, Math.sin(a) * r + 2]], [0.9, 0.8, 0.5], bone, 6, 10); }
+  m.gashadokuroLair = pit;
+  for (let i = 0; i < 24; i++) { const a = rnd() * 6.28, r = 10 + rnd() * 90; lmSpike(ruin, [Math.cos(a) * r, 1, Math.sin(a) * r], [rnd() - 0.5, 0.4, rnd() - 0.5], 6 + rnd() * 12, 1.2 + rnd(), bone, 5); }
+  m.gashadokuroRuin = ruin;
+  DETAIL = D;
+};
+Object.assign(LAND_BOSSES.gashadokuro, { lairMeshes: [['gashadokuroLair', 0, MAT.ROCK]], lairR: 100, lairH: 20, ruin: true });

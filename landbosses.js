@@ -41,7 +41,14 @@ const LB = {
     const cr = Math.cos(L.roll || 0), sr = Math.sin(L.roll || 0), x3 = lx * cr - y2 * sr, y3 = lx * sr + y2 * cr, s = Math.sin(L.yaw), c = Math.cos(L.yaw);
     return [L.x + c * x3 + s * z2, L.y + y3, L.z - s * x3 + c * z2];
   },
-  groundTo(L, dt) { L.y += (Math.max(floorY(L.x, L.z), -3) - L.y) * (1 - Math.exp(-3 * dt)); },
+  groundTo(L, dt) { L.y += (Math.max(floorY(L.x, L.z), -3) + (L.sink || 0) - L.y) * (1 - Math.exp(-3 * dt)); },
+  burst(x, y, z, col, n, spread = 40) { for (let i = 0; i < n; i++) spark([x + (Math.random() - 0.5) * spread, y + Math.random() * spread * 0.5, z + (Math.random() - 0.5) * spread], col, 4); },
+  hideLair(L) {                                    // the lair comes apart: its meshes vanish, a heap of rubble stays
+    if (L.lairGone) return; L.lairGone = true;
+    for (const bx of (W3D.lairBoxes && W3D.lairBoxes[L.id]) || []) { bx[0] = bx[1] = 1e9; bx[2] = bx[3] = 1e9 + 1; }
+    for (const d of (W3D.lairs && W3D.lairs[L.id]) || []) if (cityHide) cityHide({ inst: d });
+    roar(35, 3, 0.5); CT.shake = 2; LB.burst(L.home.x, floorY(L.home.x, L.home.z) + 5, L.home.z, [0.6, 0.55, 0.5], 60, 90);
+  },
   turn(L, want, rate, dt) { const da = Math.atan2(Math.sin(want - L.yaw), Math.cos(want - L.yaw)); L.yaw += Math.max(-rate * dt, Math.min(rate * dt, da)); },
   move(L, speed, dt, dir = L.yaw) { L.x += Math.sin(dir) * speed * dt; L.z += Math.cos(dir) * speed * dt; },
   ring(L, x, z, v, max, dmg, status, col = [0.9, 0.85, 0.7]) { L.rings.push({ x, z, r: 0, v, max, dmg, status, hit: false, col }); },
@@ -88,16 +95,57 @@ const LB = {
   nearestBoulder(x, z, minD) { let best = null, bd2 = 1e9; for (const bd of (W3D.boulders || [])) { const d = Math.hypot(bd.x - x, bd.z - z); if (bd.alive && d > minD && d < bd2) { bd2 = d; best = bd; } } return best; },
 };
 
+LB.ambient = function (L, dt) {                      // each beast leaks its own menace: frost, embers, fire, wisps, dust
+  const r = Math.random, p = (a, b, c, col, n = 1) => spark([a, b, c], col, n);
+  if (L.id === 'fenrir') { if (r() < dt * 9) { const m = L.hpt(0, -1, 12); p(m[0], m[1], m[2], [0.85, 0.93, 1.0]); } }
+  else if (L.id === 'cerberus') { if (r() < dt * 12) { const b = L.at((r() - 0.5) * 14, 26, (r() - 0.5) * 20); p(b[0], b[1], b[2], [1.0, 0.4, 0.08]); } }
+  else if (L.id === 'surtr') { if (r() < dt * 22) { const b = L.at((r() - 0.5) * 24, 20 + r() * 40, (r() - 0.3) * 14); p(b[0], b[1], b[2], [1.0, 0.45, 0.1]); } }
+  else if (L.id === 'balor') { if (r() < dt * 8) { const e = L.eyePos(); p(e[0] + (r() - 0.5) * 6, e[1] + r() * 5, e[2] + (r() - 0.5) * 6, [0.7, 0.3, 1.0]); } }
+  else if (L.id === 'behemoth') { if (L.mode === 'charge' || L.mode === 'walk') for (const s of [-1, 1]) if (r() < dt * 7) { const f = L.at(s * 6.5, 0, 9); p(f[0], f[1] + 1, f[2], [0.7, 0.62, 0.45]); } }
+  else if (L.id === 'gashadokuro') { if (r() < dt * 10) { const e = L.at((r() - 0.5) * 8, 64, 21); p(e[0], e[1], e[2], [0.55, 0.9, 0.5]); } }
+};
+function lairDraw(L, inst, push) {                  // the parts of a lair that move or glow: the portal, the chains, the ruin it leaves
+  const h = L.home, y = floorY(h.x, h.z), yaw = Math.atan2(-h.x, -h.z), cfg = LAND_BOSSES[L.id];
+  if (L.lairGone && cfg.ruin) push(L.id + 'Ruin', inst([h.x, y, h.z], 1, yaw, 0, 0, 0, [1, 1, 1], 0, MAT.ROCK));
+  if (L.id === 'cerberus') {
+    const open = L.state === 'waiting' ? 0.25 : L.emerge > 0 ? Math.min(1, L.emergeT / 1.5) : Math.max(0, 1 - (L.t - 0) / 6);
+    if (open > 0.02) push('cerberusPortal', inst([h.x, y + 50, h.z], 0.6 + 0.4 * open + Math.sin(simTime * 3) * 0.02, yaw, 0, 0, 0, [1, 0.5 + 0.4 * open, 0.1], simTime, MAT.RELIC, 0.5 + 1.8 * open));
+  }
+  if (L.id === 'balor' && !L.chainsBroken) push('balorChains', inst([h.x, y + 5, h.z], 1, yaw, 0, 0, 0, [0.5, 0.5, 0.55], 0, MAT.ROCK, 0.1));
+  if (L.id === 'balor' && L.emerge > 0) for (let i = 0; i < 3; i++) { const a = L.home, b = [a.x + Math.sin(simTime * 3 + i * 2) * 120, 40, a.z + Math.cos(simTime * 3 + i * 2) * 120]; fxBolt(inst, push, [b[0], 60 + Math.random() * 20, b[2]], [a.x, y + 6, a.z], [0.7, 0.35, 1.0], i + Math.floor(simTime * 8), 2); }
+}
+
 // ---------------------------------------------------------------- base class for a land boss
 function landBoss(def) {
-  const drawFn = def.draw;                          // a beast is drawn whether it sleeps or fights; never on the sea map, never once dead
-  def.draw = function (inst, push) { if (!LANDMAP || this.state === 'dead') return; drawFn.call(this, inst, push); };
+  const drawFn = def.draw, startFn = def.start, updateFn = def.update, hitFn = def.hit;
+  def.draw = function (inst, push) { if (!LANDMAP || this.state === 'dead') return; drawFn.call(this, inst, push); lairDraw(this, inst, push); };   // a beast is drawn whether it sleeps or fights; never on the sea map, never once dead
+  def.start = function () {
+    startFn.call(this); const fight = this.state === 'fight', first = fight && this.emergeTime && !this.lairGone;
+    this.emerge = first ? this.emergeTime : 0; this.emergeT = 0; this.chainsBroken = !first && fight;
+    this.sink = first || !fight ? (this.lairGone ? 0 : this.restSink || 0) : 0; if (!this.sink && !first) this.sink = 0;
+    if (this.restPose && (first || (!fight && !this.lairGone))) this.restPose();
+    this.y = Math.max(floorY(this.x, this.z), -3) + this.sink;
+  };
+  def.update = function (dt) {
+    if (this.emerge > 0) { this.emergeStep(dt); LB.tick(this, dt); return; }
+    updateFn.call(this, dt); LB.ambient(this, dt);
+  };
+  def.hit = function (p) { return this.emerge > 0 ? near3(p, this.at(0, 30, 0), 50 * (this.k || 1)) : hitFn.call(this, p); };       // spears glance off while it is still rising
   return legend(Object.assign({
     land: true, home: LAND_HOMES[def.id], range: 340, mark: [def.name.toLowerCase(), 50], x: 0, y: 2.6, z: 330, yaw: Math.PI, tilt: 0, roll: 0, k: 1, phase: 0, mode: 'walk', mt: 0, wait: 5,
     rings: [], zones: [], stun: 0, headPitch: 0, crouch: 0,
-    trigger() { return OHNO && LANDMAP && flatDist(P.pos, this.home.x, this.home.z) < 130; },          // walk up to it and it wakes
+    trigger() { return OHNO && LANDMAP && flatDist(P.pos, this.home.x, this.home.z) < Math.max(130, ((LAND_BOSSES[def.id] || {}).lairR || 0) * 0.95); },          // walk up to it and it wakes
     reset() { Object.assign(this, { x: this.home.x, y: floorY(this.home.x, this.home.z), z: this.home.z, yaw: Math.atan2(-this.home.x, -this.home.z), tilt: 0, roll: 0, phase: 0, mode: 'walk', mt: 0, wait: 5, rings: [], zones: [], stun: 0, headPitch: 0, crouch: 0 }); },
+    sink: 0, emerge: 0, emergeT: 0, lairGone: false, chainsBroken: false,
     at(lx, ly, lz) { return LB.at(this, lx, ly, lz); },
+    emergeStep(dt) {                               // it bursts out of its lair: rising, shaking the ground, throwing dust; nothing can hurt it yet and it cannot hurt you
+      this.emergeT += dt; const u = Math.min(1, this.emergeT / this.emergeTime), g = Math.max(floorY(this.x, this.z), -3);
+      this.sink = lerp(this.restSink || 0, 0, smooth(0.08, 1, u)); this.y = g + this.sink;
+      CT.shake = Math.max(CT.shake, 0.4 + 0.6 * (1 - u));
+      if (Math.random() < dt * 22) spark([this.x + (Math.random() - 0.5) * 50, g + 2 + Math.random() * 10, this.z + (Math.random() - 0.5) * 50], [0.6, 0.55, 0.5], 3);
+      if (this.onEmerge) this.onEmerge(u, dt);
+      if (u >= 1) { this.emerge = 0; this.sink = 0; this.wait = 1.8; this.mt = 0; CT.shake = 1.6; roar(30, 3, 0.55); }
+    },
     toPlayer() { const dx = P.pos[0] - this.x, dz = P.pos[2] - this.z; return [dx, dz, Math.hypot(dx, dz)]; },
     flashTint() { return this.flash > 0 ? [3, 1.6, 1.2] : [1, 1, 1]; },
   }, def));
@@ -657,9 +705,38 @@ const GASHA = landBoss({
   dying(dt) { this.mode = 'bones'; this.k = Math.max(0.35, this.k - dt * 0.3); this.curses = []; this.rings = []; this.armHeld = 0.2; if (Math.random() < dt * 20) spark(this.at(0, 20, 0), [0.85, 0.82, 0.7], 6); },
 });
 
+// ---------------------------------------------------------------- how each beast comes out of its lair
+const fwdOf = (L) => [Math.sin(L.yaw), Math.cos(L.yaw)];
+Object.assign(SURTR, { restSink: -105, emergeTime: 9,
+  onEmerge(u, dt) {                                // the volcano shakes, lava floods the crater, the peak blows apart and he climbs out of it
+    if (u > 0.22) LB.hideLair(this);
+    if (u > 0.2 && Math.random() < dt * 30) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 60, this.home.z, [1.0, 0.45, 0.1], 3, 70);
+    this.headPitch = u > 0.85 ? 0.45 : 0;
+  } });
+Object.assign(BEHEMOTH, { restSink: -85, emergeTime: 7,
+  onEmerge(u, dt) { if (u > 0.3) LB.hideLair(this); this.headPitch = u > 0.8 ? 0.4 : -0.2; } });
+Object.assign(GASHA, { restSink: -95, emergeTime: 8,
+  onEmerge(u, dt) { if (u > 0.2) LB.hideLair(this); if (Math.random() < dt * 25) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 4, this.home.z, [0.85, 0.82, 0.7], 2, 80); } });
+Object.assign(FENRIR, { restSink: 0, emergeTime: 5,
+  restPose() { this.crouch = 0.9; },
+  onEmerge(u, dt) {                                // sealed in ice: it cracks, shatters, and the wolf comes out howling
+    this.crouch = u < 0.55 ? 0.9 : Math.max(0, 0.9 - (u - 0.55) * 4); this.headPitch = u > 0.7 ? 0.7 : 0;
+    if (u > 0.55 && !this.lairGone) { LB.hideLair(this); LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 10, this.home.z, [0.75, 0.9, 1.0], 70, 90); }
+    if (u >= 0.98) { this.crouch = 0; this.headPitch = 0; }
+  } });
+Object.assign(CERBERUS, { restSink: 0, emergeTime: 6,
+  restPose() { const f = fwdOf(this); this.x = this.home.x - f[0] * 74; this.z = this.home.z - f[1] * 74; },
+  onEmerge(u, dt) { const f = fwdOf(this), t = smooth(0.15, 1, u); this.x = this.home.x + f[0] * (-74 + 120 * t); this.z = this.home.z + f[1] * (-74 + 120 * t); this.phase += dt * 3; if (u > 0.2 && Math.random() < dt * 20) LB.burst(this.home.x, floorY(this.home.x, this.home.z) + 20, this.home.z, [1.0, 0.4, 0.08], 3, 50); } });
+Object.assign(BALOR, { restSink: 5, emergeTime: 6,
+  restPose() { this.tilt = -1.45; this.chainsBroken = false; },
+  onEmerge(u, dt) {                                // lying chained on the altar: the chains snap, the stones spit lightning, and it hauls itself upright
+    if (u > 0.12 && !this.chainsBroken) { this.chainsBroken = true; spark(this.at(0, 8, -20), [0.8, 0.8, 0.9], 50); roar(80, 2, 0.4); }
+    this.tilt = lerp(-1.45, 0, smooth(0.2, 1, u)); this.eye = u > 0.7 ? 1 : 0;
+  } });
+
 // ---------------------------------------------------------------- arena and meshes for the chosen creature
 for (const id in LAND_BOSSES) LAND_BOSSES[id].home = LAND_HOMES[id];
-function landBossMeshes(meshes) { for (const id in LAND_BOSSES) LAND_BOSSES[id].meshes(meshes); }
+function landBossMeshes(meshes) { for (const id in LAND_BOSSES) { LAND_BOSSES[id].meshes(meshes); if (LAND_BOSSES[id].lair) LAND_BOSSES[id].lair(meshes); } }
 // ground colour: each beast's region fades into its own colours, the middle of the map is plain grass and earth
 function landGround(x, z, gr) {
   const neutral = [lerp(0.78, 0.45, gr), lerp(0.68, 0.9, gr), lerp(0.42, 0.28, gr)];
@@ -670,7 +747,7 @@ function landGround(x, z, gr) {
 }
 function landRows() { return Object.keys(LAND_BOSSES).map((id) => { const L = LEGENDS.find((l) => l.land && l.id === id); return [L.name, 'its lair', L.home, L.state === 'dead' || L.state === 'dying', L.state === 'fight']; }); }
 function landArena(inst, statics, chunkKey) {
-  const Rl = mulberry(909), boxes = [], boulders = [];
+  const Rl = mulberry(909), boxes = [], boulders = [], bigChunks = {}, lairs = {}, lairBoxes = {};
   const add = (mesh, x, z, scale, half, hgt, tint, lift = 0) => {
     const y = floorY(x, z), data = inst([x, y + lift, z], scale, Rl() * 6.28, 0, 0, 0, tint, 0, MAT.ROCK), box = [x - half, z - half, x + half, z + half, y - 1, y + hgt];
     statics.push({ mesh, chunk: chunkKey(x, z), data }); boxes.push(box); boulders.push({ x, z, r: half * 1.2, box, data, alive: true });
@@ -684,7 +761,15 @@ function landArena(inst, statics, chunkKey) {
     for (let k = 0; k < (cfg.pillars || 0); k++) { const [x, z] = spot(h.x, h.z, 50, 300), hh = 22 + Rl() * 16; add('monolith', x, z, hh, hh * 0.13, hh * 0.95, [0.22, 0.14, 0.12]); }
     for (let k = 0; k < (cfg.graves || 0); k++) { const [x, z] = spot(h.x, h.z, 30, 320), hh = 3.5 + Rl() * 3.5; statics.push({ mesh: 'monolith', chunk: chunkKey(x, z), data: inst([x, floorY(x, z) - 0.2, z], hh, Rl() * 6.28, (Rl() - 0.5) * 0.3, 0, 0, [0.5, 0.5, 0.52], 0, MAT.ROCK) }); }
   }
-  return { boxes, boulders };
+  for (const id in LAND_BOSSES) {                                      // the lair itself: a volcano, a mound, a block of ice, a gate, an altar, a bone pit
+    const cfg = LAND_BOSSES[id], h = cfg.home, y = floorY(h.x, h.z), yaw = Math.atan2(-h.x, -h.z);
+    if (!cfg.lairMeshes) continue;
+    lairs[id] = []; lairBoxes[id] = [];
+    cfg.lairMeshes.forEach(([mesh, emi, mat]) => { const data = inst([h.x, y, h.z], 1, yaw, 0, 0, 0, [1, 1, 1], 0, mat === undefined ? MAT.ROCK : mat, emi || 0); statics.push({ mesh, chunk: 'big:lair_' + id, data }); lairs[id].push(data); });
+    bigChunks['big:lair_' + id] = { c: [h.x, y + (cfg.lairH || 50), h.z], half: (cfg.lairR || 150), r: (cfg.lairR || 150) * 1.5 };
+    for (const b of (cfg.lairSolids ? cfg.lairSolids(h, y, yaw) : [])) { boxes.push(b); lairBoxes[id].push(b); }
+  }
+  return { boxes, boulders, bigChunks, lairs, lairBoxes };
 }
 
 // the beasts are there from the start, asleep at their lairs

@@ -587,7 +587,7 @@ function buildWorld() {
   if (LANDMAP) {                                              // the land arena: ground, plus whatever the chosen creature's fight needs (boulders, standing stones, pillars)
     landBossMeshes(meshes);
     const arena = landArena(inst, statics, chunkKey);
-    return { meshes, statics, colliders, relics: [], inst, wreckPos: [0, 0, 0], boxes: arena.boxes, boulders: arena.boulders, bigChunks: {}, buildings: [] };
+    return { meshes, statics, colliders, relics: [], inst, wreckPos: [0, 0, 0], boxes: arena.boxes, boulders: arena.boulders, bigChunks: arena.bigChunks, lairs: arena.lairs, lairBoxes: arena.lairBoxes, buildings: [] };
   }
 
   const pick = (a) => a[Math.floor(R() * a.length)];
