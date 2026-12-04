@@ -53,7 +53,7 @@ const F = {
   model: { state: 'idle', move: '', t: 0, n: 0, hits: 0 },
 };
 const ffIn = { m0: false, m1: false, m0p: false, m1p: false };
-addEventListener('mousedown', (e) => { if (!FFON || !started || paused || !locked) return; if (e.button === 0) { ffIn.m0 = ffIn.m0p = true; } if (e.button === 2) { ffIn.m1 = ffIn.m1p = true; } });
+addEventListener('mousedown', (e) => { if (!FFON || !started || paused || !(locked || dragging)) return; if (e.button === 0) { ffIn.m0 = ffIn.m0p = true; } if (e.button === 2) { ffIn.m1 = ffIn.m1p = true; } });
 addEventListener('mouseup', (e) => { if (e.button === 0) ffIn.m0 = false; if (e.button === 2) ffIn.m1 = false; });
 addEventListener('blur', () => { ffIn.m0 = ffIn.m1 = false; });
 

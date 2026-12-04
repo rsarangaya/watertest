@@ -47,6 +47,7 @@ function pointOfSail(a) {
 }
 
 function updateBoat(dt) {
+  if (FFON) return;                                                              // Boss Fights: no boats
   const kb = (a, alt) => (bindDown(a) || keys[alt] ? 1 : 0);
   const helm = P.aboard && started && KR.state !== 'ambush';
   if (started && bindHit('boat') && KR.state !== 'ambush') { if (P.aboard) leaveBoat(); else if (nearBoat() && P.blackout <= 0) boardBoat(); }
@@ -197,7 +198,7 @@ function boatCamera(f) {
 }
 
 function boatInstances(inst, push) {
-  if (B.wrecked) return;
+  if (B.wrecked || FFON) return;
   push('boat', inst([B.x, B.y, B.z], 1, B.heading, B.pitch, B.roll, 0, [1, 1, 1], 0, MAT.PAINT));
   if (B.sail) {
     const m = boatPoint(0, 0, 0.55);
@@ -209,7 +210,7 @@ function boatInstances(inst, push) {
 
 function updateBoatHUD() {
   const el = $('boatHud'), tip = $('tip');
-  tip.textContent = !started ? '' : P.aboard ? '' : nearBoat() ? 'E  ·  climb aboard' : '';
+  tip.textContent = !started ? '' : P.aboard ? '' : nearBoat() && !FFON ? 'E  ·  climb aboard' : '';
   el.style.display = P.aboard ? 'block' : 'none';
   if (!P.aboard) return;
   // arrow points where the wind is blowing, relative to the view

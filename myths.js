@@ -490,6 +490,7 @@ function bkDraw(inst, push) {
 }
 // storm that builds with the player's body count
 function updateStorm(dt) {
+  if (FFON) { stormNow = hurr = swell = flashNow = 0; seaAmp = 1; return; }           // Boss Fights: no storm, no big swells
   const target = !RAWR ? 0 : BK.state === 'fight' || wrathWait > 0 ? 1 : BK.state === 'dead' ? 0 : clamp(wrath / WRATH_LIMIT, 0, 1) * 0.4;
   const wx = SETTINGS.weather > 0 ? [[1, 0], [1, 1], [0, 0]][SETTINGS.weather - 1] : null;   // debug override: clear / storm / hurricane
   stormNow += ((wx ? wx[0] : target) - stormNow) * (1 - Math.exp(-0.8 * dt));
