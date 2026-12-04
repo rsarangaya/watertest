@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Haj Vacay: Boss Fights</title>
+<script>
+// Boss Fights: the Oh No land map and its seven beasts, fought with the fighters from ManeuverTest. Same page and scripts as Oh No, started on land with the fighter picker.
+fetch('../../index.html', { cache: 'no-cache' }).then((r) => r.text()).then((html) => {
+  document.open();
+  document.write(html.replace('<head>', '<head><base href="../../"><script>window.OHNO_MODE = true; window.LAND_BOSS = "all"; window.BOSS_FIGHTS = true;<' + '/script>'));
+  document.close();
+});
+</script>

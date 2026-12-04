@@ -6,6 +6,7 @@ Vanilla JavaScript and WebGPU (no libraries, no build step, no asset files; all 
 - **Boss fights (On Roids):** https://rsarangaya.github.io/watertest/rawr/  (sea bosses, plus the storm and hurricane that build after three kills)
 - **Oh No (sea):** https://rsarangaya.github.io/watertest/rawr/ohno/  (the boss version plus a coastal city, port, people and cars, a bigger map, a tsunami that destroys the city, FOV slider, climbing and running)
 - **Oh No: Land:** https://rsarangaya.github.io/watertest/rawr/ohno/?land  (no sea: one open land map, seven beasts asleep at their lairs)
+- **Boss Fights:** https://rsarangaya.github.io/watertest/rawr/bossfights/  (the same land map and seven beasts, fought third person with the fighters from rsarangaya/ManeuverTest)
 
 New Game on Oh No asks Sea or Land. Rawr and the calm game are kept as they were.
 
@@ -32,7 +33,16 @@ Each beast sleeps in its own lair and wakes when you walk up to it. Tab lists th
 - Every beast has a glowing ring of blades behind its head and its own ambient effects (sparks, wisps, dust).
 - Fenrir and Behemoth were cut because they were too similar to Cerberus.
 
+## Boss Fights (new mode)
+Same land map and beasts; the mechanics and characters come from ManeuverTest. Pick a fighter, then wake a beast by walking up to its lair. Reach it with the fighter's mobility, hit its weak points, fill the Q ultimate.
+- **Fighters:** SLASHYGAL, FIREBOI, TANKBOI, LIGHTBOT™, SHOOTYGAL and CHAINBOI. Their models are ManeuverTest's own box models (`fighter_models.js`, drawn through one box mesh), with its health, speed, armour and move names.
+- **Moves** (`bossfights.js`): each fighter has two click attacks, four or five key moves and an ultimate, written for the beasts rather than copied from the duel code (that code is tied to its voxel city and its one rival). Everything goes through the beasts' own weak-spot tests, so armour, eyes and heads behave as before. Ultimates take a share of the beast's whole health.
+- **Getting up there:** the beasts are 70 m tall, so each fighter has a way up: Rising Cut and Phoenix Rise launch, Chain hooks onto the beast, LIGHTBOT flies, SHOOTYGAL's jump pad throws you 60 m, TANKBOI's Titan Leap, everyone double jumps and dodges with V.
+- **Not ported:** NINJABOI, CIVILIANBOI and BUILDBOI, CHAINBOI's topple and orbit, SHOOTYGAL's net, flash and ricochet, TANKBOI's grab, and ManeuverTest's wall running and kusarigama swing. Multiplayer is not included.
+- The spear hunt still works: New Game on the Land page asks Spear hunt or Boss Fights.
+
 ## Not verified yet
+- Boss Fights was run headlessly: every move of every fighter was fired at Surtr with no errors, and damage numbers were checked, but nothing has been played by hand. Difficulty, move timing, camera distance and the fighters' damage balance are untested by feel.
 - No hand playtest of the land fights. Wake-up, every attack mode and death were run headlessly with no errors, and each beast was seen in a screenshot, but difficulty, timing and spear hit areas are untested by feel.
 - The test browser pane is hidden and throttled, so the game never ran in real time there. Frame rate is unmeasured on the real graphics card.
 - Haze makes beasts look paler at distance than their raw colours.
@@ -48,4 +58,4 @@ Each beast sleeps in its own lair and wakes when you walk up to it. Tab lists th
 `node server.js`, then open http://localhost:8080 (boss version at /rawr/, Oh No at /rawr/ohno/, Land at /rawr/ohno/?land). On Windows, `play.cmd` does this and asks Chrome for the high-performance GPU.
 
 ## Files
-`shaders.js` rendering, `world.js` terrain and the world builder, `main.js` game loop and player, `boat.js`, `boss.js` and `kraken.js` (Cthulhu, Kraken, speargun), `legends.js` and `myths.js` (the other sea bosses), `fx.js` (effects), `city.js` and `traffic.js` (Oh No city), `twists.js` (statuses), `menu.js` and `settings.js`, and for Land: `landbosses.js` (engine, Cerberus, Surtr, Balor, Gashadokuro, arena), `landmodels.js` (detailed models and lairs), `landbeasts.js` (Garuda, Medusa, Tarasque).
+`shaders.js` rendering, `world.js` terrain and the world builder, `main.js` game loop and player, `boat.js`, `boss.js` and `kraken.js` (Cthulhu, Kraken, speargun), `legends.js` and `myths.js` (the other sea bosses), `fx.js` (effects), `city.js` and `traffic.js` (Oh No city), `twists.js` (statuses), `menu.js` and `settings.js`, and for Land: `landbosses.js` (engine, Cerberus, Surtr, Balor, Gashadokuro, arena), `landmodels.js` (detailed models and lairs), `landbeasts.js` (Garuda, Medusa, Tarasque). Boss Fights: `bossfights.js` (fighters, moves, menu, HUD) and `fighter_models.js` (ManeuverTest's models).

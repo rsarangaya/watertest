@@ -166,6 +166,7 @@ function startGame(save, mode) {
   if (!ready) return;
   if (save) applySave(save);
   if (mode === 'land') startLandFight();
+  if (mode === 'fight') { startLandFight(); startFighter(); }
   started = true; paused = false; $('start').style.display = 'none';
   Sound.init(); Sound.ctx?.resume?.();
   lockMouse();
@@ -277,7 +278,7 @@ function sonarAndTorch(dt) {
 const DASH_TIME = 0.4, DASH_PUSH = 0.22, DASH_SPEED = 20, DASH_COOLDOWN = 1.1;
 function updateDash(dt, wish, f) {
   P.dashT -= dt; P.dashCool -= dt;
-  if (started && P.blackout <= 0 && (bindHit('dash') || pressed.Mouse2) && P.dashCool <= 0 && P.st.stun <= 0) {
+  if (started && P.blackout <= 0 && (bindHit('dash') || (pressed.Mouse2 && !FFON)) && P.dashCool <= 0 && P.st.stun <= 0) {
     P.dashDir = V3.len(wish) > 0 ? V3.norm(wish) : f;
     P.dashT = DASH_TIME; P.dashCool = DASH_COOLDOWN;
     Sound.play(0.45, 900, 0.45);
@@ -298,7 +299,7 @@ function groundEye(x, eyeY, z) {
   return g;
 }
 function updatePlayer(dt) {
-  sonarAndTorch(dt);
+  if (!FFON) sonarAndTorch(dt);
   if (P.aboard) {                     // riding: the diver goes where the boat goes and the tank refills
     P.pos = boatPoint(0, 1.7, -1.8); P.vel = [0, 0, 0]; P.wasUnder = false;
     if (!anyBoss()) P.air = Math.min(100, P.air + dt * 25);
@@ -331,8 +332,8 @@ function updatePlayer(dt) {
       const fl2 = P.st.confuse > 0 ? -1 : 1, fb2 = (kb('forward', 'ArrowUp') - kb('back', 'ArrowDown')) * fl2, lr2 = (kb('right', 'ArrowRight') - kb('left', 'ArrowLeft')) * fl2;
       if (P.st.stun <= 0) { tx = fh[0] * fb2 + rh[0] * lr2; tz = fh[2] * fb2 + rh[2] * lr2; }
     }
-    const tl = Math.hypot(tx, tz), speed = (sprint ? 15 : 7.5) * (P.st.slow > 0 ? 0.5 : 1), moving = tl > 0.01;
-    if (P.dashT <= DASH_TIME - DASH_PUSH) {
+    const tl = Math.hypot(tx, tz), speed = (sprint ? 15 : 7.5) * (P.st.slow > 0 ? 0.5 : 1) * (FFON ? ffSpeed() : 1), moving = tl > 0.01;
+    if (P.dashT <= DASH_TIME - DASH_PUSH && !(FFON && ffOwnsMove())) {
       const kk = 1 - Math.exp(-(grounded ? 11 : 3) * dt);
       P.vel[0] += ((moving ? tx / tl * speed : 0) - P.vel[0]) * kk; P.vel[2] += ((moving ? tz / tl * speed : 0) - P.vel[2]) * kk;
     }
@@ -340,7 +341,7 @@ function updatePlayer(dt) {
     if (P.climbT > 0) {                                                     // hands on a wall: climb while pressing into it or rising
       P.climbT -= dt;
       P.vel[1] += ((started && (wl > 0 || bindDown('up')) ? (sprint ? 22 : 14) : 0) - P.vel[1]) * (1 - Math.exp(-14 * dt));
-    } else {
+    } else if (!(FFON && ffVertical(dt, grounded))) {
       P.vel[1] -= 26 * dt;
       if (grounded && started && bindHit('up')) P.vel[1] = 8;
     }
@@ -860,6 +861,7 @@ async function main() {
     for (const r of relics) if (!r.got && !r.locked) push('relic', inst([r.p[0], r.p[1] + Math.sin(simTime * 1.5) * 0.08, r.p[2]], 0.62, simTime * 0.8, 0.15, 0, 0, [1, 1, 1], 0, MAT.RELIC, 0.12));
     boatInstances(inst, push);
     bossInstances(inst, push);
+    if (FFON) fighterInstances(inst, push);
     krakenInstances(inst, push);
     mythInstances(inst, push);
     moreWildlifeInstances(inst, push, vis);
@@ -902,13 +904,14 @@ async function main() {
       }
       fpsT = 0; fpsN = 0;
     }
-    if (bindHit('resolution')) { autoScale = false; scale = scale > 0.9 ? 0.67 : 1; }
+    if (bindHit('resolution') && !FFON) { autoScale = false; scale = scale > 0.9 ? 0.67 : 1; }
     resize();
     const dt = rdt;
     if (!paused) {
       simTime += dt;
       updateBoat(dt);
       updatePlayer(dt);
+      if (FFON) updateFighter(dt);
       updateBoss(dt);
       updateKraken(dt);
       updateMyths(dt);
@@ -919,7 +922,7 @@ async function main() {
 
     // camera
     const f = forward();
-    const eye = bossCameraShake(P.aboard ? boatCamera(f) : [P.pos[0], P.pos[1] + Math.sin(P.bob) * 0.012, P.pos[2]]);
+    const eye = bossCameraShake(P.aboard ? boatCamera(f) : FFON ? ffCamera(f) : [P.pos[0], P.pos[1] + Math.sin(P.bob) * 0.012, P.pos[2]]);
     const camSurf = seaHeight(eye[0], eye[2], simTime);
     if (Math.abs(eye[1] - camSurf) < 0.09) eye[1] = camSurf + (eye[1] > camSurf ? 0.09 : -0.09);
     const under = eye[1] < camSurf;

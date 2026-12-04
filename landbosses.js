@@ -281,7 +281,7 @@ const CERBERUS = landBoss({
     for (let i = 0; i < 3; i++) {
       const h = this.hd[i]; if (!near3(p, this.headPos(i), 7)) continue;
       if (h.dead) return true;
-      const real = 2.6 * (heavyNow ? 4 : 1); h.hp -= real; legendHurt(this, 2.6, p);
+      const real = 2.6 * (heavyNow ? 4 : 1) * strikeMult; h.hp -= real; legendHurt(this, 2.6, p);
       if (h.hp <= 0) { h.dead = true; roar(90, 1.5, 0.3); spark(this.headPos(i), [1.0, 0.5, 0.2], 40); toast(`<span class="gold">A head falls (${this.aliveCount()} left)</span>`, 2.5); }
       return true;
     }

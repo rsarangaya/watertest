@@ -147,7 +147,8 @@ fn transform(v: VIn) -> VOut {
     p.x *= 1.0 + 0.18 * k; p.z *= 1.0 + 0.18 * k;
     p.x += sin(t * 1.7 + p.y * 3.0 + ph) * max(-p.y, 0.0) * 0.12;
   }
-  var w = rotate(p * v.i0.w, v.i1.xyz) + v.i0.xyz;
+  let sc3 = select(vec3f(v.i0.w), vec3f(v.i0.w, v.i3.z, v.i3.w), v.i3.z > 0.0);   // boxes (Boss Fights fighters) carry a scale per axis
+  var w = rotate(p * sc3, v.i1.xyz) + v.i0.xyz;
   if (anim > 0.5 && anim < 1.5) {            // surge sway for plants
     let amp = v.c.a * v.c.a * 0.09 * v.i0.w;
     let a = t * 1.1 + v.i0.x * 0.21 + v.i0.z * 0.17 + v.c.a * 2.2 + ph * 0.2;

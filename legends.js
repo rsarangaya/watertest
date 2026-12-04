@@ -46,7 +46,7 @@ const victories = () => [CT.defeated, KR.defeated, SC.state === 'dead', ASP.stat
 
 function legendReset(L) { L.state = 'waiting'; if (L.land) L.start(); L.hp = L.max; L.shots.length = 0; L.bolt = null; L.rearm = L.omen === undefined ? 8 : 45; if (L.omen !== undefined) L.omen = 0; }
 function legendHurt(L, dmg, at) {
-  L.hp = Math.max(0, L.hp - (SETTINGS.oneShot ? 1e4 : dmg * (heavyNow ? 4 : 1))); L.flash = 0.15;
+  L.hp = Math.max(0, L.hp - (SETTINGS.oneShot ? 1e4 : dmg * (heavyNow ? 4 : 1) * strikeMult)); L.flash = 0.15;
   spark(at, dmg >= 2 ? [1.0, 0.8, 0.3] : [0.6, 0.3, 0.8], dmg >= 2 ? 22 : 7); Sound.tone(dmg >= 2 ? 300 : 150, 0.18, 0.18);
   if (L.hp > 0) return;
   L.state = 'dying'; L.t = 0; L.shots.length = 0; roar(45, 4.5, 0.32);

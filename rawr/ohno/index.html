@@ -5,8 +5,8 @@
 // the boss version plus the coastal city and the tsunami: the same page and scripts, loaded with the OHNO switch on
 fetch('../../index.html', { cache: 'no-cache' }).then((r) => r.text()).then((html) => {
   document.open();
-  const m = /[?&]land(?:=([a-z]+))?/.exec(location.search), land = m ? "'all'" : "''";          // read here: location is not reliable once the page has been rewritten
-  document.write(html.replace('<head>', '<head><base href="../../"><script>window.OHNO_MODE = true; window.LAND_BOSS = ' + land + ';<' + '/script>'));
+  const m = /[?&]land(?:=([a-z]+))?/.exec(location.search), land = m ? "'all'" : "''", fighters = /[?&]fighters/.test(location.search);          // read here: location is not reliable once the page has been rewritten
+  document.write(html.replace('<head>', '<head><base href="../../"><script>window.OHNO_MODE = true; window.LAND_BOSS = ' + land + '; window.BOSS_FIGHTS = ' + fighters + ';<' + '/script>'));
   document.close();
 });
 </script>

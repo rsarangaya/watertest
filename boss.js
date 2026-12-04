@@ -116,6 +116,7 @@ const eyePos = (s) => bossWorld([s * 1.35, 13.65, 3.05]);
 // returns false when the hit is dodged (dashing, or just been hit)
 function damagePlayer(amount, from, status) {
   if (SETTINGS.god || P.blackout > 0 || P.dashT > 0 || P.safe > 0) return false;
+  if (FFON) { amount = ffTaken(amount, from); if (amount <= 0) return false; }
   P.safe = 0.7;
   P.air = Math.max(0, P.air - amount);
   hurt = 1; CT.shake = Math.max(CT.shake, 0.5);
@@ -148,7 +149,7 @@ function updateSpears(dt) {
   spearCool -= dt;
   const underwater = P.pos[1] < seaHeight(P.pos[0], P.pos[2], simTime) - 0.3;
   const deck = P.aboard;                      // fire from the helm, or swim and fire above or below the surface
-  if (RAWR && started && P.blackout <= 0 && (mouseFire || bindDown('fire')) && spearCool <= 0) {
+  if (RAWR && !FFON && started && P.blackout <= 0 && (mouseFire || bindDown('fire')) && spearCool <= 0) {
     spearCool = 0.42;
     const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
     const p = deck ? boatPoint(0, 2.1, 1.2) : V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
@@ -158,7 +159,7 @@ function updateSpears(dt) {
     Sound.play(0.18, 2600, 0.15);
   }
   harpCool -= dt;
-  if (RAWR && started && P.blackout <= 0 && bindHit('harpoon') && harpCool <= 0) {      // the heavy harpoon: slow to reload, four times the damage, and it bites through armour
+  if (RAWR && !FFON && started && P.blackout <= 0 && bindHit('harpoon') && harpCool <= 0) {      // the heavy harpoon: slow to reload, four times the damage, and it bites through armour
     harpCool = 4;
     const f = forward(), right = V3.norm(V3.cross(f, [0, 1, 0]));
     const p = deck ? boatPoint(0, 2.1, 1.2) : V3.add(V3.add(P.pos, V3.scl(right, 0.22)), [0, -0.18, 0]);
